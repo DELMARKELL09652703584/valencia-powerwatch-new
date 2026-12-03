@@ -1,0 +1,62 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@theme {
+  --color-brand-blue: #24449a;
+  --color-brand-navy: #172b68;
+  --color-brand-yellow: #ffd500;
+  --color-brand-ink: #101114;
+  --color-brand-muted: #555b66;
+  --color-brand-paper: #f7f8fb;
+  --color-brand-line: #d8dce6;
+  --color-brand-tint: #e5e9f6;
+  --color-background: #ffffff;
+  --color-foreground: #101114;
+  --color-card: #ffffff;
+  --color-card-foreground: #101114;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #101114;
+  --color-primary: #172b68;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #f7f8fb;
+  --color-secondary-foreground: #172b68;
+  --color-muted: #f7f8fb;
+  --color-muted-foreground: #555b66;
+  --color-accent: #e5e9f6;
+  --color-accent-foreground: #172b68;
+  --color-destructive: #b42318;
+  --color-border: #d8dce6;
+  --color-input: #d8dce6;
+  --color-ring: #24449a;
+  --shadow-brand: 0 18px 45px rgba(23, 43, 104, .14);
+}
+
+:root {
+  --portal-map-inset: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+@layer base {
+  *,
+  ::after,
+  ::before {
+    border-color: var(--color-brand-line);
+  }
+
+  html {
+    @apply scroll-smooth bg-brand-paper font-sans text-brand-ink;
+  }
+
+  body {
+    @apply m-0 min-w-[320px] bg-brand-paper;
+  }
+
+  a {
+    @apply text-inherit;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  summary:focus-visible {
+    @apply outline-3 outline-brand-yellow outline-offset-4;
+  }
+}

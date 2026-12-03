@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/community-manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#24449a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="PowerWatch" />
+    <meta name="description" content="Report a power outage in Valencia City, Bukidnon. Check the outage map, follow reports, and help coordinate power interruption response." />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="[SITE_URL]/" />
+    <meta property="og:title" content="Power Outage Report Valencia City | Valencia PowerWatch" />
+    <meta property="og:description" content="Report power interruptions in Valencia City, Bukidnon and follow outage information in one shared system." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="[SITE_URL]/" />
+    <meta property="og:image" content="[SITE_URL]/og-image.png" />
+    <meta property="og:locale" content="en_PH" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Power Outage Report Valencia City | Valencia PowerWatch" />
+    <meta name="twitter:description" content="Report power interruptions in Valencia City, Bukidnon and follow outage information in one shared system." />
+    <meta name="twitter:image" content="[SITE_URL]/og-image.png" />
+    <title>Power Outage Report Valencia City | PowerWatch</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "Valencia PowerWatch",
+            "description": "Power interruption reporting, verification, and outage information for Valencia City, Bukidnon.",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Any",
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "PHP" },
+            "areaServed": "Valencia City, Bukidnon, Philippines"
+          },
+          {
+            "@type": "Organization",
+            "name": "Valencia PowerWatch",
+            "url": "[SITE_URL]",
+            "logo": "[SITE_URL]/favicon.svg",
+            "email": "[CONTACT_EMAIL]"
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              { "@type": "Question", "name": "Is Valencia PowerWatch free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The public reporting experience is available at no cost. Mobile data charges from your network provider may still apply." } },
+              { "@type": "Question", "name": "Does PowerWatch restore electricity?", "acceptedAnswer": { "@type": "Answer", "text": "No. PowerWatch records interruption reports and coordinates verification and response. It does not control equipment or restore electricity." } },
+              { "@type": "Question", "name": "How accurate is the location?", "acceptedAnswer": { "@type": "Answer", "text": "A report can use your device location or a location you place on the map. GPS accuracy depends on your device, signal, and surroundings, so check the pin before submitting." } },
+              { "@type": "Question", "name": "Can I use PowerWatch offline?", "acceptedAnswer": { "@type": "Answer", "text": "The resident and staff portals can be installed as apps and cache their shells. Complete offline reporting, background sync, and push delivery are not currently supported." } },
+              { "@type": "Question", "name": "How do I install the app?", "acceptedAnswer": { "@type": "Answer", "text": "Install the single Valencia PowerWatch app directly from the landing page or sign-in screen. Residents and field personnel share one app and sign-in page — your account automatically opens your workspace. On iPhone or iPad, tap Share and choose Add to Home Screen." } },
+              { "@type": "Question", "name": "Who can see my report?", "acceptedAnswer": { "@type": "Answer", "text": "Authorized personnel who need the information for verification and response can access operational report details. Your report is not a public social post." } }
+            ]
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
