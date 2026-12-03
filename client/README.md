@@ -1,5 +1,28 @@
 # React + Vite
 
+## App updates and releases
+
+Resident and Staff use one installed PWA. All portals show an in-app notice
+when a new service worker is waiting; Resident and Staff can also check from
+their profile. Applying the update reloads open pages, so save unfinished work
+first. Updates require connectivity and an open app; this is not a push
+notification. Each frontend build writes an `app-version.json` precache entry,
+which makes a new deployment detectable even when its frontend files are unchanged.
+
+Before a release run `npm ci --legacy-peer-deps`, `npm run lint`, and
+`npx playwright install chromium` followed by `npm run test:pwa`. The browser
+test makes two production builds and tests the update flow without production
+credentials. To use an existing browser instead, set
+`PLAYWRIGHT_BROWSER_EXECUTABLE` to its executable path. GitHub Actions runs these
+checks on pushes and pull requests. Render automatic deployment is configured
+separately; to prevent an unverified deployment, require these checks in branch
+protection and configure Render to deploy only after they pass.
+
+Changes made directly in Supabase or a separately deployed API do not trigger a
+frontend build. Verify backwards-compatible schema/API migrations and backups,
+then deploy a frontend build when installed clients need to receive a new app
+version. The update mechanism does not migrate or alter database records.
+
 ## Valencia PowerWatch landing page
 
 Replace `[SITE_URL]` and `[CONTACT_EMAIL]` in `index.html`, `public/robots.txt`,
