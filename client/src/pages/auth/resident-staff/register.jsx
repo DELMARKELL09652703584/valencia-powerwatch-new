@@ -37,9 +37,7 @@ export default function ResidentRegister() {
     setStatus({ type: '', message: '' })
   }
 
-  const passwordStrength = passwordRules.filter((r) => r.test(form.password)).length
-  const strengthLabel = ['', 'Weak', 'Fair', 'Strong'][passwordStrength]
-  const strengthColor = ['', '#ef4444', '#f59e0b', '#22c55e'][passwordStrength]
+  const passwordMeetsRequirements = passwordRules.every((rule) => rule.test(form.password))
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -56,7 +54,7 @@ export default function ResidentRegister() {
       setStatus({ type: 'error', message: 'Select your home barangay.' })
       return
     }
-    if (passwordStrength < 3) {
+    if (!passwordMeetsRequirements) {
       setStatus({ type: 'error', message: 'Your password does not meet all requirements.' })
       return
     }
@@ -275,18 +273,9 @@ export default function ResidentRegister() {
               </button>
             </div>
 
-            {/* Strength indicator */}
+            {/* Password requirements */}
             {form.password && (
               <div className="space-y-1.5 pt-1">
-                <div className="flex gap-1">
-                  {[1, 2, 3].map((n) => (
-                    <div
-                      key={n}
-                      className="h-1 flex-1 rounded-full transition-colors duration-300"
-                      style={{ backgroundColor: passwordStrength >= n ? strengthColor : '#d8dce6' }}
-                    />
-                  ))}
-                </div>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex flex-wrap gap-x-3 gap-y-1">
                     {passwordRules.map((rule) => (
@@ -300,11 +289,6 @@ export default function ResidentRegister() {
                       </span>
                     ))}
                   </div>
-                  {strengthLabel && (
-                    <span className="shrink-0 text-[10px] font-bold" style={{ color: strengthColor }}>
-                      {strengthLabel}
-                    </span>
-                  )}
                 </div>
               </div>
             )}
