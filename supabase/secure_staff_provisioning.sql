@@ -75,6 +75,9 @@ $$;
 -- Team and coverage are assigned through a privileged, admin-only function.
 revoke update on public.users from authenticated;
 revoke update (team_id, coverage_barangay_code, role, is_active) on public.users from public, anon, authenticated;
+-- REVOKE on a table also removes column grants. Restore only the profile
+-- fields needed by the resident portal; existing RLS policies restrict rows.
+grant update (full_name, contact_number, address) on public.users to authenticated;
 create or replace function public.set_staff_assignment(p_user_id uuid, p_team_id uuid, p_barangay_code text)
 returns void language plpgsql security definer set search_path = public
 as $$
