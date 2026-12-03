@@ -1,5 +1,11 @@
 // Bisaya (Cebuano) translations. Keys are the English source strings used in t().
 export default {
+  'Share live location with admin': 'I-share ang live location sa admin',
+  'Stop sharing with admin': 'Hunonga ang pag-share sa admin',
+  'Live location shared with admin': 'Gi-share ang live location sa admin',
+  'Waiting for GPS…': 'Naghulat sa GPS…',
+  'Location could not be shared. Check your connection and try again.': 'Dili ma-share ang location. Susiha ang koneksyon ug sulayi pag-usab.',
+  'Only admins can view your current location while this page is open. Sharing stops when navigation ends.': 'Admin ra ang makakita sa imong location samtang bukas kini nga page. Mohunong ang sharing kung tapuson ang navigation.',
   'Coordinates': 'Mga coordinate',
   'Alternative: {distance} · {duration}': 'Laing ruta: {distance} · {duration}',
   'Shared team location may be visible to other signed-in users.': 'Ang gi-share nga team location mahimong makita sa ubang naka-sign in nga users.',

@@ -73,3 +73,17 @@ The React Compiler is not enabled on this template because of its impact on dev 
 ## Expanding the ESLint configuration
 
 If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+# Live staff navigation sharing
+
+Apply `supabase/staff_live_tracking.sql` in Supabase before deploying this feature.
+An assigned staff member explicitly enables sharing from the active navigation
+screen. An active administrator can then view that person's latest position on
+the admin incident map. The app sends a new GPS fix approximately every 15 seconds
+while the page is visible; the admin map polls every 10 seconds and hides readings
+older than two minutes. The table stores only each staff member's most recent fix,
+not a movement history. Ending navigation or stopping sharing deletes the fix when
+the network is available; if the app closes or the connection drops, the last fix
+can remain stored but is hidden after two minutes. Browser permissions, GPS accuracy,
+connectivity and background restrictions affect availability. This feature does not
+alter the separate legacy team-location sharing setting.
+

@@ -16,6 +16,8 @@ const session = { access_token: `${jwt({ alg: 'none' })}.${jwt({ sub: staffId, e
 let arrivedAt = null
 let routeRequests = 0
 let extraReport = null
+let sharedLocation = null
+let stopSharingCalls = 0
 const report = { id: reportId, reference: 'PW-TEST-0001', user_id: '00000000-0000-4000-8000-000000000001', assigned_staff_id: staffId, assigned_team_id: teamId, outage_type: 'other', started_time: 'Today', barangay: 'Poblacion', landmark: 'Purok 1', pinned_location: 'Purok 1, Poblacion', pin_source: 'gps', latitude: 7.9, longitude: 125.1, accuracy: 10, photos: [{ path: 'test/photo.jpg', label: 'Test photo', kind: 'image' }], status: 'verified', priority: 'medium', notes: 'TEST ONLY', created_at: '2026-01-01T00:00:00Z' }
 
 try {
@@ -41,6 +43,9 @@ try {
     if (url.pathname === '/rest/v1/reports') return json(one ? report : [report, ...(extraReport ? [extraReport] : [])])
     if (url.pathname === '/rest/v1/report_arrivals') return json(arrivedAt ? [{ report_id: reportId, arrived_at: arrivedAt }] : [])
     if (url.pathname === '/rest/v1/rpc/confirm_report_arrival') { arrivedAt = '2026-01-01T00:00:00Z'; return json(arrivedAt) }
+    if (url.pathname === '/rest/v1/rpc/share_staff_navigation') { sharedLocation = route.request().postDataJSON(); return json(null) }
+    if (url.pathname === '/rest/v1/rpc/stop_staff_navigation_sharing') { sharedLocation = null; stopSharingCalls += 1; return json(null) }
+    if (url.pathname === '/rest/v1/rpc/admin_live_staff_locations') return json(sharedLocation ? [{ staff_id: staffId, staff_name: 'Test Staff', team_name: 'Team Alpha', report_reference: 'PW-TEST-0001', latitude: 7.9008, longitude: 125.1, accuracy_m: 10, updated_at: new Date().toISOString() }] : [])
     if (url.pathname.includes('/storage/v1/object/sign/')) return json([{ path: 'test/photo.jpg', signedURL: '/object/sign/report-evidence/test/photo.jpg?token=test' }])
     return json([])
   })
@@ -66,6 +71,15 @@ try {
   assert.ok(await details.locator('a[title="Test photo"]').count(), 'Report evidence is available on the map')
   await page.getByRole('button', { name: 'Navigate', exact: true }).click()
   await page.getByRole('button', { name: 'Confirm arrival', exact: true }).waitFor()
+  assert.equal(sharedLocation, null, 'Location is not shared before staff opts in')
+  await page.getByRole('button', { name: 'Share live location with admin' }).click()
+  await page.getByText('Live location shared with admin', { exact: true }).waitFor()
+  assert.equal(sharedLocation.p_reference, 'PW-TEST-0001')
+  await page.getByRole('button', { name: 'Stop sharing with admin' }).click()
+  await page.waitForFunction(() => document.querySelector('[aria-pressed="false"]'))
+  await new Promise((resolve) => setTimeout(resolve, 250))
+  assert.equal(sharedLocation, null)
+  assert.ok(stopSharingCalls > 0)
   await page.getByText('Estimate only; live traffic is not included.').waitFor({ timeout: 30000 })
   assert.ok(routeRequests > 0, 'Driving directions were requested')
   await page.getByRole('button', { name: 'Alternative: 110 m · 3 min' }).click()
@@ -104,6 +118,10 @@ try {
   await page.goto(`${base}/admin/reports`)
   await page.getByRole('button', { name: 'Review', exact: true }).click({ timeout: 30000 })
   await page.getByText('Staff confirmed arrival at the reported pin', { exact: false }).waitFor({ timeout: 30000 })
+  sharedLocation = { p_reference: 'PW-TEST-0001' }
+  await page.goto(`${base}/admin/map`)
+  await page.getByText('Staff sharing live location: 1').waitFor({ timeout: 30000 })
+  await page.getByRole('button', { name: /Test Staff · PW-TEST-0001/ }).click()
   assert.deepEqual(errors, [])
   console.log('Mobile navigation passed: details, evidence, GPS, route, automatic assignments and arrival in all three portals.')
 } finally {

@@ -43,6 +43,7 @@ const OFF_ROUTE_METERS = 120
 const ROUTE_MOVE_THRESHOLD_METERS = 80
 const REROUTE_COOLDOWN_MS = 15000
 const LIVE_POLL_INTERVAL_MS = 10000
+const liveStaffIcon = L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14], html: '<div style="width:28px;height:28px;border:3px solid white;border-radius:50%;background:#16a34a;box-shadow:0 2px 8px #0008"></div>' })
 
 const statusMeta = {
   pending: { label: 'Pending', color: '#d97706', badge: 'bg-[#fff1a8] text-[#9a6500]' },
@@ -280,6 +281,8 @@ function TeamPopup({ team, assignedReports = [], nowMs, isTracked = false, onTra
 export default function AdminMap() {
   const [reports, setReports] = useState([])
   const [teams, setTeams] = useState([])
+  const [liveStaff, setLiveStaff] = useState([])
+  const [liveStaffError, setLiveStaffError] = useState('')
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
@@ -310,6 +313,26 @@ export default function AdminMap() {
   const lastRouteFetchRef = useRef({ key: '', from: null, at: 0, shouldFit: false })
   const refreshInFlightRef = useRef(false)
   const routeSessionRef = useRef(0)
+
+  useEffect(() => {
+    if (!supabase) return undefined
+    let active = true
+    const refresh = async () => {
+      if (document.visibilityState !== 'visible') return
+      const { data, error } = await supabase.rpc('admin_live_staff_locations')
+      if (!active) return
+      if (error) { setLiveStaffError('Live staff locations are unavailable.'); return }
+      setLiveStaff(Array.isArray(data) ? data : [])
+      setLiveStaffError('')
+      setNowMs(Date.now())
+    }
+    refresh()
+    const timer = setInterval(refresh, LIVE_POLL_INTERVAL_MS)
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => { active = false; clearInterval(timer); document.removeEventListener('visibilitychange', onVisible) }
+  }, [])
+  const currentStaff = liveStaff.filter((staff) => Number.isFinite(Number(staff.latitude)) && Number.isFinite(Number(staff.longitude)) && nowMs - Date.parse(staff.updated_at) < 120000)
 
   const reload = () => {
     setLoadError('')
@@ -755,6 +778,15 @@ export default function AdminMap() {
               description="Real-time incident pins and live field team positions ('Aha na sila')."
             />
 
+            <section aria-label="Live staff navigation" className="rounded-xl border border-brand-line bg-white px-4 py-2 text-xs text-brand-ink">
+              <strong>Staff sharing live location: {currentStaff.length}</strong>
+              <span className="ml-2 text-brand-muted">Updates about every 10 seconds; sharing requires staff consent and an open navigation screen.</span>
+              {liveStaffError && <span role="alert" className="ml-2 text-red-700">{liveStaffError}</span>}
+              <div className="mt-1 flex flex-wrap gap-2">
+                {currentStaff.map((staff) => <button key={staff.staff_id} type="button" onClick={() => setFlyTarget({ id: staff.staff_id, lat: Number(staff.latitude), lng: Number(staff.longitude), zoom: 16, ts: Date.now() })} className="rounded-lg bg-green-50 px-2 py-1 font-bold text-green-800">{staff.staff_name} · {staff.report_reference} · {timeAgo(staff.updated_at, nowMs)}</button>)}
+              </div>
+            </section>
+
             <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">
               <div
                 ref={mapContainerRef}
@@ -770,6 +802,12 @@ export default function AdminMap() {
                 >
                   <TileLayer url={tileUrl} attribution={tileAttribution} />
                   <FlyToControl target={flyTarget} />
+
+                  {currentStaff.map((staff) => (
+                    <Marker key={`staff-${staff.staff_id}`} position={[Number(staff.latitude), Number(staff.longitude)]} icon={liveStaffIcon}>
+                      <Popup><div className="space-y-1 text-xs"><strong>{staff.staff_name}</strong><p>{staff.team_name} · {staff.report_reference}</p><p>Last update: {timeAgo(staff.updated_at, nowMs)}</p><p>GPS accuracy: ±{Math.round(staff.accuracy_m)} m</p></div></Popup>
+                    </Marker>
+                  ))}
 
                   {/* Tracked field team driving route (matching staff navigation blue style) */}
                   {trackedPolylinePositions && (

@@ -21,6 +21,7 @@ jobs:
       - run: npm run lint
       - run: npm run test:profile
       - run: npm run test:arrival
+      - run: node --test tests/live-tracking.test.mjs
       - run: npx playwright install --with-deps chromium
       - run: npm run test:navigation
       - run: npm run test:pwa
