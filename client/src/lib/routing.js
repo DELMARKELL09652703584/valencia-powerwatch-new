@@ -73,29 +73,31 @@ function instructionFor({ maneuver, name }) {
 export async function fetchDrivingRoute(from, to) {
   if (!from || !to) throw new Error('Missing route coordinates.')
 
-  const url = `${OSRM_ROUTE_URL}/${from[1]},${from[0]};${to[1]},${to[0]}?overview=full&geometries=geojson&steps=true`
+  const url = `${OSRM_ROUTE_URL}/${from[1]},${from[0]};${to[1]},${to[0]}?overview=full&geometries=geojson&steps=true&alternatives=2`
   const response = await fetch(url)
   if (!response.ok) throw new Error(`Routing request failed (${response.status}).`)
 
   const data = await response.json()
-  const route = data.routes?.[0]
-  if (data.code !== 'Ok' || !route) throw new Error('No driving route found.')
+  if (data.code !== 'Ok' || !data.routes?.length) throw new Error('No driving route found.')
 
-  const geometry = route.geometry.coordinates.map(([lng, lat]) => [lat, lng])
-  const steps = route.legs
-    .flatMap((leg) => leg.steps)
-    .map((step) => ({
-      instruction: instructionFor(step),
-      distance: step.distance,
-      type: step.maneuver.type,
-      modifier: step.maneuver.modifier ?? '',
-      routeIndex: nearestRouteIndex(geometry, [
-        step.maneuver.location[1],
-        step.maneuver.location[0],
-      ]).index,
-    }))
+  const routes = data.routes.map((route) => {
+    const geometry = route.geometry.coordinates.map(([lng, lat]) => [lat, lng])
+    const steps = route.legs
+      .flatMap((leg) => leg.steps)
+      .map((step) => ({
+        instruction: instructionFor(step),
+        distance: step.distance,
+        type: step.maneuver.type,
+        modifier: step.maneuver.modifier ?? '',
+        routeIndex: nearestRouteIndex(geometry, [
+          step.maneuver.location[1],
+          step.maneuver.location[0],
+        ]).index,
+      }))
+    return { geometry, distance: route.distance, duration: route.duration, steps }
+  })
 
-  return { geometry, distance: route.distance, duration: route.duration, steps }
+  return { ...routes[0], alternatives: routes.slice(1) }
 }
 
 // Remaining distance, next maneuver and whether the crew has arrived.
@@ -120,7 +122,7 @@ export function routeProgress(route, position) {
     remaining,
     toNext,
     step,
-    arrived: remaining <= 30 || (destination ? distanceMeters(position, destination) <= 25 : false),
+    arrived: destination ? distanceMeters(position, destination) <= 25 : false,
     etaSeconds: route.distance > 0 ? (route.duration * remaining) / route.distance : 0,
   }
 }

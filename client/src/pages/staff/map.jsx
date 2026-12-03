@@ -22,6 +22,7 @@ import { supabase } from '../../lib/supabase'
 import { barangayCenters } from '../../lib/geo'
 import {
   fetchDrivingRoute,
+  distanceMeters,
   formatDistance,
   formatDuration,
   nearestRouteIndex,
@@ -31,7 +32,10 @@ import { ReportStatusBadge } from '../../components/resident/reportView'
 import { useLanguage } from '../../lib/i18n'
 import { icons, STAFF_DEFAULT_GPS } from '../../components/staff/mapData'
 import { ResolutionEvidenceInput } from '../../components/staff/evidenceInput'
+import { EvidenceGallery } from '../../components/staff/jobDetails'
 import { staffPreferenceDefaults } from '../../lib/staffPreferences'
+import { confirmArrival } from '../../lib/arrival'
+import { useAssignedReportRefresh } from '../../hooks/useAssignedReportRefresh'
 
 const OFF_ROUTE_METERS = 120
 const REROUTE_COOLDOWN_MS = 15000
@@ -87,15 +91,30 @@ function MapController({ targetCoord, zoom }) {
   return null
 }
 
+function FollowPosition({ position, enabled, onDrag }) {
+  const map = useMap()
+  useEffect(() => {
+    map.on('dragstart', onDrag)
+    return () => { map.off('dragstart', onDrag) }
+  }, [map, onDrag])
+  useEffect(() => {
+    if (enabled && position) map.panTo(position, { animate: true })
+  }, [map, enabled, position])
+  return null
+}
+
 export default function StaffMap() {
   const { t } = useLanguage()
   const [reports, setReports] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
+  useAssignedReportRefresh(setReloadKey)
   const [filter, setFilter] = useState('all') // 'all' (active) | 'done'
   const [activeJob, setActiveJob] = useState(null)
   const [staffPosition, setStaffPosition] = useState(null)
+  const [positionAccuracy, setPositionAccuracy] = useState(null)
+  const [followPosition, setFollowPosition] = useState(true)
   const [toastMessage, setToastMessage] = useState('')
   const [targetCoord, setTargetCoord] = useState(null)
   const [targetZoom, setTargetZoom] = useState(13)
@@ -106,9 +125,12 @@ export default function StaffMap() {
   const [navRoute, setNavRoute] = useState(null)
   const [navPosition, setNavPosition] = useState(null)
   const [navError, setNavError] = useState('')
+  const [arrivalError, setArrivalError] = useState('')
+  const [isConfirmingArrival, setIsConfirmingArrival] = useState(false)
   const [requestedJobId] = useState(() => new URLSearchParams(window.location.search).get('job'))
 
   const mapRef = useRef(null)
+  const stopFollowing = useCallback(() => setFollowPosition(false), [])
   const requestedJobHandled = useRef(false)
   const lastRouteAt = useRef(0)
   const navSession = useRef(0)
@@ -131,6 +153,8 @@ export default function StaffMap() {
       .then((rows) => {
         if (!active) return
         setReports(rows)
+        setLoadError('')
+        setActiveJob((current) => current ? rows.find((row) => row.id === current.id) ?? null : null)
 
         // Arriving from "Navigate in app" on the jobs/home pages preselects
         // that job so the crew only has to tap Navigate once.
@@ -249,7 +273,11 @@ export default function StaffMap() {
     })
     setNavRoute(null)
     setNavPosition(null)
+    setStaffPosition(null)
+    setPositionAccuracy(null)
     setNavError('')
+    setArrivalError('')
+    setFollowPosition(true)
     lastRouteAt.current = 0
     setTargetCoord(destination.position)
     setTargetZoom(15)
@@ -260,7 +288,10 @@ export default function StaffMap() {
     setNavTarget(null)
     setNavRoute(null)
     setNavPosition(null)
+    setStaffPosition(null)
+    setPositionAccuracy(null)
     setNavError('')
+    setArrivalError('')
     lastRouteAt.current = 0
   }
 
@@ -299,6 +330,7 @@ export default function StaffMap() {
       (position) => {
         const next = [position.coords.latitude, position.coords.longitude]
         setStaffPosition(next)
+        setPositionAccuracy(position.coords.accuracy)
         setNavPosition(next)
         syncTeamGps(next, position.coords.heading)
         requestRoute(next)
@@ -306,6 +338,15 @@ export default function StaffMap() {
       () => setNavError(t('Could not read your GPS. Move to an open area and try again.')),
       { enableHighAccuracy: true, timeout: 15000 },
     )
+  }
+
+  const chooseAlternative = (alternative) => {
+    setNavRoute((current) => {
+      if (!current) return current
+      const { geometry, distance, duration, steps } = current
+      const others = [{ geometry, distance, duration, steps }, ...current.alternatives.filter((route) => route !== alternative)]
+      return { ...alternative, alternatives: others }
+    })
   }
 
   // Follow the crew while navigation is active and fetch/refresh the route.
@@ -316,8 +357,10 @@ export default function StaffMap() {
       (position) => {
         const next = [position.coords.latitude, position.coords.longitude]
         setStaffPosition(next)
+        setPositionAccuracy(position.coords.accuracy)
         setNavPosition(next)
         syncTeamGps(next, position.coords.heading)
+        if (navRoute) setNavError('')
 
         // First route once the GPS is known, then reroute after leaving the line.
         if (Date.now() - lastRouteAt.current < REROUTE_COOLDOWN_MS) return
@@ -341,6 +384,35 @@ export default function StaffMap() {
     () => (navTarget && navRoute && navPosition ? routeProgress(navRoute, navPosition) : null),
     [navTarget, navRoute, navPosition],
   )
+  const nearReportedPin = Boolean(navTarget && !navTarget.approximate && navPosition && Number.isFinite(positionAccuracy)
+    && distanceMeters(navPosition, navTarget.position) + positionAccuracy <= 50)
+
+  const handleConfirmArrival = () => {
+    if (!navTarget || navTarget.approximate || !supabase || isConfirmingArrival) return
+    const target = navTarget
+    const session = navSession.current
+    setArrivalError('')
+    setIsConfirmingArrival(true)
+    navigator.geolocation.getCurrentPosition(async (position) => {
+      try {
+        const arrivedAt = await confirmArrival(supabase, target.job.id, position, target.position)
+        if (session !== navSession.current) return
+        setReports((current) => current.map((row) => row.id === target.job.id ? { ...row, staffArrivedAt: arrivedAt } : row))
+        setActiveJob((current) => current?.id === target.job.id ? { ...current, staffArrivedAt: arrivedAt } : current)
+        setNavTarget((current) => current?.job.id === target.job.id ? { ...current, job: { ...current.job, staffArrivedAt: arrivedAt } } : current)
+        showToast(t('Arrival confirmed.'))
+      } catch (error) {
+        if (session === navSession.current) setArrivalError(t(error.message || 'Could not confirm arrival. Try again.'))
+      } finally {
+        setIsConfirmingArrival(false)
+      }
+    }, (error) => {
+      setIsConfirmingArrival(false)
+      if (session === navSession.current) setArrivalError(error.code === error.PERMISSION_DENIED
+        ? t('Location access is blocked. Allow it in your browser settings to navigate.')
+        : t('Could not read your GPS. Move to an open area and try again.'))
+    }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 })
+  }
 
   // Real GPS Geolocation tracking
   const handleLocateStaff = () => {
@@ -349,6 +421,8 @@ export default function StaffMap() {
         (pos) => {
           const coords = [pos.coords.latitude, pos.coords.longitude]
           setStaffPosition(coords)
+          setPositionAccuracy(pos.coords.accuracy)
+          setFollowPosition(true)
           setTargetCoord(coords)
           setTargetZoom(15)
           syncTeamGps(coords, pos.coords.heading)
@@ -432,10 +506,14 @@ export default function StaffMap() {
           <TileLayer url={streetTiles} attribution="&copy; OpenStreetMap" />
 
           <MapController targetCoord={targetCoord} zoom={targetZoom} />
+          <FollowPosition position={navPosition} enabled={Boolean(navTarget) && followPosition} onDrag={stopFollowing} />
 
           {/* In-app driving route */}
           {navRoute && (
             <>
+              {navRoute.alternatives?.map((route, index) => (
+                <Polyline key={`alternative-${index}`} positions={route.geometry} pathOptions={{ color: '#7c9cf1', weight: 5, opacity: 0.8 }} eventHandlers={{ click: () => chooseAlternative(route) }} />
+              ))}
               <Polyline
                 positions={navRoute.geometry}
                 pathOptions={{ color: '#ffffff', weight: 10, opacity: 0.9 }}
@@ -449,6 +527,9 @@ export default function StaffMap() {
 
           {/* Staff GPS Position */}
           {staffPosition && <Marker position={staffPosition} icon={icons.staffGps} />}
+          {staffPosition && Number.isFinite(positionAccuracy) && positionAccuracy > 0 && (
+            <Circle center={staffPosition} radius={positionAccuracy} pathOptions={{ color: '#24449a', weight: 1, fillOpacity: 0.12 }} />
+          )}
 
           {/* Destination for reports without a pin (barangay center) */}
           {navTarget?.approximate && <Marker position={navTarget.position} icon={icons.jobMarker} />}
@@ -490,6 +571,10 @@ export default function StaffMap() {
         </MapContainer>
       </div>
 
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="absolute bottom-[calc(var(--portal-map-inset)+0.25rem)] left-2 z-[520] rounded bg-white/90 px-1.5 py-0.5 text-[10px] text-brand-navy underline">
+        © OpenStreetMap contributors
+      </a>
+
       {/* TOP FLOATING BAR: live directions while navigating, otherwise job + filters */}
       {navTarget ? (
         <header className="absolute top-0 inset-x-0 z-[500] p-3 sm:p-4 pointer-events-none">
@@ -515,7 +600,7 @@ export default function StaffMap() {
                     </button>
                   </div>
                 </>
-              ) : navProgress?.arrived ? (
+              ) : nearReportedPin ? (
                 <>
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
@@ -523,23 +608,12 @@ export default function StaffMap() {
                         <Flag className="size-5" />
                       </span>
                       <div className="min-w-0">
-                        <p className="text-sm font-black leading-tight">{t('You have arrived')}</p>
+                        <p className="text-sm font-black leading-tight">{t('Near the reported pin')}</p>
                         <p className="truncate text-[11px] font-semibold text-brand-line">{navTarget.label}</p>
                       </div>
                     </div>
                     <NavEndButton onClick={stopNavigation}>{t('Done')}</NavEndButton>
                   </div>
-                  <ResolutionEvidenceInput files={evidenceFiles} onChange={setEvidenceForJob} dark disabled={isSubmitting} />
-                  {cardJob?.tone !== 'resolved' && (
-                    <button
-                      type="button"
-                      onClick={handleMarkResolved}
-                      disabled={isSubmitting}
-                      className="mt-3 h-10 w-full rounded-xl bg-brand-yellow text-xs font-black text-brand-navy transition-colors hover:bg-[#f5c400] disabled:opacity-60"
-                    >
-                      {t('Mark resolved')}
-                    </button>
-                  )}
                 </>
               ) : navProgress ? (
                 <>
@@ -568,6 +642,16 @@ export default function StaffMap() {
                     </p>
                     <NavEndButton onClick={stopNavigation} />
                   </div>
+                  <p className="mt-1 text-[10px] text-brand-line">{t('Estimate only; live traffic is not included.')}</p>
+                  {navRoute.alternatives?.length > 0 && (
+                    <div className="mt-2 flex gap-2 overflow-x-auto">
+                      {navRoute.alternatives.map((route, index) => (
+                        <button key={`route-${index}`} type="button" onClick={() => chooseAlternative(route)} className="shrink-0 rounded-lg bg-white/15 px-2 py-1.5 text-[10px] font-bold text-white">
+                          {t('Alternative: {distance} · {duration}', { distance: formatDistance(route.distance), duration: formatDuration(route.duration) })}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </>
               ) : (
                 <div className="flex items-center justify-between gap-3">
@@ -582,6 +666,18 @@ export default function StaffMap() {
                   <NavEndButton onClick={stopNavigation} />
                 </div>
               )}
+              {navError && navRoute && <p role="alert" className="mt-2 text-xs text-white">{navError}</p>}
+              {navTarget.approximate ? (
+                <p className="mt-3 text-[11px] text-brand-line">{t('Arrival confirmation needs a reported location pin, not an approximate barangay center.')}</p>
+              ) : navTarget.job.tone === 'verified' ? (
+                <div className="mt-3 border-t border-white/15 pt-3">
+                  <button type="button" onClick={handleConfirmArrival} disabled={isConfirmingArrival || Boolean(navTarget.job.staffArrivedAt)} className="h-10 w-full rounded-xl bg-white text-xs font-bold text-brand-navy disabled:opacity-60">
+                    {t(navTarget.job.staffArrivedAt ? 'Arrival confirmed' : isConfirmingArrival ? 'Checking GPS…' : 'Confirm arrival')}
+                  </button>
+                  <p className="mt-1.5 text-[10px] text-brand-line">{t('Uses a fresh GPS fix. The report is not marked resolved.')}</p>
+                  {arrivalError && <p role="alert" className="mt-2 text-xs text-white">{arrivalError}</p>}
+                </div>
+              ) : null}
             </div>
           </div>
         </header>
@@ -605,7 +701,9 @@ export default function StaffMap() {
                     </h1>
                     <p className="text-[11px] font-semibold text-brand-line truncate">
                       {activeJob.coordinates
-                        ? activeJob.coordinates.accuracy
+                        ? activeJob.pinSource !== 'gps'
+                          ? t('Location pin placed manually')
+                          : activeJob.coordinates.accuracy
                           ? t('GPS pin · ±{meters} m', { meters: Math.round(activeJob.coordinates.accuracy) })
                           : t('GPS pin captured')
                         : t('{id} · no GPS pin captured', { id: activeJob.id })}
@@ -661,7 +759,7 @@ export default function StaffMap() {
       )}
 
       {/* FLOATING MAP NAVIGATION BUTTONS (Right Edge) */}
-      <div className="absolute right-4 top-[38%] -translate-y-1/2 z-[500] flex flex-col items-center gap-3">
+      <div className="absolute right-4 top-1/2 z-[500] flex flex-col items-center gap-3">
         {/* Zoom In & Out Pill */}
         <div className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-[0_6px_20px_rgba(23,43,104,0.14)] border border-brand-line">
           <button
@@ -722,6 +820,19 @@ export default function StaffMap() {
                 </p>
               )}
 
+              {cardJob.staffArrivedAt && <p className="mt-2 text-xs font-bold text-emerald-700">{t('Arrival confirmed')}</p>}
+              <details className="mt-3 rounded-xl border border-brand-line p-3 text-xs text-brand-ink">
+                <summary className="cursor-pointer font-bold text-brand-blue">{t('Report details')}</summary>
+                <div className="mt-2 space-y-1.5 select-text">
+                  <p><strong>{t('Barangay')}:</strong> {cardJob.barangay || '—'}</p>
+                  <p><strong>{t('Pinned location')}:</strong> {cardJob.pinnedLocation || t('Not provided')}</p>
+                  <p><strong>{t('Landmark')}:</strong> {cardJob.landmark || t('Not provided')}</p>
+                  <p><strong>{t('Coordinates')}:</strong> {cardJob.coordinates ? `${cardJob.coordinates.latitude}, ${cardJob.coordinates.longitude}` : t('Not provided')}</p>
+                  <p className="whitespace-pre-wrap"><strong>{t('Resident notes')}:</strong> {cardJob.notes || t('No notes were added.')}</p>
+                  <EvidenceGallery photos={cardJob.photos} />
+                </div>
+              </details>
+
               {/* Action Buttons Row */}
               {cardJob.tone !== 'resolved' ? (
                 <>
@@ -745,6 +856,8 @@ export default function StaffMap() {
                       {t('Mark resolved')}
                     </button>
                   </div>
+
+                  <p className="mt-2 text-[10px] leading-4 text-brand-muted">{t('Directions send your current location and destination to the routing service.')}</p>
 
                   <a
                     href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination(cardJob))}`}

@@ -23,6 +23,29 @@ frontend build. Verify backwards-compatible schema/API migrations and backups,
 then deploy a frontend build when installed clients need to receive a new app
 version. The update mechanism does not migrate or alter database records.
 
+## Staff navigation and arrival
+
+After applying `supabase/report_arrivals.sql` to the target project, assigned
+staff can open a job on the map, review its pin, notes and evidence, and start
+driving directions. The map uses the reported pin when supplied; a barangay
+center is approximate and cannot be used to confirm arrival. Location access
+requires HTTPS and browser permission. Navigation follows the phone while the
+page is active and sends its current location and destination to OSRM; the
+public OSRM endpoint is a demonstration service, not a production SLA or live
+traffic source. Alternative routes are shown only when the service returns them.
+
+Arrival requires an active assigned staff member, a recent device GPS fix with
+accuracy at most 50 m, and distance plus accuracy within 150 m of the reported
+pin. It records the confirmation time, staff identity, estimated GPS accuracy
+and distance, but not the staff coordinates. Browser GPS can be inaccurate or
+spoofed; arrival is a staff confirmation, not proof of physical presence or a
+repair. It does not resolve the report. Continuous team location sharing is
+separate and defaults off when no choice is saved; deployments should review
+team location RLS before enabling it. GPS availability, map tiles and routing
+depend on the device, network and providers; installed PWAs do not guarantee
+background tracking. Test with `npm run test:arrival` and
+`npm run test:navigation` as well as lint and the PWA checks.
+
 ## Valencia PowerWatch landing page
 
 Replace `[SITE_URL]` and `[CONTACT_EMAIL]` in `index.html`, `public/robots.txt`,

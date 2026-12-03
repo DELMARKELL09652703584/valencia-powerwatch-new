@@ -69,11 +69,13 @@ function photoPaths(rows) {
     .filter(Boolean)
 }
 
-function toReport(row, urls) {
+function toReport(row, urls, arrivals = {}) {
   const createdAt = new Date(row.created_at)
   const meta = statusMeta[row.status] ?? statusMeta.pending
   const typeLabel = outageLabels[row.outage_type] ?? 'Power interruption'
-  const hasCoordinates = row.latitude !== null && row.longitude !== null
+  const hasCoordinates = row.latitude != null && row.longitude != null &&
+    Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude)) &&
+    Math.abs(Number(row.latitude)) <= 90 && Math.abs(Number(row.longitude)) <= 180
 
   return {
     id: row.reference,
@@ -87,6 +89,7 @@ function toReport(row, urls) {
     createdAt: row.created_at,
     updatedAt: row.updated_at ?? row.created_at,
     resolvedAt: row.resolved_at ?? (row.status === 'resolved' ? (row.updated_at ?? row.created_at) : null),
+    staffArrivedAt: arrivals[row.id] ?? null,
     staffRemarks: row.staff_remarks ?? '',
     restorationEta: row.restoration_eta ?? '',
     isDuplicate: Boolean(row.is_duplicate),
@@ -107,7 +110,7 @@ function toReport(row, urls) {
     pin: { x: row.pin_x, y: row.pin_y },
     pinSource: row.pin_source,
     coordinates: hasCoordinates
-      ? { latitude: row.latitude, longitude: row.longitude, accuracy: row.accuracy }
+      ? { latitude: Number(row.latitude), longitude: Number(row.longitude), accuracy: row.accuracy }
       : null,
     photos: (Array.isArray(row.photos) ? row.photos : []).map((photo) => ({
       id: photo.path,
@@ -218,7 +221,8 @@ export async function loadReports() {
 
   const rows = data ?? []
   const urls = await signedUrls(photoPaths(rows))
-  return rows.map((row) => toReport(row, urls))
+  const arrivals = await reportArrivals(rows)
+  return rows.map((row) => toReport(row, urls, arrivals))
 }
 
 // Resident map + home hero: every non-rejected report, newest first, with
@@ -267,7 +271,23 @@ export async function loadAllReports() {
   const urls = await signedUrls(photoPaths(rows))
 
   const names = await residentNames(rows)
-  return rows.map((row) => ({ ...toReport(row, urls), residentName: names[row.user_id] ?? '' }))
+  const arrivals = await reportArrivals(rows)
+  return rows.map((row) => ({ ...toReport(row, urls, arrivals), residentName: names[row.user_id] ?? '' }))
+}
+
+// Older deployments may not have the optional arrival migration yet. Existing
+// reports must remain readable until the administrator applies it.
+async function reportArrivals(rows) {
+  const ids = rows.map((row) => row.id).filter(Boolean)
+  if (!ids.length) return {}
+  const { data, error } = await supabase.from('report_arrivals')
+    .select('report_id, arrived_at').in('report_id', ids).order('arrived_at', { ascending: false })
+  if (error) return {}
+  const arrivals = {}
+  for (const arrival of data ?? []) {
+    if (!arrivals[arrival.report_id]) arrivals[arrival.report_id] = arrival.arrived_at
+  }
+  return arrivals
 }
 
 // Collect display names for the report authors, keyed by auth user id.
@@ -309,7 +329,8 @@ export async function loadAssignedReports() {
   const assigned = rows.filter((row) => row.status !== 'rejected')
   const names = await residentNames(assigned)
   const urls = await signedUrls(photoPaths(assigned))
-  return assigned.map((row) => ({ ...toReport(row, urls), residentName: names[row.user_id] ?? '' }))
+  const arrivals = await reportArrivals(assigned)
+  return assigned.map((row) => ({ ...toReport(row, urls, arrivals), residentName: names[row.user_id] ?? '' }))
 }
 
 export async function loadReport(reference) {
@@ -328,7 +349,8 @@ export async function loadReport(reference) {
   if (!data) return null
 
   const urls = await signedUrls(photoPaths([data]))
-  return toReport(data, urls)
+  const arrivals = await reportArrivals([data])
+  return toReport(data, urls, arrivals)
 }
 
 async function uploadEvidence(userId, photos) {

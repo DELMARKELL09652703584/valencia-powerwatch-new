@@ -304,7 +304,10 @@ export default function StaffProfile() {
                 <span className="grid size-9 place-items-center rounded-xl bg-brand-tint text-brand-blue">
                   <MapPin className="size-4.5" />
                 </span>
-                <span className="text-sm font-bold text-brand-navy">{t('Share live location')}</span>
+                <div>
+                  <span className="text-sm font-bold text-brand-navy">{t('Share live location')}</span>
+                  <p className="mt-0.5 max-w-[17rem] text-[10px] leading-4 text-brand-muted">{t('Shared team location may be visible to other signed-in users.')}</p>
+                </div>
               </div>
               <button
                 type="button"

@@ -21,6 +21,7 @@ import { ResolutionEvidenceInput } from '../../components/staff/evidenceInput'
 import { StaffNotificationsButton } from '../../components/staff/notificationsModal'
 import { StaffUpdateFields } from '../../components/staff/updateFields'
 import { saveStaffPreference, staffPreferenceDefaults } from '../../lib/staffPreferences'
+import { useAssignedReportRefresh } from '../../hooks/useAssignedReportRefresh'
 
 // Real report statuses power the stepper (see supabase/report.sql):
 // pending = assigned and awaiting start, verified = work started, resolved = done.
@@ -38,6 +39,7 @@ export default function StaffHome() {
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
+  useAssignedReportRefresh(setReloadKey)
   const [staffName, setStaffName] = useState('')
   const [userProfile, setUserProfile] = useState(null)
   const [isOnDuty, setIsOnDuty] = useState(null)
@@ -65,7 +67,7 @@ export default function StaffHome() {
 
     loadAssignedReports()
       .then((rows) => {
-        if (active) setReports(rows)
+        if (active) { setReports(rows); setLoadError('') }
       })
       .catch(() => {
         if (active) {

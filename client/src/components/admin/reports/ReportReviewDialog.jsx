@@ -399,6 +399,11 @@ export function ReportReviewDialog({
               </section>
 
               {/* Section 3: Field Staff Updates (If Present) */}
+              {selectedReport.staffArrivedAt && (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+                  Staff confirmed arrival at the reported pin · {formatShortDateTime(selectedReport.staffArrivedAt)}
+                </div>
+              )}
               {(selectedReport.staffRemarks || selectedReport.restorationEta) && (
                 <>
                   <Separator className="bg-brand-line" />

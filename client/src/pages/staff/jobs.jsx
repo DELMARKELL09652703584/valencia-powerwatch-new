@@ -18,6 +18,7 @@ import { StaffUpdateFields } from '../../components/staff/updateFields'
 import { EvidenceGallery, LinkedReports, StaffActivityRecord } from '../../components/staff/jobDetails'
 import { ReportPriorityBadge, ReportStatusBadge } from '../../components/resident/reportView'
 import { Dialog, DialogContent, DialogTitle } from '../../components/ui/dialog'
+import { useAssignedReportRefresh } from '../../hooks/useAssignedReportRefresh'
 
 // Staff milestones map onto the shared report statuses (see supabase/report.sql):
 // a pending assignment is still new, "verified" means work started, "resolved" is done.
@@ -38,6 +39,7 @@ export default function StaffJobs() {
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
+  useAssignedReportRefresh(setReloadKey)
   const [filter, setFilter] = useState('all') // 'all' | 'new' | 'active' | 'done'
   const [reviewJob, setReviewJob] = useState(null)
   const [statusJob, setStatusJob] = useState(null)
@@ -64,7 +66,7 @@ export default function StaffJobs() {
 
     loadAssignedReports()
       .then((rows) => {
-        if (active) setReports(rows)
+        if (active) { setReports(rows); setLoadError('') }
       })
       .catch(() => {
         if (active) {
@@ -399,6 +401,8 @@ export default function StaffJobs() {
                 {reviewJob.notes || t('No notes were added.')}
               </p>
             </div>
+
+            {reviewJob.staffArrivedAt && <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">{t('Arrival confirmed')}</p>}
 
             {!reviewJob.coordinates && (
               <p className="mt-3 flex items-start gap-1.5 rounded-xl bg-[#fff1a8] p-3 text-[11px] font-semibold text-[#9a6500]">

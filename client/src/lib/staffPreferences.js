@@ -3,7 +3,7 @@ import { NOTIFICATIONS_UPDATED_EVENT } from './notifications'
 
 export const staffPreferenceDefaults = {
   onDuty: true,
-  shareLocation: true,
+  shareLocation: false,
   newAssignments: true,
   dispatchUpdates: true,
 }
