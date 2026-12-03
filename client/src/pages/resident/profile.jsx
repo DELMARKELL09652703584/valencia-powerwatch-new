@@ -21,6 +21,7 @@ import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import { BellLink } from '../../components/layout/BellLink'
 import { useLanguage, translate, languages } from '../../lib/i18n'
 import { supabase } from '../../lib/supabase'
+import { saveResidentProfile } from '../../lib/residentProfile'
 import {
   defaultNotificationPreferences,
   loadNotificationPreferences,
@@ -92,7 +93,11 @@ export default function ResidentProfile() {
     let emailChanged = false
 
     if (supabase) {
-      const { data } = await supabase.auth.getUser()
+      const { data, error: userError } = await supabase.auth.getUser()
+      if (userError || !data?.user) {
+        showToast(t('Failed to save: {message}', { message: userError?.message || 'Please sign in again.' }))
+        return
+      }
       const updates = {
         data: {
           full_name: personalForm.name,
@@ -112,11 +117,11 @@ export default function ResidentProfile() {
       }
 
       // Keep the public profile row in sync (RLS allows own-row edits).
-      if (data?.user) {
-        await supabase
-          .from('users')
-          .update({ full_name: personalForm.name, contact_number: personalForm.phone || null })
-          .eq('id', data.user.id)
+      try {
+        await saveResidentProfile(supabase, data.user.id, { full_name: personalForm.name, contact_number: personalForm.phone || null })
+      } catch (profileError) {
+        showToast(t('Failed to save: {message}', { message: profileError.message }))
+        return
       }
     }
 
@@ -133,7 +138,11 @@ export default function ResidentProfile() {
   const handleSaveBarangay = async (e) => {
     e.preventDefault()
     if (supabase) {
-      const { data } = await supabase.auth.getUser()
+      const { data, error: userError } = await supabase.auth.getUser()
+      if (userError || !data?.user) {
+        showToast(t('Failed to save: {message}', { message: userError?.message || 'Please sign in again.' }))
+        return
+      }
       const { error } = await supabase.auth.updateUser({
         data: { barangay: selectedBarangay, address: selectedBarangay },
       })
@@ -141,11 +150,11 @@ export default function ResidentProfile() {
         showToast(t('Failed to save: {message}', { message: error.message }))
         return
       }
-      if (data?.user) {
-        await supabase
-          .from('users')
-          .update({ address: selectedBarangay })
-          .eq('id', data.user.id)
+      try {
+        await saveResidentProfile(supabase, data.user.id, { address: selectedBarangay })
+      } catch (profileError) {
+        showToast(t('Failed to save: {message}', { message: profileError.message }))
+        return
       }
     }
     setUser((prev) => ({ ...prev, barangay: selectedBarangay }))

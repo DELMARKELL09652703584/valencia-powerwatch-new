@@ -8,6 +8,7 @@
     "dev:nodemon": "nodemon --watch vite.config.js --watch src --exec vite",
     "build": "vite build",
     "test:pwa": "node tests/pwa-update.mjs",
+    "test:profile": "node --test tests/resident-profile.test.mjs",
     "lint": "eslint .",
     "preview": "vite preview"
   },
