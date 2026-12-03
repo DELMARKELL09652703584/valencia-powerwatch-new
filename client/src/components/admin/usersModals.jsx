@@ -37,6 +37,7 @@ export function AdminUsersCreateDialog({
   setNewUser,
   onCreateUser,
   teamsList = [],
+  barangaysList = [],
   isSubmitting,
   errorMessage,
 }) {
@@ -197,6 +198,14 @@ export function AdminUsersCreateDialog({
               </select>
             </div>
 
+            <div className="space-y-1.5">
+              <label className={labelClass} htmlFor="user-barangay">Assigned barangay</label>
+              <select id="user-barangay" value={newUser.barangayCode || ''} onChange={(e) => setNewUser({ ...newUser, barangayCode: e.target.value })} className={selectClass}>
+                <option value="">No barangay assigned</option>
+                {barangaysList.map((barangay) => <option key={barangay.code} value={barangay.code}>{barangay.name}</option>)}
+              </select>
+            </div>
+
             {/* 7. Field Team Assignment */}
             <div className="space-y-1.5">
               <label className={labelClass} htmlFor="user-team">
@@ -216,7 +225,7 @@ export function AdminUsersCreateDialog({
                 ))}
               </select>
               <p className="text-[11px] text-brand-muted">
-                Staff assigned to this team will receive all reports dispatched to the team.
+                Staff can see reports dispatched to their team.
               </p>
             </div>
           </div>
@@ -255,6 +264,7 @@ export function AdminUsersEditDialog({
   onToggleActive,
   onResetAccess,
   teamsList = [],
+  barangaysList = [],
   isSubmitting,
   isWorking,
   errorMessage,
@@ -379,6 +389,14 @@ export function AdminUsersEditDialog({
               </select>
             </div>
 
+            <div className="space-y-1.5">
+              <label className={labelClass} htmlFor="edit-barangay">Assigned barangay</label>
+              <select id="edit-barangay" value={form.barangayCode || ''} onChange={(e) => setForm({ ...form, barangayCode: e.target.value })} className={selectClass}>
+                <option value="">No barangay assigned</option>
+                {barangaysList.map((barangay) => <option key={barangay.code} value={barangay.code}>{barangay.name}</option>)}
+              </select>
+            </div>
+
             {/* 7. Field Team Assignment */}
             <div className="space-y-1.5">
               <label className={labelClass} htmlFor="edit-team">
@@ -398,7 +416,7 @@ export function AdminUsersEditDialog({
                 ))}
               </select>
               <p className="text-[11px] text-brand-muted">
-                Staff assigned to this team will receive all reports dispatched to the team.
+                Staff can see reports dispatched to their team.
               </p>
             </div>
 

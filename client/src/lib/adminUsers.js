@@ -17,6 +17,7 @@ function toAdminUser(row) {
     address: row.address ?? '',
     position: row.position ?? '',
     teamId: row.team_id ?? null,
+    barangayCode: row.coverage_barangay_code ?? '',
     isActive: row.is_active !== false,
     raw: row,
   }
@@ -58,7 +59,14 @@ export async function updateAdminUser(id, fields) {
   if ('address' in fields) payload.address = (fields.address || '').trim() || null
   if ('idNumber' in fields) payload.id_number = (fields.idNumber || '').trim() || null
   if ('position' in fields) payload.position = (fields.position || '').trim() || null
-  if ('teamId' in fields) payload.team_id = fields.teamId || null
+  if ('teamId' in fields || 'barangayCode' in fields) {
+    const { error } = await client.rpc('set_staff_assignment', {
+      p_user_id: id,
+      p_team_id: fields.teamId || null,
+      p_barangay_code: fields.barangayCode || null,
+    })
+    if (error) throw error
+  }
 
   if (Object.keys(payload).length === 0) throw new Error('Nothing to update.')
 
@@ -66,41 +74,12 @@ export async function updateAdminUser(id, fields) {
     .from('users')
     .update(payload)
     .eq('id', id)
-    .select('id, email, full_name, role, id_number, contact_number, address, position, team_id, is_active, created_at')
+    .select('*')
     .single()
 
-  // If column update privilege on team_id fails, update the other profile fields and try assign_staff_team RPC
-  if (error && 'team_id' in payload) {
-    const fallbackPayload = { ...payload }
-    delete fallbackPayload.team_id
-
-    if (Object.keys(fallbackPayload).length > 0) {
-      const retry = await client
-        .from('users')
-        .update(fallbackPayload)
-        .eq('id', id)
-        .select('id, email, full_name, role, id_number, contact_number, address, position, team_id, is_active, created_at')
-        .single()
-      if (!retry.error) {
-        data = retry.data
-        error = null
-      }
-    }
-
-    try {
-      const rpc = await client.rpc('assign_staff_team', {
-        p_user_id: id,
-        p_team_id: payload.team_id || null,
-      })
-      if (!rpc.error) {
-        if (data) data.team_id = payload.team_id || null
-        error = null
-      }
-    } catch {
-      // RPC fallback failed, keep error
-    }
+  if (error && ('teamId' in fields || 'barangayCode' in fields)) {
+    throw new Error(`Assignment was saved, but profile details were not: ${error.message}`)
   }
-
   if (error) throw error
   return toAdminUser(data)
 }

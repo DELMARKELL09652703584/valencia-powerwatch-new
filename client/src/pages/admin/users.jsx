@@ -22,6 +22,7 @@ import {
 import { createUnpersistedClient, supabase } from '../../lib/supabase'
 import { sendStaffPasswordReset, setUserActive, updateAdminUser } from '../../lib/adminUsers'
 import { loadTeams } from '../../lib/teams'
+import { loadBarangays } from '../../lib/barangays'
 
 // Map a public.users row to the shape used by the table (staff + admin only;
 // residents are displayed on /admin/residents)
@@ -38,6 +39,7 @@ function toUser(u, teamsMap = {}) {
     position: u.position || '',
     address: u.address || '',
     teamId: u.team_id || null,
+    barangayCode: u.coverage_barangay_code || '',
     teamName: teamsMap[u.team_id] || '',
     isActive: u.is_active !== false,
     rawId: u.id,
@@ -90,6 +92,7 @@ function AdminUsers() {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [teamsList, setTeamsList] = useState([])
+  const [barangaysList, setBarangaysList] = useState([])
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [editingUser, setEditingUser] = useState(null)
@@ -108,8 +111,9 @@ function AdminUsers() {
     position: 'Line Crew / Responder',
     contactNumber: '',
     address: '',
-    idNumber: 'STF-109',
+    idNumber: '',
     teamId: '',
+    barangayCode: '',
   })
 
   // Load registered users and field teams from Supabase
@@ -127,10 +131,11 @@ function AdminUsers() {
       return data || []
     }
 
-    Promise.all([fetchUsers(), loadTeams().catch(() => [])])
-      .then(([rows, teamsData]) => {
+    Promise.all([fetchUsers(), loadTeams(), loadBarangays()])
+      .then(([rows, teamsData, barangaysData]) => {
         if (!active) return
         setTeamsList(teamsData || [])
+        setBarangaysList(barangaysData || [])
         const teamsMap = Object.fromEntries((teamsData || []).map((t) => [t.id, t.name]))
         setUsersList(rows.map((r) => toUser(r, teamsMap)))
         setLoadError('')
@@ -217,18 +222,30 @@ function AdminUsers() {
       return
     }
 
-    const suffix = Date.now().toString().slice(-4)
+    try {
+    const suffix = crypto.randomUUID().slice(0, 8).toUpperCase()
     const idNumber = newUser.idNumber || `STF-${suffix}`
 
-    // Create the auth user with a throwaway client so the admin session is
-    // untouched; the handle_new_user() trigger inserts the public.users row.
-    const { error: authError } = await tempAuthClient.auth.signUp({
+    const { data: signupToken, error: authorizationError } = await supabase.rpc('authorize_staff_signup', {
+      p_email: newUser.email.trim(),
+      p_team_id: newUser.teamId || null,
+      p_barangay_code: newUser.barangayCode || null,
+    })
+    if (authorizationError || !signupToken) {
+      setCreateError(authorizationError?.message || 'Could not authorize staff creation.')
+      setIsSubmitting(false)
+      return
+    }
+
+    // The one-time authorization is consumed by the database signup trigger.
+    const { data: signupData, error: authError } = await tempAuthClient.auth.signUp({
       email: newUser.email.trim(),
       password: newUser.password,
       options: {
         data: {
           full_name: newUser.name.trim(),
           role: 'staff',
+          staff_signup_token: signupToken,
           id_number: idNumber,
           position: newUser.position || 'Line Crew / Responder',
           contact_number: newUser.contactNumber ? newUser.contactNumber.trim() : null,
@@ -236,27 +253,22 @@ function AdminUsers() {
         },
       },
     })
-    setIsSubmitting(false)
-
-    if (authError && !authError.message.toLowerCase().includes('already registered')) {
-      setCreateError(authError.message || 'Could not create the account. Try again.')
-      return
-    }
     if (authError) {
-      // The auth user (and its public.users row from the trigger) already exists
-      setCreateError('An account with this email already exists.')
+      setCreateError(authError.message || 'Could not create the account. Try again.')
+      setIsSubmitting(false)
       return
     }
-
-    if ((newUser.teamId || newUser.address) && supabase) {
-      try {
-        const updatePayload = {}
-        if (newUser.teamId) updatePayload.team_id = newUser.teamId
-        if (newUser.address) updatePayload.address = newUser.address.trim()
-        await supabase.from('users').update(updatePayload).eq('email', newUser.email.trim())
-      } catch (err) {
-        console.warn('Could not assign team/address to user:', err)
-      }
+    if (!signupData.user || signupData.user.identities?.length === 0) {
+      setCreateError('The account could not be created. Check whether the email is already registered.')
+      setIsSubmitting(false)
+      return
+    }
+    const { data: createdStaff, error: verifyError } = await supabase.from('users')
+      .select('id, role, team_id, coverage_barangay_code').eq('id', signupData.user.id).maybeSingle()
+    setIsSubmitting(false)
+    if (verifyError || createdStaff?.role !== 'staff' || (createdStaff.team_id || '') !== (newUser.teamId || '') || (createdStaff.coverage_barangay_code || '') !== (newUser.barangayCode || '')) {
+      setCreateError('The account may have been created, but its staff assignment could not be verified. Refresh the list before retrying.')
+      return
     }
 
     setIsCreateOpen(false)
@@ -272,9 +284,15 @@ function AdminUsers() {
       position: 'Line Crew / Responder',
       contactNumber: '',
       address: '',
-      idNumber: `STF-${suffix}`,
+      idNumber: '',
       teamId: '',
+      barangayCode: '',
     })
+    } catch (error) {
+      setCreateError(error.message || 'Could not create the account. Refresh the list before retrying.')
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   const showToast = (message) => {
@@ -291,6 +309,7 @@ function AdminUsers() {
       position: user.position || 'Line Crew / Responder',
       address: user.address || '',
       teamId: user.teamId || '',
+      barangayCode: user.barangayCode || '',
     })
     setEditError('')
     setIsEditOpen(true)
@@ -303,7 +322,8 @@ function AdminUsers() {
     setIsSubmitting(true)
     setEditError('')
     try {
-      const updated = await updateAdminUser(editingUser.rawId, editForm)
+      const fields = editingUser.role.toLowerCase() === 'staff' ? editForm : Object.fromEntries(Object.entries(editForm).filter(([key]) => key !== 'teamId' && key !== 'barangayCode'))
+      const updated = await updateAdminUser(editingUser.rawId, fields)
       const teamsMap = Object.fromEntries(teamsList.map((t) => [t.id, t.name]))
       setUsersList((current) => current.map((row) => (row.rawId === updated.id ? toUser(updated.raw, teamsMap) : row)))
       setIsEditOpen(false)
@@ -480,6 +500,7 @@ function AdminUsers() {
                       </th>
                       <th className="h-11 px-5">Contact</th>
                       <th className="h-11 px-5">Position</th>
+                      <th className="h-11 px-5">Assigned barangay</th>
                       <th className="h-11 px-5">Field Team</th>
                       <th className="h-11 px-5">Joined</th>
                       <th className="h-11 px-5">Status</th>
@@ -504,6 +525,9 @@ function AdminUsers() {
                         <td className="whitespace-nowrap px-5 py-4 text-xs text-brand-muted sm:text-sm">{user.contactNumber}</td>
                         <td className="whitespace-nowrap px-5 py-4 text-xs font-medium text-brand-muted">
                           {user.position || '—'}
+                        </td>
+                        <td className="whitespace-nowrap px-5 py-4 text-xs text-brand-muted">
+                          {barangaysList.find((barangay) => barangay.code === user.barangayCode)?.name || 'Unassigned'}
                         </td>
                         <td className="whitespace-nowrap px-5 py-4 text-xs font-medium">
                           {user.teamName ? (
@@ -589,6 +613,7 @@ function AdminUsers() {
         setNewUser={setNewUser}
         onCreateUser={handleCreateUser}
         teamsList={teamsList}
+        barangaysList={barangaysList}
         isSubmitting={isSubmitting}
         errorMessage={createError}
       />
@@ -601,6 +626,7 @@ function AdminUsers() {
         onToggleActive={handleToggleActive}
         onResetAccess={handleResetAccess}
         teamsList={teamsList}
+        barangaysList={barangaysList}
         isSubmitting={isSubmitting}
         isWorking={isWorking}
         errorMessage={editError}
