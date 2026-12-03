@@ -1,5 +1,14 @@
 // Filipino translations. Keys are the English source strings used in t().
 export default {
+  'App update available': 'May bagong bersyon ng app',
+  'Save your work before updating. The app will reload.': 'I-save muna ang ginagawa mo. Magre-reload ang app pagkatapos mag-update.',
+  'Update app': 'I-update ang app',
+  'Check for app updates': 'Tingnan ang app updates',
+  'Checking for updates...': 'Tinitingnan ang updates...',
+  'No update found yet.': 'Wala pang nakitang update.',
+  'Connect to the internet to check for updates.': 'Kumonekta sa internet para tingnan ang updates.',
+  'Could not check for updates. Try again.': 'Hindi matingnan ang updates. Subukan muli.',
+  'App updates are not available in this browser.': 'Hindi available ang app updates sa browser na ito.',
   'Portal navigation': 'Nabigasyon ng portal',
   'Duty status': 'Katayuan ng tungkulin',
   'Availability for field work': 'Kahandaang tumugon sa field',

@@ -16,6 +16,7 @@ import {
 import { useEffect, useState } from 'react'
 import powerWatchLogo from '../../assets/logo.svg'
 import ResidentProfileModals from '../../components/resident/profileModals'
+import { AppUpdateCheck } from '../../components/common/AppUpdate'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import { BellLink } from '../../components/layout/BellLink'
 import { useLanguage, translate, languages } from '../../lib/i18n'
@@ -461,6 +462,8 @@ export default function ResidentProfile() {
             </a>
           </div>
         </section>
+
+        <AppUpdateCheck />
 
         {/* SIGN OUT BUTTON */}
         <button

@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import LanguageProvider from '../components/common/LanguageProvider'
+import { AppUpdateNotice } from '../components/common/AppUpdate'
 import Guard from './Guard'
 import {
   defaultManifest,
@@ -43,6 +44,7 @@ function App() {
 
   return (
     <LanguageProvider>
+      <AppUpdateNotice />
       <Guard pathname={pathname} section={section}>
         {resolvePage(pathname, section)}
       </Guard>

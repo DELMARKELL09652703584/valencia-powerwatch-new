@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import powerWatchLogo from '../../assets/logo.svg'
+import { AppUpdateCheck } from '../../components/common/AppUpdate'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import { loadAssignedReports } from '../../lib/reports'
 import { supabase } from '../../lib/supabase'
@@ -428,6 +429,8 @@ export default function StaffProfile() {
             </button>
           </div>
         </section>
+
+        <AppUpdateCheck />
 
         {/* SIGN OUT BUTTON */}
         <button
