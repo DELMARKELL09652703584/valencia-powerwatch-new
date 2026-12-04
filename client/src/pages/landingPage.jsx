@@ -650,8 +650,8 @@ function LandingPage() {
             <a className="no-underline hover:text-[#111c38]" href="/admin/login">
               Admin sign in
             </a>
-            <a className="no-underline hover:text-[#111c38]" href="mailto:[CONTACT_EMAIL]">
-              [CONTACT_EMAIL]
+            <a className="no-underline hover:text-[#111c38]" href="mailto:dsaro-ay@aclcbukidnon.com">
+              dsaro-ay@aclcbukidnon.com
             </a>
           </div>
         </div>
