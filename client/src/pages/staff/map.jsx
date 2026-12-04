@@ -128,6 +128,7 @@ export default function StaffMap() {
   const [arrivalError, setArrivalError] = useState('')
   const [isConfirmingArrival, setIsConfirmingArrival] = useState(false)
   const [shareWithAdmin, setShareWithAdmin] = useState(false)
+  const [shareWithResident, setShareWithResident] = useState(false)
   const [sharingStatus, setSharingStatus] = useState('')
   const [requestedJobId] = useState(() => new URLSearchParams(window.location.search).get('job'))
 
@@ -136,24 +137,25 @@ export default function StaffMap() {
   const requestedJobHandled = useRef(false)
   const lastRouteAt = useRef(0)
   const navSession = useRef(0)
+  const sharingQueueRef = useRef(Promise.resolve())
   const sharingReportId = navTarget?.job.id
 
   // Sharing is opt-in for this navigation session only. No location history is sent.
   useEffect(() => {
     if (!shareWithAdmin || !sharingReportId || !supabase) return undefined
     let active = true
-    let pending = Promise.resolve()
     const send = () => {
       if (document.visibilityState !== 'visible') return
       navigator.geolocation.getCurrentPosition((position) => {
         if (!active) return
-        pending = pending.then(async () => {
+        sharingQueueRef.current = sharingQueueRef.current.then(async () => {
           if (!active) return
-          const { error } = await supabase.rpc('share_staff_navigation', {
+          const { error } = await supabase.rpc('share_staff_navigation_for_report', {
             p_reference: sharingReportId,
             p_latitude: position.coords.latitude,
             p_longitude: position.coords.longitude,
             p_accuracy: position.coords.accuracy,
+            p_share_resident: shareWithResident,
           })
           if (active) setSharingStatus(error ? t('Location could not be shared. Check your connection and try again.') : t('Live location shared with admin'))
         }).catch(() => { if (active) setSharingStatus(t('Location could not be shared. Check your connection and try again.')) })
@@ -166,9 +168,9 @@ export default function StaffMap() {
       active = false
       clearInterval(timer)
       // Ensure an in-flight update finishes before deleting the last shared fix.
-      pending.finally(() => { supabase.rpc('stop_staff_navigation_sharing').then(() => {}).catch(() => {}) })
+      sharingQueueRef.current = sharingQueueRef.current.then(() => supabase.rpc('stop_staff_navigation_sharing')).catch(() => {})
     }
-  }, [shareWithAdmin, sharingReportId, t])
+  }, [shareWithAdmin, shareWithResident, sharingReportId, t])
 
   const showToast = (msg) => {
     setToastMessage(msg)
@@ -301,6 +303,7 @@ export default function StaffMap() {
 
     setActiveJob(job)
     setShareWithAdmin(false)
+    setShareWithResident(false)
     setSharingStatus('')
     navSession.current += 1
     setNavTarget({
@@ -322,6 +325,7 @@ export default function StaffMap() {
 
   const stopNavigation = () => {
     setShareWithAdmin(false)
+    setShareWithResident(false)
     setSharingStatus('')
     navSession.current += 1
     setNavTarget(null)
@@ -708,11 +712,12 @@ export default function StaffMap() {
               {navError && navRoute && <p role="alert" className="mt-2 text-xs text-white">{navError}</p>}
               {navTarget.job.tone === 'verified' && (
                 <div className="mt-3 border-t border-white/15 pt-3">
-                  <button type="button" aria-pressed={shareWithAdmin} onClick={() => { setShareWithAdmin((value) => !value); setSharingStatus('') }} className="h-10 w-full rounded-xl border border-white/40 bg-white/10 text-xs font-bold text-white">
+                  <button type="button" aria-pressed={shareWithAdmin} onClick={() => { setShareWithAdmin((value) => !value); setShareWithResident(false); setSharingStatus('') }} className="h-10 w-full rounded-xl border border-white/40 bg-white/10 text-xs font-bold text-white">
                     {t(shareWithAdmin ? 'Stop sharing with admin' : 'Share live location with admin')}
                   </button>
                   <p className="mt-1.5 text-[10px] text-brand-line">{t('Only admins can view your current location while this page is open. Sharing stops when navigation ends.')}</p>
                   {shareWithAdmin && <p role="status" className="mt-1 text-xs text-white">{sharingStatus || t('Waiting for GPS…')}</p>}
+                  {shareWithAdmin && <label className="mt-3 flex items-start gap-2 text-xs text-white"><input type="checkbox" checked={shareWithResident} onChange={(event) => setShareWithResident(event.target.checked)} className="mt-0.5" /><span>{t('Also share my location with the person who submitted this report. Their route view sends my location and the report pin to the routing service.')}</span></label>}
                 </div>
               )}
               {navTarget.approximate ? (

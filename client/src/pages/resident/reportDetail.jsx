@@ -4,6 +4,7 @@ import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import { useLanguage } from '../../lib/i18n'
 import { loadReport } from '../../lib/reports'
 import { ReportDuplicateBadge, ReportPriorityBadge, ReportStatusBadge, ReportTimeline } from '../../components/resident/reportView'
+import StaffTrackingMap from '../../components/resident/StaffTrackingMap'
 
 const statusSummary = {
   pending: 'Waiting for verification.',
@@ -146,6 +147,8 @@ export default function ResidentReportDetail({ reportId }) {
                 </div>
               )}
             </article>
+
+            {report.tone === 'verified' && <StaffTrackingMap report={report} />}
 
             <section className="rounded-2xl border border-brand-line bg-white p-3.5 sm:p-5" aria-labelledby="report-info-heading">
               <h2 id="report-info-heading" className="text-sm font-extrabold text-brand-navy">{t('What you reported')}</h2>

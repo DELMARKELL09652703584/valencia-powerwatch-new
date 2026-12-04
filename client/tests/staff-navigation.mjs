@@ -43,9 +43,10 @@ try {
     if (url.pathname === '/rest/v1/reports') return json(one ? report : [report, ...(extraReport ? [extraReport] : [])])
     if (url.pathname === '/rest/v1/report_arrivals') return json(arrivedAt ? [{ report_id: reportId, arrived_at: arrivedAt }] : [])
     if (url.pathname === '/rest/v1/rpc/confirm_report_arrival') { arrivedAt = '2026-01-01T00:00:00Z'; return json(arrivedAt) }
-    if (url.pathname === '/rest/v1/rpc/share_staff_navigation') { sharedLocation = route.request().postDataJSON(); return json(null) }
+    if (url.pathname === '/rest/v1/rpc/share_staff_navigation_for_report') { sharedLocation = route.request().postDataJSON(); return json(null) }
     if (url.pathname === '/rest/v1/rpc/stop_staff_navigation_sharing') { sharedLocation = null; stopSharingCalls += 1; return json(null) }
     if (url.pathname === '/rest/v1/rpc/admin_live_staff_locations') return json(sharedLocation ? [{ staff_id: staffId, staff_name: 'Test Staff', team_name: 'Team Alpha', report_reference: 'PW-TEST-0001', latitude: 7.9008, longitude: 125.1, accuracy_m: 10, updated_at: new Date().toISOString() }] : [])
+    if (url.pathname === '/rest/v1/rpc/resident_live_staff_locations') return json(sharedLocation?.p_share_resident ? [{ latitude: 7.9008, longitude: 125.1, accuracy_m: 10, updated_at: new Date().toISOString() }] : [])
     if (url.pathname.includes('/storage/v1/object/sign/')) return json([{ path: 'test/photo.jpg', signedURL: '/object/sign/report-evidence/test/photo.jpg?token=test' }])
     return json([])
   })
@@ -75,6 +76,10 @@ try {
   await page.getByRole('button', { name: 'Share live location with admin' }).click()
   await page.getByText('Live location shared with admin', { exact: true }).waitFor()
   assert.equal(sharedLocation.p_reference, 'PW-TEST-0001')
+  assert.equal(sharedLocation.p_share_resident, false)
+  await page.getByRole('checkbox', { name: /Also share my location/ }).check()
+  await page.waitForTimeout(500)
+  assert.equal(sharedLocation.p_share_resident, true)
   await page.getByRole('button', { name: 'Stop sharing with admin' }).click()
   await page.waitForFunction(() => document.querySelector('[aria-pressed="false"]'))
   await new Promise((resolve) => setTimeout(resolve, 250))
@@ -108,11 +113,17 @@ try {
   await page.getByRole('button', { name: 'My jobs 2', exact: true }).waitFor({ timeout: 40000 })
   // Verify the same stored arrival is visible in the resident report detail.
   extraReport = null
+  report.latitude = 7.9
+  report.longitude = 125.1
   arrivedAt = '2026-01-01T00:00:00Z'
   currentUser = { ...user, id: report.user_id, user_metadata: { role: 'resident', full_name: 'Test Resident' } }
   await page.evaluate((newSession) => localStorage.setItem('sb-stub-auth-token', JSON.stringify(newSession)), { ...session, user: currentUser })
   await page.goto(`${base}/community/reports/PW-TEST-0001`)
   await page.getByText('A field staff member confirmed arrival at the reported pin.').waitFor({ timeout: 30000 })
+  sharedLocation = { p_reference: 'PW-TEST-0001', p_share_resident: true }
+  await page.getByRole('button', { name: 'View staff location and route' }).click()
+  await page.getByText(/Staff location updated at/).waitFor({ timeout: 30000 })
+  await page.getByText(/estimated, no live traffic/).waitFor({ timeout: 30000 })
   currentUser = { ...user, id: '00000000-0000-4000-8000-000000000006', user_metadata: { role: 'admin', full_name: 'Test Admin' } }
   await page.evaluate((newSession) => localStorage.setItem('sb-stub-auth-token', JSON.stringify(newSession)), { ...session, user: currentUser })
   await page.goto(`${base}/admin/reports`)

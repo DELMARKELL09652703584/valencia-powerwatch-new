@@ -406,6 +406,7 @@ export default function ResidentMap() {
                   ? (selectedItem.schedule.description ?? t('Scheduled maintenance published by the utility.'))
                   : t('A resident reported this outage. Status updates appear here as crews respond.')}
               </p>
+              <a href="/community/reports" className="mt-2 inline-block text-xs font-bold text-brand-blue underline underline-offset-2">{t('Track assigned staff for my report')}</a>
               <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3">
                 <a href="/community/reports/new" className="flex h-11 items-center justify-center rounded-2xl bg-brand-blue px-3 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-brand-navy transition-all">
                   {t('Report this outage')}
