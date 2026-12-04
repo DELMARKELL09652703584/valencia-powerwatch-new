@@ -35,6 +35,44 @@ export function ReportsTable({
   onOpenReview,
 }) {
   return (
+    <>
+    {isLoading && <div role="status" className="p-8 text-center text-sm text-brand-muted lg:hidden">Loading reports…</div>}
+    {!isLoading && loadError && <div role="alert" className="p-8 text-center lg:hidden"><p className="text-sm font-bold text-red-700">{loadError}</p><button type="button" onClick={onReload} className="mt-3 min-h-11 rounded-xl bg-brand-blue px-4 text-sm font-bold text-white">Try again</button></div>}
+    {!isLoading && !loadError && visibleReports.length === 0 && <div className="p-8 text-center lg:hidden"><FileWarning className="mx-auto size-8 text-brand-blue" aria-hidden="true" /><p className="mt-3 text-sm font-bold text-brand-navy">{reports.length === 0 ? 'No resident reports are visible to this account' : 'No resident reports match your filters'}</p><p className="mt-1 text-xs leading-5 text-brand-muted">{reports.length === 0 ? 'Reports will appear here when they are available.' : 'Try adjusting your search or filters.'}</p>{hasActiveFilters && reports.length > 0 && <button type="button" onClick={onClearFilters} className="mt-3 min-h-11 rounded-xl border border-brand-line px-4 text-sm font-bold text-brand-blue">Clear all filters</button>}</div>}
+    {!isLoading && !loadError && visibleReports.length > 0 && (
+      <div className="space-y-3 bg-brand-paper/60 p-3 lg:hidden" aria-label="Report list">
+        {visibleReports.map((report) => {
+          const assigned = teamNames[report.assignedTeamId] || staffNames[report.assignedStaffId] || 'Unassigned'
+          const suggestedDuplicate = detectedClusters.some((cluster) => cluster.duplicateIds?.includes(report.id))
+          return (
+            <article key={report.id} className="rounded-2xl border border-brand-line bg-white p-4 shadow-sm">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-mono text-xs font-bold text-brand-muted">{report.id}</p>
+                  <h3 className="mt-1 break-words text-base font-bold leading-snug text-brand-navy">{report.outageType}</h3>
+                </div>
+                <ReportStatusBadge tone={report.tone} status={report.status} />
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <ReportPriorityBadge priority={report.priority} />
+                {report.isDuplicate && <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-800">Duplicate</Badge>}
+                {!report.isDuplicate && suggestedDuplicate && <Badge variant="outline" className="border-amber-300 bg-amber-100 text-amber-900">AI Duplicate</Badge>}
+              </div>
+              <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm">
+                <dt className="text-brand-muted">Resident</dt><dd className="break-words font-medium text-brand-ink">{report.residentName || 'Unknown'}</dd>
+                <dt className="text-brand-muted">Barangay</dt><dd className="break-words font-medium text-brand-ink">{report.barangay ? `Brgy. ${report.barangay}` : '—'}</dd>
+                <dt className="text-brand-muted">Noticed</dt><dd className="font-medium text-brand-ink">{report.startedTime || report.date || '—'}</dd>
+                <dt className="text-brand-muted">Assigned</dt><dd className="break-words font-medium text-brand-ink">{assigned}</dd>
+              </dl>
+              <Button type="button" onClick={() => onOpenReview(report)} className="mt-4 min-h-11 w-full gap-1 rounded-xl bg-brand-blue font-bold text-white hover:bg-brand-navy">
+                Review <ChevronRight className="size-4" aria-hidden="true" />
+              </Button>
+            </article>
+          )
+        })}
+      </div>
+    )}
+    <div className="hidden lg:block">
     <Table>
       <TableHeader className="[&_tr]:border-brand-line">
         <TableRow className="border-brand-line bg-brand-paper/80 hover:bg-brand-paper/80">
@@ -152,22 +190,11 @@ export function ReportsTable({
                       </>
                     ) : access.role !== 'admin' ? (
                       <>
-                        Signed in as <strong>{access.email}</strong>, but this account&apos;s
-                        role is <strong>{access.role || 'missing'}</strong>. Promote it in the
-                        Supabase SQL Editor, then reload:{' '}
-                        <code className="rounded bg-[#e5e9f6] px-1 break-all">
-                          update public.users set role = &apos;admin&apos; where email = &apos;
-                          {access.email}&apos;;
-                        </code>
+                        This account does not have administrator access. Contact your system administrator to check your permissions.
                       </>
                     ) : (
                       <>
-                        Signed in as <strong>{access.email}</strong> with the admin role,
-                        but the reports table returned no rows. Re-run{' '}
-                        <code className="rounded bg-[#e5e9f6] px-1 break-all">
-                          supabase/report.sql
-                        </code>{' '}
-                        so the “Admins can view all reports” policy exists.
+                        No reports were returned. If you expect to see reports, contact your system administrator to check access.
                       </>
                     )}
                   </p>
@@ -290,5 +317,7 @@ export function ReportsTable({
           })}
       </TableBody>
     </Table>
+    </div>
+    </>
   )
 }

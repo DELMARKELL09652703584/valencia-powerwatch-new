@@ -256,10 +256,10 @@ export function ReportReviewDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent className="w-[calc(100%-2rem)] sm:max-w-[94vw] md:max-w-[1240px] lg:max-w-[1300px] h-[min(820px,90vh)] max-h-[90vh] p-0 gap-0 overflow-hidden rounded-2xl border border-brand-line bg-white shadow-2xl ring-0 flex flex-col">
-        <div className="grid h-full min-h-0 w-full flex-1 grid-cols-1 md:grid-cols-[55%_45%] lg:grid-cols-[60%_40%] overflow-hidden">
+      <DialogContent className="w-[calc(100%-1rem)] sm:max-w-[94vw] md:max-w-[1240px] lg:max-w-[1300px] h-[min(820px,95dvh)] max-h-[calc(100dvh-1rem)] p-0 gap-0 overflow-hidden rounded-2xl border border-brand-line bg-white shadow-2xl ring-0 flex flex-col">
+        <div className="grid h-full min-h-0 w-full flex-1 grid-cols-1 grid-rows-[minmax(8rem,25dvh)_minmax(0,1fr)] md:grid-rows-1 md:grid-cols-[55%_45%] lg:grid-cols-[60%_40%] overflow-hidden">
           {/* Left Column: Interactive Map & Incident Geolocation */}
-          <div className="relative z-0 h-64 md:h-full min-h-0 w-full overflow-hidden border-b border-brand-line bg-[#e5e9f6] md:border-b-0 md:border-r">
+          <div className="relative z-0 h-full min-h-0 w-full overflow-hidden border-b border-brand-line bg-[#e5e9f6] md:border-b-0 md:border-r">
             <ReportLocationMap report={selectedReport} fill />
           </div>
 

@@ -50,7 +50,7 @@ function AdminSidebar({ activePath = '/admin' }) {
         isActive={activePath === href}
         tooltip={label}
         render={<a href={href}><Icon /><span>{label}</span></a>}
-        className="h-10 rounded-lg px-3 text-sm text-brand-muted hover:bg-brand-tint hover:text-brand-blue data-[active=true]:bg-brand-blue data-[active=true]:font-semibold data-[active=true]:text-white data-[active=true]:shadow-sm"
+        className="h-11 rounded-lg px-3 text-sm text-brand-muted hover:bg-brand-tint hover:text-brand-blue data-[active=true]:bg-brand-blue data-[active=true]:font-semibold data-[active=true]:text-white data-[active=true]:shadow-sm"
       >
       </SidebarMenuButton>
     </SidebarMenuItem>

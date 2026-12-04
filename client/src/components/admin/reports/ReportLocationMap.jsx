@@ -181,7 +181,7 @@ export function ReportLocationMap({ report, fill = false }) {
       </div>
 
       {/* Top-right floating controls matching AdminMap */}
-      <div className="absolute right-4 top-4 z-[1000] flex flex-col items-end gap-2">
+      <div className="absolute right-14 top-4 z-[1000] flex flex-row items-end gap-1 md:right-4 md:flex-col md:gap-2">
         <button
           type="button"
           onClick={focusPin}

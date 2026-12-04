@@ -44,7 +44,7 @@ export function ReportsFilterBar({
             placeholder="Search by ID, barangay, resident, type, or crew…"
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
-            className="h-10 w-full rounded-xl border-brand-line bg-white pl-9 pr-9 text-xs font-medium text-brand-ink placeholder:text-brand-muted focus-visible:border-brand-line focus-visible:ring-0 sm:text-sm"
+            className="h-12 w-full rounded-xl border-brand-line bg-white pl-9 pr-9 text-base font-medium text-brand-ink placeholder:text-brand-muted focus-visible:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue/20 lg:h-10 lg:text-sm"
           />
           {query && (
             <Button
@@ -60,12 +60,12 @@ export function ReportsFilterBar({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center lg:gap-2.5">
           <select
             value={filter}
             onChange={(event) => onFilterChange(event.target.value)}
             aria-label="Filter by status"
-            className="h-10 rounded-xl border border-brand-line bg-white px-3 text-xs font-semibold text-brand-ink focus:border-brand-blue focus:outline-none cursor-pointer"
+            className="col-span-2 min-h-11 min-w-0 rounded-xl border border-brand-line bg-white px-3 text-sm font-semibold text-brand-ink focus:border-brand-blue focus:outline-none sm:col-span-1 lg:h-10 lg:min-h-0 lg:text-xs cursor-pointer"
           >
             {statusFilters.map((option) => {
               const count = counts?.[option.value]
@@ -81,7 +81,7 @@ export function ReportsFilterBar({
             value={barangayFilter}
             onChange={(event) => onBarangayChange(event.target.value)}
             aria-label="Filter by barangay"
-            className="h-10 rounded-xl border border-brand-line bg-white px-3 text-xs font-semibold text-brand-ink focus:border-brand-blue focus:outline-none cursor-pointer"
+            className="min-h-11 min-w-0 rounded-xl border border-brand-line bg-white px-3 text-sm font-semibold text-brand-ink focus:border-brand-blue focus:outline-none lg:h-10 lg:min-h-0 lg:text-xs cursor-pointer"
           >
             {barangayOptions.map((option) => (
               <option key={option} value={option}>
@@ -94,7 +94,7 @@ export function ReportsFilterBar({
             value={priorityFilter}
             onChange={(event) => onPriorityChange(event.target.value)}
             aria-label="Filter by priority"
-            className="h-10 rounded-xl border border-brand-line bg-white px-3 text-xs font-semibold text-brand-ink focus:border-brand-blue focus:outline-none cursor-pointer"
+            className="min-h-11 min-w-0 rounded-xl border border-brand-line bg-white px-3 text-sm font-semibold text-brand-ink focus:border-brand-blue focus:outline-none lg:h-10 lg:min-h-0 lg:text-xs cursor-pointer"
           >
             <option value="All">All priorities</option>
             <option value="high">Urgent / High</option>
