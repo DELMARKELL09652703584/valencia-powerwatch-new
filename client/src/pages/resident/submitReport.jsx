@@ -1482,13 +1482,13 @@ export default function SubmitReport() {
       </main>
 
       {/* STICKY FOOTER ACTIONS */}
-      <footer className="sticky bottom-0 z-20 border-t border-brand-line bg-white/95 px-4 py-3 backdrop-blur-md">
+      <footer className="sticky bottom-0 z-20 border-t border-brand-line bg-white/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] backdrop-blur-md">
         <div className="mx-auto flex max-w-md items-center gap-3">
           {/* Back or Cancel Button */}
           <button
             type="button"
             onClick={() => (step > 1 ? setStep(step - 1) : (window.location.href = '/community'))}
-            className="flex-1 rounded-2xl border border-brand-line bg-white py-3 text-xs font-bold text-brand-navy hover:bg-brand-paper active:scale-[0.99] transition-all cursor-pointer"
+            className="min-h-12 flex-1 rounded-2xl border border-brand-line bg-white py-3 text-sm font-bold text-brand-navy hover:bg-brand-paper active:scale-[0.99] transition-all cursor-pointer"
           >
             {step === 1 ? t('Cancel') : t('Back')}
           </button>
@@ -1504,7 +1504,7 @@ export default function SubmitReport() {
                 (step === 2 && (!outageType || !isNoticedAtValid)) ||
                 (step === 3 && (!pinnedLocation.trim() || Boolean(alreadyReportedMatch)))
               }
-              className="flex-1 rounded-2xl bg-brand-blue py-3 text-xs font-bold text-white shadow-xs hover:bg-brand-navy active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center gap-1 disabled:cursor-not-allowed disabled:opacity-60"
+              className="min-h-12 flex-1 rounded-2xl bg-brand-blue py-3 text-sm font-bold text-white shadow-xs hover:bg-brand-navy active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center gap-1 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <span>{step === 1 && photos.length === 0 ? t('Skip photo') : t('Next')}</span>
               <ChevronRight className="size-4" />
@@ -1514,7 +1514,7 @@ export default function SubmitReport() {
               type="button"
               disabled={!confirmed || isSubmitting || isProcessingPhoto || isDuplicateBlocked}
               onClick={handleSubmit}
-              className={`flex-1 rounded-2xl py-3 text-xs font-black shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2 ${
+              className={`min-h-12 flex-1 rounded-2xl py-3 text-sm font-black shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2 ${
                 confirmed && !isSubmitting && !isProcessingPhoto && !isDuplicateBlocked
                   ? 'bg-brand-yellow text-brand-navy hover:bg-brand-yellow active:scale-[0.99]'
                   : 'bg-brand-line text-brand-muted cursor-not-allowed'

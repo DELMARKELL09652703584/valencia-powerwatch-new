@@ -46,6 +46,7 @@ export default function StaffJobs() {
   const [navJob, setNavJob] = useState(null)
   const [evidenceFiles, setEvidenceFiles] = useState([])
   const [updateForm, setUpdateForm] = useState({ remarks: '', eta: '' })
+  const [selectedStatus, setSelectedStatus] = useState('verified')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [toastMessage, setToastMessage] = useState('')
   const [userProfile, setUserProfile] = useState(null)
@@ -165,6 +166,7 @@ export default function StaffJobs() {
   const jobs = filteredJobs
   const openStatus = (report) => {
     setUpdateForm({ remarks: report.staffRemarks || '', eta: report.restorationEta || '' })
+    setSelectedStatus(report.tone === 'resolved' ? 'resolved' : 'verified')
     setStatusJob(report)
   }
   const destination = (report) =>
@@ -335,7 +337,7 @@ export default function StaffJobs() {
                       onClick={() => openStatus(report)}
                       className="flex h-11 items-center justify-center rounded-2xl bg-brand-blue text-xs font-bold text-white shadow-xs hover:bg-brand-navy active:scale-[0.98] transition-all cursor-pointer"
                     >
-                      <span>{t('Status')}</span>
+                      <span>{t('Update status')}</span>
                     </button>
                   </div>
                 )}
@@ -459,15 +461,16 @@ export default function StaffJobs() {
 
             <div className="space-y-2 pt-4">
               <StaffUpdateFields value={updateForm} onChange={setUpdateForm} disabled={isSubmitting} />
+              <p className="text-xs font-bold text-brand-muted">{t('Choose a status, then save your update.')}</p>
               {STATUS_OPTIONS.map((option) => {
-                const current = option.key === statusJob.tone
+                const current = option.key === selectedStatus
                 return (
                   <button
                     key={option.key}
                     type="button"
                     disabled={isSubmitting}
                     aria-pressed={current}
-                    onClick={() => handleSetStatus(statusJob, option.key)}
+                    onClick={() => setSelectedStatus(option.key)}
                     className={`flex w-full items-center justify-between rounded-xl p-3 text-xs font-bold transition-all cursor-pointer border disabled:opacity-60 ${
                       current
                         ? 'border-brand-blue bg-[#e5e9f6] text-brand-blue'
@@ -490,6 +493,8 @@ export default function StaffJobs() {
                 )
               })}
               <ResolutionEvidenceInput files={evidenceFiles} onChange={setEvidenceFiles} disabled={isSubmitting} />
+              {selectedStatus !== 'resolved' && evidenceFiles.length > 0 && <p role="status" className="text-xs text-brand-muted">{t('Proof can only be saved with a resolved update. Remove the attachment or select Resolved.')}</p>}
+              <button type="button" onClick={() => handleSetStatus(statusJob, selectedStatus)} disabled={isSubmitting || (selectedStatus !== 'resolved' && evidenceFiles.length > 0)} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-brand-blue px-4 text-sm font-bold text-white disabled:opacity-60">{t(isSubmitting ? 'Updating…' : 'Save update')}</button>
               {isSubmitting && (
                 <p className="pt-1 text-center text-[11px] font-semibold text-brand-muted">{t('Updating…')}</p>
               )}

@@ -6,6 +6,7 @@ import { useLanguage } from '../../lib/i18n'
 import { loadActiveSchedules } from '../../lib/schedules'
 import { loadAnnouncements } from '../../lib/announcements'
 import { ScheduleCard } from './schedule'
+import { supabase } from '../../lib/supabase'
 
 const quickActions = [
   { label: 'Outage map', path: '/community/map', icon: Map },
@@ -34,6 +35,19 @@ export default function ResidentHome() {
   const [schedules, setSchedules] = useState([])
   const [announcements, setAnnouncements] = useState([])
   const [isLoading, setIsLoading] = useState(true)
+  const [homeAddress, setHomeAddress] = useState('')
+
+  useEffect(() => {
+    if (!supabase) return undefined
+    let active = true
+    supabase.auth.getUser().then(async ({ data }) => {
+      const user = data?.user
+      if (!user) return
+      const { data: profile } = await supabase.from('users').select('address').eq('id', user.id).maybeSingle()
+      if (active) setHomeAddress(profile?.address || user.user_metadata?.barangay || user.user_metadata?.address || '')
+    }).catch(() => {})
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -68,9 +82,9 @@ export default function ResidentHome() {
         <div className="mb-3 flex items-end justify-between gap-4 sm:mb-5">
           <div>
             <h1 className="text-[clamp(1.7rem,6vw,2.4rem)] font-extrabold leading-[1.05] tracking-[-.045em] text-brand-navy">{t('Power updates')}</h1>
-            <p className="mt-1 text-[10px] text-brand-muted sm:text-xs">⌖ Brgy. Guinyoran</p>
+            <p className="mt-1 text-xs leading-5 text-brand-muted">{homeAddress ? `${t('Home barangay')}: ${homeAddress}` : t('Set your home barangay in your profile.')}</p>
           </div>
-          <a href="/community/profile" className="text-[10px] font-bold text-brand-blue no-underline sm:text-xs">{t('Change')}</a>
+          <a href="/community/profile" className="flex min-h-11 items-center text-xs font-bold text-brand-blue no-underline">{t('Change')}</a>
         </div>
 
         {isLoading && (
@@ -103,13 +117,13 @@ export default function ResidentHome() {
           </section>
         )}
 
-        <a href="/community/reports/new" className="mb-3 flex min-h-9 items-center justify-center gap-2 rounded-xl bg-brand-yellow text-[11px] font-extrabold text-brand-navy no-underline transition-colors hover:bg-brand-yellow sm:mb-5 sm:min-h-12 sm:text-sm">
+        <a href="/community/reports/new" className="mb-3 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand-yellow px-4 text-sm font-extrabold text-brand-navy no-underline transition-colors hover:bg-brand-yellow sm:mb-5">
           <Plus className="size-4" strokeWidth={3} aria-hidden="true" /> {t('Report an interruption')}
         </a>
 
-        <section className="mb-5 grid grid-cols-4 gap-2 sm:gap-3" aria-label={t('Community shortcuts')}>
+        <section className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3" aria-label={t('Community shortcuts')}>
           {quickActions.map(({ label, path, icon: Icon }) => (
-            <a key={path} href={path} className="flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-xl border border-brand-line bg-white px-1 text-center text-[9px] font-semibold leading-tight text-brand-navy no-underline transition-colors hover:border-brand-line hover:bg-brand-paper sm:min-h-20 sm:rounded-2xl sm:text-[11px]">
+            <a key={path} href={path} className="flex min-h-20 items-center gap-3 rounded-xl border border-brand-line bg-white px-4 text-left text-sm font-semibold leading-tight text-brand-navy no-underline transition-colors hover:border-brand-line hover:bg-brand-paper sm:flex-col sm:justify-center sm:gap-1.5 sm:rounded-2xl sm:px-1 sm:text-center sm:text-xs">
               <span className="grid size-7 place-items-center rounded-lg bg-brand-tint text-brand-blue sm:size-8"><Icon className="size-4 sm:size-[18px]" aria-hidden="true" /></span>
               <span>{t(label)}</span>
             </a>

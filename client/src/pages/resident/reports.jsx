@@ -56,7 +56,7 @@ function ReportCard({ report }) {
       <ReportTimeline progress={report.progress} />
       <div className="mt-3 flex items-center justify-between border-t border-brand-line pt-2.5">
         <span className="text-[9px] font-semibold tracking-[.04em] text-brand-muted sm:text-[11px]">{report.id}</span>
-        <a href={`/community/reports/${report.id}`} className="inline-flex items-center gap-0.5 text-[10px] font-bold text-brand-blue no-underline hover:text-brand-navy sm:text-xs">
+        <a href={`/community/reports/${report.id}`} className="inline-flex min-h-11 items-center gap-0.5 rounded-lg px-2 text-xs font-bold text-brand-blue no-underline hover:text-brand-navy">
           {t('View details')} <ChevronRight className="size-3" aria-hidden="true" />
         </a>
       </div>
@@ -110,7 +110,7 @@ export default function ResidentReports() {
       return matchesFilter && matchesQuery
     })
   }, [filter, query, reports])
-  const activeCount = reports.filter((report) => report.status !== 'Resolved').length
+  const activeCount = reports.filter((report) => report.status === 'Pending' || report.status === 'Verified').length
   const resolvedCount = reports.filter((report) => report.status === 'Resolved').length
 
   return (
@@ -141,8 +141,8 @@ export default function ResidentReports() {
           ))}
         </div>
 
-        <a href="/community/reports/new" className="group mb-3 flex min-h-9 items-center justify-between gap-3 rounded-xl bg-brand-blue px-3 text-white no-underline shadow-[0_7px_16px_rgba(36,68,154,0.2)] transition-transform hover:-translate-y-0.5 sm:mb-5 sm:min-h-12 sm:rounded-2xl sm:px-4">
-          <span className="flex items-center gap-2 text-[11px] font-bold sm:text-sm"><span className="grid size-5 place-items-center rounded-md bg-brand-yellow text-brand-navy sm:size-7 sm:rounded-lg"><FilePlus2 className="size-3 sm:size-4" strokeWidth={2.5} aria-hidden="true" /></span>{t('Report an interruption')}</span>
+        <a href="/community/reports/new" className="group mb-3 flex min-h-12 items-center justify-between gap-3 rounded-xl bg-brand-blue px-3 text-white no-underline shadow-[0_7px_16px_rgba(36,68,154,0.2)] transition-transform hover:-translate-y-0.5 sm:mb-5 sm:rounded-2xl sm:px-4">
+          <span className="flex items-center gap-2 text-sm font-bold"><span className="grid size-7 place-items-center rounded-lg bg-brand-yellow text-brand-navy"><FilePlus2 className="size-4" strokeWidth={2.5} aria-hidden="true" /></span>{t('Report an interruption')}</span>
           <ChevronRight className="size-4 opacity-90" aria-hidden="true" />
         </a>
 
@@ -151,7 +151,7 @@ export default function ResidentReports() {
             <h2 id="report-history-heading" className="text-base font-extrabold tracking-[-.02em] text-brand-navy sm:text-lg">{t('Report history')}</h2>
             <span className="text-[10px] font-semibold text-brand-muted sm:text-xs">{isLoading ? t('Loading…') : loadError ? t('Unavailable') : t('{count} reports', { count: visibleReports.length })}</span>
           </div>
-          <label className="mb-2 flex h-9 items-center gap-2 rounded-xl border border-brand-line bg-white px-3 text-[11px] text-brand-muted focus-within:border-brand-blue focus-within:ring-2 focus-within:ring-[e5e9f6] sm:mb-3 sm:h-11 sm:text-sm">
+          <label className="mb-2 flex min-h-12 items-center gap-2 rounded-xl border border-brand-line bg-white px-3 text-sm text-brand-muted focus-within:border-brand-blue focus-within:ring-2 focus-within:ring-brand-blue/20 sm:mb-3">
             <Search className="size-3.5 sm:size-4" aria-hidden="true" />
             <span className="sr-only">{t('Search reports')}</span>
             <input className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-brand-muted" type="search" placeholder={t('Search by place or report ID')} value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -159,7 +159,7 @@ export default function ResidentReports() {
           <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1 sm:gap-2">
             {filters.map(({ label, matches }) => {
               const count = reports.filter(matches).length
-              return <button key={label} type="button" onClick={() => setFilter(label)} className={`shrink-0 rounded-full px-2.5 py-1.5 text-[10px] font-bold transition-colors sm:px-3 sm:text-xs ${filter === label ? 'bg-brand-blue text-white' : 'border border-brand-line bg-white text-brand-muted hover:border-brand-line'}`}>{t(label)} <span className="opacity-80">{count}</span></button>
+              return <button key={label} type="button" aria-pressed={filter === label} onClick={() => setFilter(label)} className={`min-h-11 shrink-0 rounded-full px-3 py-2 text-xs font-bold transition-colors ${filter === label ? 'bg-brand-blue text-white' : 'border border-brand-line bg-white text-brand-muted hover:border-brand-line'}`}>{t(label)} <span className="opacity-80">{count}</span></button>
             })}
           </div>
 

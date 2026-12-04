@@ -48,6 +48,7 @@ export default function StaffHome() {
   const [showNavModal, setShowNavModal] = useState(false)
   const [evidenceFiles, setEvidenceFiles] = useState([])
   const [updateForm, setUpdateForm] = useState({ remarks: '', eta: '' })
+  const [selectedStatus, setSelectedStatus] = useState('verified')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [toastMessage, setToastMessage] = useState('')
 
@@ -366,6 +367,7 @@ export default function StaffHome() {
                 type="button"
                 onClick={() => {
                   setUpdateForm({ remarks: currentJob.staffRemarks || '', eta: currentJob.restorationEta || '' })
+                  setSelectedStatus(currentJob.tone === 'resolved' ? 'resolved' : 'verified')
                   setShowStatusModal(true)
                 }}
                 className="flex h-11 items-center justify-center gap-1.5 rounded-2xl bg-brand-yellow text-xs sm:text-sm font-black text-brand-navy shadow-xs hover:bg-brand-yellow active:scale-[0.98] transition-all cursor-pointer"
@@ -437,19 +439,23 @@ export default function StaffHome() {
       {showStatusModal && currentJob && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4 backdrop-blur-xs animate-in fade-in">
           <div
-            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-brand-line bg-white p-5 shadow-2xl animate-in slide-in-from-bottom-6"
+            className="max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl border border-brand-line bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl animate-in slide-in-from-bottom-6"
             role="dialog"
+            aria-modal="true"
+            aria-labelledby="home-status-title"
           >
             <div className="flex items-center justify-between border-b border-brand-line pb-3">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-brand-muted">
                   {currentJob.id}
                 </span>
-                <h3 className="text-base font-extrabold text-brand-navy">{t('Update Job Status')}</h3>
+                <h3 id="home-status-title" className="text-base font-extrabold text-brand-navy">{t('Update Job Status')}</h3>
               </div>
               <button
                 type="button"
                 onClick={() => { setShowStatusModal(false); setEvidenceFiles([]) }}
+                aria-label={t('Close')}
+                disabled={isSubmitting}
                 className="grid size-8 place-items-center rounded-full text-brand-muted hover:bg-[#e5e9f6] cursor-pointer"
               >
                 <X className="size-4" />
@@ -458,14 +464,16 @@ export default function StaffHome() {
 
             <div className="space-y-2 pt-4">
               <StaffUpdateFields value={updateForm} onChange={setUpdateForm} disabled={isSubmitting} />
+              <p className="text-xs font-bold text-brand-muted">{t('Choose a status, then save your update.')}</p>
               {STATUS_OPTIONS.map((option) => {
-                const current = currentJob.tone === option.key
+                const current = selectedStatus === option.key
                 return (
                   <button
                     key={option.key}
                     type="button"
                     disabled={isSubmitting}
-                    onClick={() => handleSetStatus(option.key)}
+                    aria-pressed={current}
+                    onClick={() => setSelectedStatus(option.key)}
                     className={`flex w-full items-center justify-between rounded-xl p-3 text-xs font-bold transition-all cursor-pointer border disabled:opacity-60 ${
                       current
                         ? 'border-brand-blue bg-[#e5e9f6] text-brand-blue'
@@ -487,6 +495,8 @@ export default function StaffHome() {
                 )
               })}
               <ResolutionEvidenceInput files={evidenceFiles} onChange={setEvidenceFiles} disabled={isSubmitting} />
+              {selectedStatus !== 'resolved' && evidenceFiles.length > 0 && <p role="status" className="text-xs text-brand-muted">{t('Proof can only be saved with a resolved update. Remove the attachment or select Resolved.')}</p>}
+              <button type="button" onClick={() => handleSetStatus(selectedStatus)} disabled={isSubmitting || (selectedStatus !== 'resolved' && evidenceFiles.length > 0)} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-brand-blue px-4 text-sm font-bold text-white disabled:opacity-60">{t(isSubmitting ? 'Updating…' : 'Save update')}</button>
               {isSubmitting && (
                 <p className="pt-1 text-center text-[11px] font-semibold text-brand-muted">{t('Updating…')}</p>
               )}
@@ -499,14 +509,17 @@ export default function StaffHome() {
       {showNavModal && currentJob && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4 backdrop-blur-xs animate-in fade-in">
           <div
-            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-brand-line bg-white p-5 shadow-2xl animate-in slide-in-from-bottom-6"
+            className="max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl border border-brand-line bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl animate-in slide-in-from-bottom-6"
             role="dialog"
+            aria-modal="true"
+            aria-label={t('Directions to Site')}
           >
             <div className="flex items-center justify-between border-b border-brand-line pb-3">
               <h3 className="text-base font-extrabold text-brand-navy">{t('Directions to Site')}</h3>
               <button
                 type="button"
                 onClick={() => setShowNavModal(false)}
+                aria-label={t('Close')}
                 className="grid size-8 place-items-center rounded-full text-brand-muted hover:bg-[#e5e9f6] cursor-pointer"
               >
                 <X className="size-4" />

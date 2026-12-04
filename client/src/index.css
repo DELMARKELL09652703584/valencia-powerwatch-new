@@ -31,6 +31,14 @@
   --shadow-brand: 0 18px 45px rgba(23, 43, 104, .14);
 }
 
+/* Larger editable text prevents mobile browsers zooming into portal forms. */
+@media (max-width: 639px) {
+  html[data-portal='community'] :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']), textarea, select),
+  html[data-portal='staff'] :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']), textarea, select) {
+    font-size: 16px;
+  }
+}
+
 :root {
   --portal-map-inset: calc(5.75rem + env(safe-area-inset-bottom, 0px));
 }

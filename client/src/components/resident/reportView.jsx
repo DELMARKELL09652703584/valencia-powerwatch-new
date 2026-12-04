@@ -15,7 +15,7 @@ export function ReportStatusBadge({ tone, status }) {
   return (
     <Badge
       variant="outline"
-      className={`h-auto shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${toneClasses[tone] ?? 'bg-[#e5e9f6] text-brand-muted border-brand-line'}`}
+      className={`h-auto shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${toneClasses[tone] ?? 'bg-[#e5e9f6] text-brand-muted border-brand-line'}`}
     >
       {tone === 'verified' && <Check className="mr-0.5 inline size-3" strokeWidth={3} aria-hidden="true" />}
       {t(status)}
@@ -28,7 +28,7 @@ export function ReportDuplicateBadge() {
   return (
     <Badge
       variant="outline"
-      className="h-auto shrink-0 rounded-full border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-900"
+      className="h-auto shrink-0 rounded-full border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900"
     >
       <Copy className="mr-0.5 inline size-3" strokeWidth={2.25} aria-hidden="true" />
       {t('Duplicate')}
@@ -48,7 +48,7 @@ export function ReportPriorityBadge({ priority = 'medium' }) {
   return (
     <Badge
       variant="outline"
-      className={`h-auto shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${priorityClasses[key] ?? priorityClasses.medium}`}
+      className={`h-auto shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${priorityClasses[key] ?? priorityClasses.medium}`}
     >
       {t(priorityLabels[key] ?? key)}
     </Badge>
@@ -72,7 +72,7 @@ export function ReportTimeline({ progress }) {
               <span className={`grid size-4 place-items-center rounded-full border-2 ${complete ? 'border-brand-blue bg-brand-blue text-white' : current ? 'border-brand-line bg-white' : 'border-brand-line bg-white'}`}>
                 {complete && <Check className="size-2.5" strokeWidth={3} aria-hidden="true" />}
               </span>
-              <span className="text-[9px] font-semibold text-brand-muted">{t(step)}</span>
+              <span className="text-[11px] font-semibold leading-tight text-brand-muted">{t(step)}</span>
             </div>
           )
         })}

@@ -16,6 +16,8 @@ function App() {
 
   // Page title, robots meta and PWA manifest
   useEffect(() => {
+    if (section === 'community' || section === 'staff') document.documentElement.dataset.portal = section
+    else delete document.documentElement.dataset.portal
     document.title = section
       ? 'Valencia PowerWatch portal'
       : 'Power Outage Report Valencia City | Valencia PowerWatch'

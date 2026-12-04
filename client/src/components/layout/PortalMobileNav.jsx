@@ -36,7 +36,7 @@ export function PortalMobileNav({ role, onMap = false }) {
               key={path}
               href={path}
               aria-current={isActive ? 'page' : undefined}
-              className={`group flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold tracking-[.01em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue ${isActive ? 'text-brand-blue' : 'text-brand-muted hover:bg-brand-paper hover:text-brand-blue'}`}
+              className={`group flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs font-semibold tracking-[.01em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue ${isActive ? 'text-brand-blue' : 'text-brand-muted hover:bg-brand-paper hover:text-brand-blue'}`}
             >
               <span className={`grid size-8 place-items-center rounded-full transition-colors ${isActive ? 'bg-brand-tint' : 'bg-transparent'}`}>
                 <Icon className="size-[21px]" strokeWidth={isActive ? 2.4 : 2} aria-hidden="true" />

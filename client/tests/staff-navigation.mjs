@@ -18,6 +18,7 @@ let routeRequests = 0
 let extraReport = null
 let sharedLocation = null
 let stopSharingCalls = 0
+const statusUpdates = []
 const report = { id: reportId, reference: 'PW-TEST-0001', user_id: '00000000-0000-4000-8000-000000000001', assigned_staff_id: staffId, assigned_team_id: teamId, outage_type: 'other', started_time: 'Today', barangay: 'Poblacion', landmark: 'Purok 1', pinned_location: 'Purok 1, Poblacion', pin_source: 'gps', latitude: 7.9, longitude: 125.1, accuracy: 10, photos: [{ path: 'test/photo.jpg', label: 'Test photo', kind: 'image' }], status: 'verified', priority: 'medium', notes: 'TEST ONLY', created_at: '2026-01-01T00:00:00Z' }
 
 try {
@@ -40,7 +41,10 @@ try {
       const row = { id: currentUser.id, role: currentUser.user_metadata.role, is_active: true, team_id: teamId, full_name: 'Test User', teams: { id: teamId, name: 'Team Alpha' }, notification_preferences: {} }
       return json(one ? row : [row])
     }
-    if (url.pathname === '/rest/v1/reports') return json(one ? report : [report, ...(extraReport ? [extraReport] : [])])
+    if (url.pathname === '/rest/v1/reports') {
+      if (route.request().method() === 'PATCH') { const payload = route.request().postDataJSON(); statusUpdates.push(payload); Object.assign(report, payload); return json(report) }
+      return json(one ? report : [report, ...(extraReport ? [extraReport] : [])])
+    }
     if (url.pathname === '/rest/v1/report_arrivals') return json(arrivedAt ? [{ report_id: reportId, arrived_at: arrivedAt }] : [])
     if (url.pathname === '/rest/v1/rpc/confirm_report_arrival') { arrivedAt = '2026-01-01T00:00:00Z'; return json(arrivedAt) }
     if (url.pathname === '/rest/v1/rpc/share_staff_navigation_for_report') { sharedLocation = route.request().postDataJSON(); return json(null) }
@@ -111,6 +115,32 @@ try {
   await page.getByRole('button', { name: 'End', exact: true }).click()
   extraReport = { ...report, id: '10000000-0000-4000-8000-000000000002', reference: 'PW-TEST-0002' }
   await page.getByRole('button', { name: 'My jobs 2', exact: true }).waitFor({ timeout: 40000 })
+  // Selecting a status must not save until the staff member finishes the form.
+  extraReport = null
+  await page.goto(`${base}/staff`)
+  await page.getByRole('button', { name: 'Update status' }).click({ timeout: 30000 })
+  if (process.env.UI_TEST_SCREENSHOT) { await page.waitForTimeout(500); await page.screenshot({ path: process.env.UI_TEST_SCREENSHOT }) }
+  await page.getByRole('dialog').locator('input[type="file"]').setInputFiles({ name: 'proof.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('test') })
+  assert.equal(await page.getByRole('button', { name: 'Save update' }).isDisabled(), true)
+  await page.getByRole('button', { name: 'Remove attachment 1' }).click()
+  assert.equal(await page.getByRole('button', { name: 'Save update' }).isEnabled(), true)
+  await page.getByRole('dialog').getByRole('button', { name: /Resolved/ }).click()
+  assert.equal(statusUpdates.length, 0)
+  await page.locator('#staff-remarks').fill('Test fix completed')
+  await page.getByRole('button', { name: 'Save update' }).click()
+  await page.waitForFunction(() => !document.querySelector('[aria-labelledby="home-status-title"]'))
+  assert.equal(statusUpdates.at(-1).status, 'resolved')
+  assert.equal(statusUpdates.at(-1).staff_remarks, 'Test fix completed')
+  report.status = 'verified'
+  await page.goto(`${base}/staff/jobs`)
+  await page.getByRole('button', { name: 'Update status' }).first().click({ timeout: 30000 })
+  const previousUpdates = statusUpdates.length
+  await page.getByRole('dialog').getByRole('button', { name: /Resolved/ }).click()
+  assert.equal(statusUpdates.length, previousUpdates)
+  await page.getByRole('button', { name: 'Save update' }).click()
+  await page.waitForFunction(() => !document.querySelector('[role="dialog"]'))
+  assert.equal(statusUpdates.at(-1).status, 'resolved')
+  report.status = 'verified'
   // Verify the same stored arrival is visible in the resident report detail.
   extraReport = null
   report.latitude = 7.9

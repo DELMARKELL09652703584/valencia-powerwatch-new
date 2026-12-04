@@ -51,7 +51,7 @@ export function BellLink() {
   return (
     <a
       href="/community/notifications"
-      className="relative grid size-9 place-items-center rounded-xl border border-brand-line bg-white text-brand-navy shadow-xs transition-colors hover:bg-brand-paper sm:size-10 no-underline"
+      className="relative grid size-11 place-items-center rounded-xl border border-brand-line bg-white text-brand-navy shadow-xs transition-colors hover:bg-brand-paper no-underline"
       aria-label={unread > 0 ? t('Notifications ({count} unread)', { count: unread }) : t('Notifications')}
     >
       <Bell className="size-4.5 text-brand-navy" aria-hidden="true" />

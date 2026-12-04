@@ -1,5 +1,9 @@
 // Bisaya (Cebuano) translations. Keys are the English source strings used in t().
 export default {
+  'Choose a status, then save your update.': 'Pilia ang status, dayon i-save ang imong update.',
+  'Proof can only be saved with a resolved update. Remove the attachment or select Resolved.': 'Ma-save lang ang proof kung resolved ang update. Kuhaa ang attachment o pilia ang Resolved.',
+  'Save update': 'I-save ang update',
+  'Set your home barangay in your profile.': 'Ibutang ang imong barangay sa profile.',
   'Also share my location with the person who submitted this report. Their route view sends my location and the report pin to the routing service.': 'I-share usab ang akong location sa nagpadala niini nga report. Ang ilang ruta magpadala sa akong location ug report pin ngadto sa routing service.',
   'Staff live location': 'Live location sa staff',
   'Available only when the assigned staff member chooses to share with you. Route estimates use an external routing service and do not include live traffic.': 'Makita lang kini kung pilion sa assigned staff nga i-share kanimo. Ang ruta gikan sa gawas nga routing service ug walay live traffic.',

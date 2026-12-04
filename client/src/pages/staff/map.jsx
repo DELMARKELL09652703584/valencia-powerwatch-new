@@ -74,7 +74,7 @@ function NavEndButton({ onClick, children }) {
     <button
       type="button"
       onClick={onClick}
-      className="shrink-0 rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-white/20"
+      className="min-h-11 shrink-0 rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-white/20"
     >
       {children ?? t('End')}
     </button>
@@ -622,7 +622,7 @@ export default function StaffMap() {
       {navTarget ? (
         <header className="absolute top-0 inset-x-0 z-[500] p-3 sm:p-4 pointer-events-none">
           <div className="mx-auto max-w-md pointer-events-auto">
-            <div className="rounded-2xl border border-brand-navy bg-brand-navy px-4 py-3.5 text-white shadow-[0_8px_25px_rgba(12,26,56,0.3)]">
+            <div className="max-h-[min(55dvh,32rem)] overflow-y-auto overscroll-contain rounded-2xl border border-brand-navy bg-brand-navy px-4 py-3.5 text-white shadow-[0_8px_25px_rgba(12,26,56,0.3)]">
               {navError && !navRoute ? (
                 <>
                   <p className="text-xs font-semibold leading-5 text-brand-line">{navError}</p>
@@ -712,7 +712,7 @@ export default function StaffMap() {
               {navError && navRoute && <p role="alert" className="mt-2 text-xs text-white">{navError}</p>}
               {navTarget.job.tone === 'verified' && (
                 <div className="mt-3 border-t border-white/15 pt-3">
-                  <button type="button" aria-pressed={shareWithAdmin} onClick={() => { setShareWithAdmin((value) => !value); setShareWithResident(false); setSharingStatus('') }} className="h-10 w-full rounded-xl border border-white/40 bg-white/10 text-xs font-bold text-white">
+                  <button type="button" aria-pressed={shareWithAdmin} onClick={() => { setShareWithAdmin((value) => !value); setShareWithResident(false); setSharingStatus('') }} className="min-h-11 w-full rounded-xl border border-white/40 bg-white/10 text-xs font-bold text-white">
                     {t(shareWithAdmin ? 'Stop sharing with admin' : 'Share live location with admin')}
                   </button>
                   <p className="mt-1.5 text-[10px] text-brand-line">{t('Only admins can view your current location while this page is open. Sharing stops when navigation ends.')}</p>
@@ -724,7 +724,7 @@ export default function StaffMap() {
                 <p className="mt-3 text-[11px] text-brand-line">{t('Arrival confirmation needs a reported location pin, not an approximate barangay center.')}</p>
               ) : navTarget.job.tone === 'verified' ? (
                 <div className="mt-3 border-t border-white/15 pt-3">
-                  <button type="button" onClick={handleConfirmArrival} disabled={isConfirmingArrival || Boolean(navTarget.job.staffArrivedAt)} className="h-10 w-full rounded-xl bg-white text-xs font-bold text-brand-navy disabled:opacity-60">
+                  <button type="button" onClick={handleConfirmArrival} disabled={isConfirmingArrival || Boolean(navTarget.job.staffArrivedAt)} className="min-h-11 w-full rounded-xl bg-white text-xs font-bold text-brand-navy disabled:opacity-60">
                     {t(navTarget.job.staffArrivedAt ? 'Arrival confirmed' : isConfirmingArrival ? 'Checking GPS…' : 'Confirm arrival')}
                   </button>
                   <p className="mt-1.5 text-[10px] text-brand-line">{t('Uses a fresh GPS fix. The report is not marked resolved.')}</p>
