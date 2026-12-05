@@ -10,7 +10,7 @@ export function PortalHeader({ role = 'resident', children }) {
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-10 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2">
         {t('Skip to content')}
       </a>
-      <div className={`mx-auto flex min-h-11 items-center justify-between gap-3 ${isStaff ? 'max-w-xl' : 'max-w-3xl'} lg:max-w-6xl`}>
+      <div className="mx-auto flex min-h-11 max-w-md items-center justify-between gap-3">
         <a href={isStaff ? '/staff' : '/community'} className="min-w-0 rounded-lg no-underline">
           <PortalMark role={role} />
         </a>

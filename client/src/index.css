@@ -40,20 +40,25 @@
   }
 }
 
-:root {
-  --portal-map-inset: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+/* Keep the resident and staff portals in a phone-sized frame on laptop screens. */
+@media (min-width: 768px) {
+  html[data-portal='community'] main,
+  html[data-portal='staff'] main {
+    width: min(calc(100vw - 2rem), 28rem);
+    max-width: 28rem;
+    margin-inline: auto;
+    padding-bottom: 8rem !important;
+  }
+
+  html[data-portal='community'] header > div.mx-auto,
+  html[data-portal='staff'] header > div.mx-auto {
+    width: min(calc(100vw - 2rem), 28rem);
+    max-width: 28rem;
+  }
 }
 
-@media (min-width: 768px) {
-  .portal-desktop-dock {
-    position: fixed;
-    left: 50%;
-    right: auto;
-    bottom: 1rem;
-    width: min(calc(100vw - 2rem), 56rem);
-    margin: 0;
-    transform: translateX(-50%);
-  }
+:root {
+  --portal-map-inset: calc(5.75rem + env(safe-area-inset-bottom, 0px));
 }
 
 @layer base {

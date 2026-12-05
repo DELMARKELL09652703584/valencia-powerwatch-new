@@ -75,7 +75,7 @@ export default function ResidentHome() {
         <BellLink />
       </PortalHeader>
 
-      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-3xl px-3 pb-32 pt-5 sm:px-5 sm:pt-8 md:pb-10 lg:max-w-6xl lg:px-8 lg:pb-32 lg:pt-8">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-3 pb-32 pt-5 sm:px-5 sm:pt-8 md:pb-10">
         <div className="mb-3 flex items-end justify-between gap-4 sm:mb-5">
           <div>
             <h1 className="portal-title">{t('Power updates')}</h1>
@@ -86,15 +86,14 @@ export default function ResidentHome() {
 
         <ReportOutageLink />
 
-        <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(18rem,0.9fr)] lg:items-start lg:gap-6">
         {isLoading && (
-          <section className="rounded-2xl bg-brand-blue p-3.5 text-white sm:p-5 lg:col-start-1">
+          <section className="mb-3 rounded-2xl bg-brand-blue p-3.5 text-white sm:mb-5 sm:p-5">
             <p className="text-sm font-semibold text-brand-tint" role="status">{t('Loading advisories…')}</p>
           </section>
         )}
 
         {!isLoading && firstAnnouncement && (
-          <section className="relative overflow-hidden rounded-2xl bg-brand-blue p-3.5 text-white shadow-[0_9px_22px_rgba(36,68,154,0.2)] sm:p-5 lg:col-start-1" aria-labelledby="active-update">
+          <section className="relative mb-3 overflow-hidden rounded-2xl bg-brand-blue p-3.5 text-white shadow-[0_9px_22px_rgba(36,68,154,0.2)] sm:mb-5 sm:p-5" aria-labelledby="active-update">
             <div className="relative z-10">
               <span className="mb-2 inline-flex items-center gap-1 rounded-full bg-brand-yellow px-2 py-1 text-[9px] font-extrabold text-brand-navy sm:text-[10px]">
                 <span className="size-1.5 rounded-full bg-brand-navy" aria-hidden="true" /> {t('Advisory')}
@@ -112,12 +111,12 @@ export default function ResidentHome() {
         )}
 
         {!isLoading && !firstAnnouncement && (
-          <section className="rounded-2xl border border-brand-line bg-white p-3.5 sm:p-5 lg:col-start-1">
+          <section className="mb-3 rounded-2xl border border-brand-line bg-white p-3.5 sm:mb-5 sm:p-5">
             <p className="text-xs font-semibold text-brand-muted">{t('No advisories yet. When the utility posts one, it will appear here.')}</p>
           </section>
         )}
 
-        <section className="grid gap-2 min-[380px]:grid-cols-2 sm:gap-3 lg:col-start-2 lg:row-start-1 lg:grid-cols-1" aria-label={t('Community shortcuts')}>
+        <section className="mb-5 grid gap-2 min-[380px]:grid-cols-2 sm:gap-3" aria-label={t('Community shortcuts')}>
           {quickActions.map(({ label, path, icon: Icon }) => (
             <a key={path} href={path} className="flex min-h-13 items-center gap-2.5 rounded-xl border border-brand-line bg-white px-3 text-sm font-semibold leading-tight text-brand-navy no-underline transition-colors hover:bg-brand-tint sm:px-4">
               <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-tint text-brand-blue"><Icon className="size-4" aria-hidden="true" /></span>
@@ -137,10 +136,9 @@ export default function ResidentHome() {
             </div>
           </section>
         )}
-        </div>
       </main>
 
-      <PortalMobileNav role="resident" desktopDock />
+      <PortalMobileNav role="resident" />
     </div>
   )
 }
