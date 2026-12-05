@@ -851,19 +851,19 @@ export default function StaffMap() {
           aria-label={t('Job navigation summary')}
           className="absolute inset-x-0 bottom-(--portal-map-inset) z-[510] px-3 sm:px-4 pointer-events-none"
         >
-          <div className="mx-auto w-full max-w-md pointer-events-auto">
-            <div className="max-h-[min(46dvh,24rem)] overflow-y-auto overscroll-contain rounded-3xl border border-brand-line bg-white p-4 shadow-[0_8px_30px_rgba(23,43,104,0.16)] sm:p-5">
+          <div className="mx-auto w-full max-w-sm pointer-events-auto sm:max-w-md">
+            <div className="max-h-[min(42dvh,21rem)] overflow-y-auto overscroll-contain rounded-3xl border border-brand-line bg-white p-3 shadow-[0_8px_30px_rgba(23,43,104,0.16)] sm:max-h-[min(46dvh,24rem)] sm:p-5">
 
               {/* Header: Title + Status Badge */}
               <div className="flex items-start justify-between gap-3">
-                <h2 className="text-base sm:text-lg font-black tracking-tight text-brand-navy leading-snug">
+                <h2 className="text-sm sm:text-lg font-black tracking-tight text-brand-navy leading-snug">
                   {cardJob.outageType}
                 </h2>
                 <ReportStatusBadge tone={cardJob.tone} status={cardJob.status} />
               </div>
 
               {/* Subtitle / Work Order info */}
-              <p className="mt-1 text-xs text-brand-muted leading-relaxed">
+              <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-brand-muted sm:text-xs sm:leading-relaxed">
                 {cardJob.id} · {cardJob.barangay ? t('Brgy. {barangay}', { barangay: cardJob.barangay }) : cardJob.location} ·{' '}
                 {t('Noticed {time}', { time: cardJob.startedTime || cardJob.date })}
               </p>
@@ -873,10 +873,10 @@ export default function StaffMap() {
                 </p>
               )}
 
-              {cardJob.staffArrivedAt && <p className="mt-2 text-xs font-bold text-emerald-700">{t('Arrival confirmed')}</p>}
-              <details className="mt-3 rounded-xl border border-brand-line p-3 text-xs text-brand-ink">
+              {cardJob.staffArrivedAt && <p className="mt-1.5 text-xs font-bold text-emerald-700">{t('Arrival confirmed')}</p>}
+              <details className="mt-2 rounded-xl border border-brand-line px-2.5 py-2 text-xs text-brand-ink sm:mt-3 sm:p-3">
                 <summary className="cursor-pointer font-bold text-brand-blue">{t('Report details')}</summary>
-                <div className="mt-2 space-y-1.5 select-text">
+                <div className="mt-1.5 space-y-1 select-text sm:mt-2 sm:space-y-1.5">
                   <p><strong>{t('Barangay')}:</strong> {cardJob.barangay || '—'}</p>
                   <p><strong>{t('Pinned location')}:</strong> {cardJob.pinnedLocation || t('Not provided')}</p>
                   <p><strong>{t('Landmark')}:</strong> {cardJob.landmark || t('Not provided')}</p>
@@ -890,7 +890,7 @@ export default function StaffMap() {
               {cardJob.tone !== 'resolved' ? (
                 <>
                   <ResolutionEvidenceInput files={evidenceFiles} onChange={setEvidenceForJob} disabled={isSubmitting} />
-                  <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3">
+                  <div className="mt-3 grid grid-cols-2 gap-2 sm:mt-4 sm:gap-3">
                     <button
                       type="button"
                       onClick={() => startNavigation(cardJob)}
@@ -910,13 +910,13 @@ export default function StaffMap() {
                     </button>
                   </div>
 
-                  <p className="mt-2 text-[10px] leading-4 text-brand-muted">{t('Directions send your current location and destination to the routing service.')}</p>
+                  <p className="mt-1.5 text-[10px] leading-4 text-brand-muted sm:mt-2">{t('Directions send your current location and destination to the routing service.')}</p>
 
                   <a
                     href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination(cardJob))}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-2.5 flex items-center justify-center gap-1.5 text-[11px] font-bold text-brand-blue underline underline-offset-4"
+                    className="mt-1.5 flex items-center justify-center gap-1.5 text-[11px] font-bold text-brand-blue underline underline-offset-4 sm:mt-2.5"
                   >
                     {t('Open in Google Maps')}
                   </a>
