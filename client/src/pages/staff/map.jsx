@@ -527,7 +527,7 @@ export default function StaffMap() {
       : null)
 
   return (
-    <div className="relative isolate h-dvh w-full overflow-hidden bg-brand-tint text-brand-navy select-none">
+    <div className="portal-mobile-map relative isolate h-dvh w-full overflow-hidden bg-brand-tint text-brand-navy select-none">
       {/* Toast Notice */}
       {toastMessage && (
         <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-2 rounded-xl bg-brand-navy px-4 py-2.5 text-xs font-semibold text-white shadow-xl animate-in fade-in slide-in-from-top-2">
