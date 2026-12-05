@@ -17,7 +17,7 @@ const navigation = {
   ],
 }
 
-export function PortalMobileNav({ role, onMap = false }) {
+export function PortalMobileNav({ role, onMap = false, desktopDock = false }) {
   const { t } = useLanguage()
   const items = navigation[role] ?? navigation.resident
   const currentPath = (window.location.pathname.replace(/\/+$/, '') || '/')
@@ -26,9 +26,9 @@ export function PortalMobileNav({ role, onMap = false }) {
   return (
     <nav
       aria-label={t('Portal navigation')}
-      className={`inset-x-0 bottom-0 border-t border-brand-line bg-white/95 px-3 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] pt-2 shadow-[0_-8px_24px_rgba(27,48,80,0.08)] backdrop-blur-md md:mx-auto md:w-full md:rounded-2xl md:border md:px-4 md:shadow-[0_8px_26px_rgba(27,48,80,0.08)] ${role === 'staff' ? 'md:max-w-xl' : 'md:max-w-3xl'} ${onMap ? 'absolute z-[800]' : 'fixed z-30 md:static md:mb-4 md:py-2'}`}
+      className={`inset-x-0 bottom-0 border-t border-brand-line bg-white/95 px-3 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] pt-2 shadow-[0_-8px_24px_rgba(27,48,80,0.08)] backdrop-blur-md md:mx-auto md:w-full md:rounded-2xl md:border md:px-4 md:shadow-[0_8px_26px_rgba(27,48,80,0.08)] ${role === 'staff' ? 'md:max-w-xl lg:max-w-4xl' : 'md:max-w-3xl lg:max-w-4xl'} ${onMap ? 'absolute z-[800]' : desktopDock ? 'fixed z-30 md:py-2 portal-desktop-dock' : 'fixed z-30 md:static md:mb-4 md:py-2'}`}
     >
-      <div className="mx-auto grid max-w-md grid-cols-4 gap-1">
+      <div className="mx-auto grid max-w-md grid-cols-4 gap-1 lg:max-w-3xl">
         {items.map(({ label, path, icon: Icon }) => {
           const isActive = currentPath === path || (path === '/community/reports' && currentPath.startsWith(`${path}/`))
           return (

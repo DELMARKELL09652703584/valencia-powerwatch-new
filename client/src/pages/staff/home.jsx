@@ -176,7 +176,7 @@ export default function StaffHome() {
     : ''
 
   return (
-    <div className="min-h-screen bg-brand-paper text-brand-navy flex flex-col justify-between">
+    <div className="min-h-screen bg-brand-paper text-brand-navy flex flex-col">
       {/* Toast Notice */}
       {toastMessage && (
         <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-2 rounded-xl bg-brand-navy px-4 py-2.5 text-xs font-semibold text-white shadow-xl animate-in fade-in slide-in-from-top-2">
@@ -191,7 +191,7 @@ export default function StaffHome() {
       </PortalHeader>
 
       {/* MAIN CONTENT CONTAINER */}
-      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-xl flex-1 px-4 pb-32 pt-5 md:pb-10">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-xl flex-1 px-4 pb-32 pt-5 md:pb-10 lg:max-w-6xl lg:px-8 lg:pb-32 lg:pt-8">
         {/* USER GREETING */}
         <section className="mb-4">
           <h1 className="portal-title">
@@ -200,6 +200,8 @@ export default function StaffHome() {
           <p className="text-xs font-semibold text-brand-muted mt-0.5">Valencia City</p>
         </section>
 
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(20rem,0.75fr)] lg:items-start lg:gap-8">
+          <div className="space-y-5">
         {/* ON DUTY STATUS CARD */}
         <section className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-brand-line bg-white p-3.5">
           <div>
@@ -365,9 +367,10 @@ export default function StaffHome() {
             </p>
           </section>
         )}
+          </div>
 
         {/* ASSIGNED TO YOU SECTION */}
-        <section>
+        <section className="lg:sticky lg:top-24">
           <div className="mb-2.5 flex items-center justify-between px-1">
             <h2 className="text-base font-black text-brand-navy">{t('Assigned to you')}</h2>
             <span className="text-xs font-bold text-brand-muted">{t('{count} jobs', { count: reports.length })}</span>
@@ -412,6 +415,7 @@ export default function StaffHome() {
             )}
           </div>
         </section>
+        </div>
       </main>
 
       {/* UPDATE STATUS MODAL */}
@@ -545,7 +549,7 @@ export default function StaffHome() {
       )}
 
       {/* PERSISTENT BOTTOM NAVIGATION */}
-      <PortalMobileNav role="staff" />
+      <PortalMobileNav role="staff" desktopDock />
     </div>
   )
 }
