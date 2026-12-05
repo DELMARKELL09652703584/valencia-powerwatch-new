@@ -852,7 +852,7 @@ export default function StaffMap() {
           className="absolute inset-x-0 bottom-(--portal-map-inset) z-[510] px-3 md:px-4 pointer-events-none"
         >
           <div className="mx-auto w-full max-w-sm pointer-events-auto">
-            <div className="max-h-[min(42dvh,21rem)] overflow-y-auto overscroll-contain rounded-3xl border border-brand-line bg-white p-3 shadow-[0_8px_30px_rgba(23,43,104,0.16)] md:max-h-[min(36dvh,18rem)] md:p-3">
+            <div className="max-h-[min(34dvh,17rem)] overflow-y-auto overscroll-contain rounded-3xl border border-brand-line bg-white p-3 shadow-[0_8px_30px_rgba(23,43,104,0.16)]">
 
               {/* Header: Title + Status Badge */}
               <div className="flex items-start justify-between gap-3">
