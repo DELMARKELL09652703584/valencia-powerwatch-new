@@ -11,6 +11,7 @@ export function ResolutionEvidenceInput({
   dark = false,
   disabled = false,
   maxFiles = 3,
+  compact = false,
 }) {
   const inputRef = useRef(null)
   const { t } = useLanguage()
@@ -55,13 +56,13 @@ export function ResolutionEvidenceInput({
   }
 
   return (
-    <div className="mt-2.5 pt-0.5 sm:mt-3.5 sm:pt-1">
-      <div className="flex flex-wrap items-center gap-2.5">
+    <div className={compact ? 'mt-2' : 'mt-2.5 pt-0.5 sm:mt-3.5 sm:pt-1'}>
+      <div className={`flex flex-wrap items-center ${compact ? 'gap-2' : 'gap-2.5'}`}>
         {/* Thumbnails of attached evidence */}
         {previews.map((preview, idx) => (
           <div
             key={preview.url}
-            className={`relative flex size-14 sm:size-18 shrink-0 items-center justify-center rounded-2xl border shadow-xs ${
+            className={`relative flex ${compact ? 'size-12' : 'size-14 sm:size-18'} shrink-0 items-center justify-center rounded-2xl border shadow-xs ${
               dark ? 'border-white/20 bg-white/5' : 'border-brand-line bg-[#e5e9f6]'
             }`}
           >
@@ -108,7 +109,7 @@ export function ResolutionEvidenceInput({
             type="button"
             onClick={() => inputRef.current?.click()}
             disabled={disabled}
-            className={`grid size-14 sm:size-18 shrink-0 place-items-center rounded-2xl border-2 border-dashed transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+            className={`grid ${compact ? 'size-12' : 'size-14 sm:size-18'} shrink-0 place-items-center rounded-2xl border-2 border-dashed transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
               dark
                 ? 'border-white/35 text-white hover:bg-white/10 active:scale-95'
                 : 'border-brand-line text-brand-blue hover:bg-brand-paper active:scale-95'

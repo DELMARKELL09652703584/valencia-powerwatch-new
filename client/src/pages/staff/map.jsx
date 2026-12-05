@@ -849,21 +849,21 @@ export default function StaffMap() {
       {!isLoading && !loadError && !navTarget && cardJob && (
         <aside
           aria-label={t('Job navigation summary')}
-          className="absolute inset-x-0 bottom-(--portal-map-inset) z-[510] px-3 sm:px-4 pointer-events-none"
+          className="absolute inset-x-0 bottom-(--portal-map-inset) z-[510] px-3 md:px-4 pointer-events-none"
         >
-          <div className="mx-auto w-full max-w-sm pointer-events-auto sm:max-w-md">
-            <div className="max-h-[min(42dvh,21rem)] overflow-y-auto overscroll-contain rounded-3xl border border-brand-line bg-white p-3 shadow-[0_8px_30px_rgba(23,43,104,0.16)] sm:max-h-[min(46dvh,24rem)] sm:p-5">
+          <div className="mx-auto w-full max-w-sm pointer-events-auto">
+            <div className="max-h-[min(42dvh,21rem)] overflow-y-auto overscroll-contain rounded-3xl border border-brand-line bg-white p-3 shadow-[0_8px_30px_rgba(23,43,104,0.16)] md:max-h-[min(36dvh,18rem)] md:p-3">
 
               {/* Header: Title + Status Badge */}
               <div className="flex items-start justify-between gap-3">
-                <h2 className="text-sm sm:text-lg font-black tracking-tight text-brand-navy leading-snug">
+                <h2 className="text-sm font-black tracking-tight text-brand-navy leading-snug">
                   {cardJob.outageType}
                 </h2>
                 <ReportStatusBadge tone={cardJob.tone} status={cardJob.status} />
               </div>
 
               {/* Subtitle / Work Order info */}
-              <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-brand-muted sm:text-xs sm:leading-relaxed">
+              <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-brand-muted">
                 {cardJob.id} · {cardJob.barangay ? t('Brgy. {barangay}', { barangay: cardJob.barangay }) : cardJob.location} ·{' '}
                 {t('Noticed {time}', { time: cardJob.startedTime || cardJob.date })}
               </p>
@@ -874,9 +874,9 @@ export default function StaffMap() {
               )}
 
               {cardJob.staffArrivedAt && <p className="mt-1.5 text-xs font-bold text-emerald-700">{t('Arrival confirmed')}</p>}
-              <details className="mt-2 rounded-xl border border-brand-line px-2.5 py-2 text-xs text-brand-ink sm:mt-3 sm:p-3">
+              <details className="mt-2 rounded-xl border border-brand-line px-2.5 py-2 text-xs text-brand-ink">
                 <summary className="cursor-pointer font-bold text-brand-blue">{t('Report details')}</summary>
-                <div className="mt-1.5 space-y-1 select-text sm:mt-2 sm:space-y-1.5">
+                <div className="mt-1.5 space-y-1 select-text">
                   <p><strong>{t('Barangay')}:</strong> {cardJob.barangay || '—'}</p>
                   <p><strong>{t('Pinned location')}:</strong> {cardJob.pinnedLocation || t('Not provided')}</p>
                   <p><strong>{t('Landmark')}:</strong> {cardJob.landmark || t('Not provided')}</p>
@@ -889,12 +889,12 @@ export default function StaffMap() {
               {/* Action Buttons Row */}
               {cardJob.tone !== 'resolved' ? (
                 <>
-                  <ResolutionEvidenceInput files={evidenceFiles} onChange={setEvidenceForJob} disabled={isSubmitting} />
-                  <div className="mt-3 grid grid-cols-2 gap-2 sm:mt-4 sm:gap-3">
+                  <ResolutionEvidenceInput files={evidenceFiles} onChange={setEvidenceForJob} disabled={isSubmitting} compact />
+                  <div className="mt-2 grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => startNavigation(cardJob)}
-                      className="flex h-11 items-center justify-center gap-1.5 rounded-2xl bg-brand-blue px-3 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-brand-navy transition-all cursor-pointer"
+                      className="flex h-11 items-center justify-center gap-1.5 rounded-2xl bg-brand-blue px-3 text-xs font-bold text-white shadow-xs hover:bg-brand-navy transition-all cursor-pointer"
                     >
                       <Navigation className="size-4 rotate-45" />
                       <span>{t('Navigate')}</span>
@@ -904,19 +904,19 @@ export default function StaffMap() {
                       type="button"
                       onClick={handleMarkResolved}
                       disabled={isSubmitting}
-                      className="flex h-11 items-center justify-center rounded-2xl bg-brand-yellow px-3 text-xs sm:text-sm font-black text-brand-navy shadow-xs hover:bg-brand-yellow active:scale-[0.98] transition-all disabled:opacity-60 cursor-pointer"
+                      className="flex h-11 items-center justify-center rounded-2xl bg-brand-yellow px-3 text-xs font-black text-brand-navy shadow-xs hover:bg-brand-yellow active:scale-[0.98] transition-all disabled:opacity-60 cursor-pointer"
                     >
                       {t('Mark resolved')}
                     </button>
                   </div>
 
-                  <p className="mt-1.5 text-[10px] leading-4 text-brand-muted sm:mt-2">{t('Directions send your current location and destination to the routing service.')}</p>
+                  <p className="mt-1.5 text-[10px] leading-4 text-brand-muted">{t('Directions send your current location and destination to the routing service.')}</p>
 
                   <a
                     href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination(cardJob))}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-1.5 flex items-center justify-center gap-1.5 text-[11px] font-bold text-brand-blue underline underline-offset-4 sm:mt-2.5"
+                    className="mt-1.5 flex items-center justify-center gap-1.5 text-[11px] font-bold text-brand-blue underline underline-offset-4"
                   >
                     {t('Open in Google Maps')}
                   </a>
