@@ -11,7 +11,7 @@ import {
   sectionLogin,
 } from './routes'
 
-function LoadingScreen() {
+export function LoadingScreen() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-brand-paper">
       <div className="flex flex-col items-center gap-3">

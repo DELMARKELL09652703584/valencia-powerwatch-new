@@ -1,7 +1,7 @@
-import { useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
 import LanguageProvider from '../components/common/LanguageProvider'
 import { AppUpdateNotice } from '../components/common/AppUpdate'
-import Guard from './Guard'
+import Guard, { LoadingScreen } from './Guard'
 import {
   defaultManifest,
   getSection,
@@ -48,7 +48,9 @@ function App() {
     <LanguageProvider>
       <AppUpdateNotice />
       <Guard pathname={pathname} section={section}>
-        {resolvePage(pathname, section)}
+        <Suspense fallback={<LoadingScreen />}>
+          {resolvePage(pathname, section)}
+        </Suspense>
       </Guard>
     </LanguageProvider>
   )

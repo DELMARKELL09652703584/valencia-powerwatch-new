@@ -1,41 +1,50 @@
+import { lazy } from 'react'
 import Redirect from './Redirect'
-import LandingPage from '../pages/landingPage'
-import AdminLogin from '../pages/auth/admin/login'
-import AdminForgotPassword from '../pages/auth/admin/forgotPassword'
-import AdminResetPassword from '../pages/auth/admin/resetPassword'
-import AdminDashboard from '../pages/admin/dashboard'
-import AdminProfile from '../pages/admin/profile'
-import AdminAnalytics from '../pages/admin/analytics'
-import AdminAuditLogs from '../pages/admin/auditLogs'
-import AdminNotifications from '../pages/admin/notifications'
-import AdminSettings from '../pages/admin/settings'
-import AdminUsers from '../pages/admin/users'
-import AdminResidents from '../pages/admin/residents'
-import AdminSchedules from '../pages/admin/schedules'
-import AdminAnnouncements from '../pages/admin/announcements'
-import AdminBarangay from '../pages/admin/barangay'
-import AdminTeams from '../pages/admin/teams'
-import AdminMap from '../pages/admin/map'
-import AdminReports from '../pages/admin/reports'
-import PortalLogin from '../pages/auth/resident-staff/login'
-import PortalForgotPassword from '../pages/auth/resident-staff/forgotPassword'
-import { ResidentResetPassword, StaffResetPassword } from '../pages/auth/resident-staff/resetPassword'
-import ResidentRegister from '../pages/auth/resident-staff/register'
-import ResidentHome from '../pages/resident/home'
-import ResidentAnnouncements from '../pages/resident/announcements'
-import ResidentNotifications from '../pages/resident/notifications'
-import ResidentFeedback from '../pages/resident/feedback'
-import ResidentSchedules from '../pages/resident/schedule'
-import ResidentReports from '../pages/resident/reports'
-import ResidentReportDetail from '../pages/resident/reportDetail'
-import ResidentProfile from '../pages/resident/profile'
-import ResidentMap from '../pages/resident/map'
-import SubmitReport from '../pages/resident/submitReport'
-import StaffHome from '../pages/staff/home'
-import StaffJobs from '../pages/staff/jobs'
-import StaffMap from '../pages/staff/map'
-import StaffNotifications from '../pages/staff/notifications'
-import StaffProfile from '../pages/staff/profile'
+
+// Load a screen only when its route is opened. This keeps maps, charts, and
+// portal-specific code out of the initial download for other portals.
+const LandingPage = lazy(() => import('../pages/landingPage'))
+const AdminLogin = lazy(() => import('../pages/auth/admin/login'))
+const AdminForgotPassword = lazy(() => import('../pages/auth/admin/forgotPassword'))
+const AdminResetPassword = lazy(() => import('../pages/auth/admin/resetPassword'))
+const AdminDashboard = lazy(() => import('../pages/admin/dashboard'))
+const AdminProfile = lazy(() => import('../pages/admin/profile'))
+const AdminAnalytics = lazy(() => import('../pages/admin/analytics'))
+const AdminAuditLogs = lazy(() => import('../pages/admin/auditLogs'))
+const AdminNotifications = lazy(() => import('../pages/admin/notifications'))
+const AdminSettings = lazy(() => import('../pages/admin/settings'))
+const AdminUsers = lazy(() => import('../pages/admin/users'))
+const AdminResidents = lazy(() => import('../pages/admin/residents'))
+const AdminSchedules = lazy(() => import('../pages/admin/schedules'))
+const AdminAnnouncements = lazy(() => import('../pages/admin/announcements'))
+const AdminBarangay = lazy(() => import('../pages/admin/barangay'))
+const AdminTeams = lazy(() => import('../pages/admin/teams'))
+const AdminMap = lazy(() => import('../pages/admin/map'))
+const AdminReports = lazy(() => import('../pages/admin/reports'))
+const PortalLogin = lazy(() => import('../pages/auth/resident-staff/login'))
+const PortalForgotPassword = lazy(() => import('../pages/auth/resident-staff/forgotPassword'))
+const ResidentResetPassword = lazy(() =>
+  import('../pages/auth/resident-staff/resetPassword').then((module) => ({ default: module.ResidentResetPassword })),
+)
+const StaffResetPassword = lazy(() =>
+  import('../pages/auth/resident-staff/resetPassword').then((module) => ({ default: module.StaffResetPassword })),
+)
+const ResidentRegister = lazy(() => import('../pages/auth/resident-staff/register'))
+const ResidentHome = lazy(() => import('../pages/resident/home'))
+const ResidentAnnouncements = lazy(() => import('../pages/resident/announcements'))
+const ResidentNotifications = lazy(() => import('../pages/resident/notifications'))
+const ResidentFeedback = lazy(() => import('../pages/resident/feedback'))
+const ResidentSchedules = lazy(() => import('../pages/resident/schedule'))
+const ResidentReports = lazy(() => import('../pages/resident/reports'))
+const ResidentReportDetail = lazy(() => import('../pages/resident/reportDetail'))
+const ResidentProfile = lazy(() => import('../pages/resident/profile'))
+const ResidentMap = lazy(() => import('../pages/resident/map'))
+const SubmitReport = lazy(() => import('../pages/resident/submitReport'))
+const StaffHome = lazy(() => import('../pages/staff/home'))
+const StaffJobs = lazy(() => import('../pages/staff/jobs'))
+const StaffMap = lazy(() => import('../pages/staff/map'))
+const StaffNotifications = lazy(() => import('../pages/staff/notifications'))
+const StaffProfile = lazy(() => import('../pages/staff/profile'))
 
 /* -------------------------------------------------------------------------- */
 /*  Route configuration                                                       */
