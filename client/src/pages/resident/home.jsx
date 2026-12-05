@@ -76,12 +76,11 @@ export default function ResidentHome() {
       </PortalHeader>
 
       <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-3 pb-32 pt-5 sm:px-5 sm:pt-8 md:pb-10">
-        <div className="mb-3 flex items-end justify-between gap-4 sm:mb-5">
+        <div className="mb-3 sm:mb-5">
           <div>
             <h1 className="portal-title">{t('Power updates')}</h1>
             <p className="mt-1 text-xs leading-5 text-brand-muted">{homeAddress ? `${t('Home barangay')}: ${homeAddress}` : t('Set your home barangay in your profile.')}</p>
           </div>
-          <a href="/community/profile" className="flex min-h-11 shrink-0 items-center rounded-lg px-2 text-xs font-bold text-brand-blue underline-offset-4 hover:underline">{t('Edit profile')}</a>
         </div>
 
         <ReportOutageLink />
