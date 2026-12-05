@@ -42,8 +42,8 @@
 
 /* Keep the resident and staff portals in a phone-sized frame on laptop screens. */
 @media (min-width: 768px) {
-  html[data-portal='community'] main,
-  html[data-portal='staff'] main {
+  html[data-portal='community'] main:not(.portal-auth-layout),
+  html[data-portal='staff'] main:not(.portal-auth-layout) {
     width: min(calc(100vw - 2rem), 28rem);
     max-width: 28rem;
     margin-inline: auto;
