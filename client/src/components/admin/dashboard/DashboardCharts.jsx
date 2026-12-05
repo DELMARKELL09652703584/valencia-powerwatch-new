@@ -280,7 +280,7 @@ export default function DashboardCharts({ overview }) {
             <div>
               <div className="flex items-center gap-2">
                 <Wrench className="size-4 text-brand-blue" />
-                <h2 className="text-sm font-bold text-brand-navy">Grid Hotspots by Barangay</h2>
+                <h2 className="text-sm font-bold text-brand-navy">Outage reports by barangay</h2>
               </div>
               <p className="mt-0.5 text-xs text-brand-muted">Sectors with highest reported power interruptions</p>
             </div>
@@ -337,7 +337,7 @@ export default function DashboardCharts({ overview }) {
             <div>
               <div className="flex items-center gap-2">
                 <PieIcon className="size-4 text-brand-blue" />
-                <h2 className="text-sm font-bold text-brand-navy">Resolution Pipeline Health</h2>
+                <h2 className="text-sm font-bold text-brand-navy">Reports by status</h2>
               </div>
               <p className="mt-0.5 text-xs text-brand-muted">Current report distribution across triage stages</p>
             </div>

@@ -868,7 +868,7 @@ export default function StaffMap() {
                 {t('Noticed {time}', { time: cardJob.startedTime || cardJob.date })}
               </p>
               {cardJob.tone !== 'resolved' && !cardJob.coordinates && (
-                <p className="mt-1.5 text-[11px] font-semibold text-[#9a6500]">
+                <p className="mt-1.5 text-[11px] font-semibold text-brand-warning">
                   {t('This report has no GPS pin — navigation uses the barangay center.')}
                 </p>
               )}

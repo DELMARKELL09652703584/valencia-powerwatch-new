@@ -46,7 +46,7 @@ const LIVE_POLL_INTERVAL_MS = 10000
 const liveStaffIcon = L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14], html: '<div style="width:28px;height:28px;border:3px solid white;border-radius:50%;background:#16a34a;box-shadow:0 2px 8px #0008"></div>' })
 
 const statusMeta = {
-  pending: { label: 'Pending', color: '#d97706', badge: 'bg-[#fff1a8] text-[#9a6500]' },
+  pending: { label: 'Pending', color: '#d97706', badge: 'bg-[#fff1a8] text-brand-warning' },
   verified: { label: 'Verified', color: '#2563eb', badge: 'bg-[#e5e9f6] text-brand-blue' },
   resolved: { label: 'Resolved', color: '#16a34a', badge: 'bg-[#d9f9e8] text-[#137a48]' },
   rejected: { label: 'Rejected', color: '#dc2626', badge: 'bg-red-50 text-[#b42318]' },
@@ -142,7 +142,7 @@ function ReportPopup({ report, teamName }) {
       )}
       <p className="text-brand-muted">{report.pinnedLocation || report.landmark || 'No landmark provided'}</p>
       {report.approximate && (
-        <p className="font-semibold text-[#9a6500]">
+        <p className="font-semibold text-brand-warning">
           No pin captured — plotted at the barangay center.
         </p>
       )}
@@ -771,7 +771,8 @@ export default function AdminMap() {
       <SidebarInset className="flex h-screen flex-col overflow-hidden bg-brand-paper">
         <AdminNavbar title="Operations" section="Report & Team Location Map" />
 
-        <main className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:overflow-hidden">
+        <main id="main-content" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:overflow-hidden">
+          <h1 className="sr-only">Incident map</h1>
           <div className="mx-auto flex h-full max-w-[1600px] flex-col gap-4">
             <PageHeader
               title="Report & Field Team Map"

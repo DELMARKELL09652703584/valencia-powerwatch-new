@@ -14,10 +14,10 @@ import {
   Zap,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import powerWatchLogo from '../../assets/logo.svg'
 import ResidentProfileModals from '../../components/resident/profileModals'
 import { AppUpdateCheck } from '../../components/common/AppUpdate'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
+import { PortalHeader } from '../../components/layout/PortalHeader'
 import { BellLink } from '../../components/layout/BellLink'
 import { useLanguage, translate, languages } from '../../lib/i18n'
 import { supabase } from '../../lib/supabase'
@@ -206,30 +206,14 @@ export default function ResidentProfile() {
       )}
 
       {/* TOP HEADER */}
-      <header className="sticky top-0 z-20 border-b border-brand-line bg-white/95 px-4 py-3 backdrop-blur-md">
-        <div className="mx-auto flex max-w-md items-center justify-between">
-          {/* Logo & Portal Branding */}
-          <a href="/community" className="flex items-center gap-2.5 no-underline">
-            <img src={powerWatchLogo} alt="" className="size-9 shrink-0 rounded-xl shadow-xs" aria-hidden="true" />
-            <div>
-              <span className="block text-[9.5px] font-extrabold uppercase tracking-[.14em] text-brand-muted">
-                {t('Community portal')}
-              </span>
-              <span className="block text-base font-black tracking-[-.03em] text-brand-navy">
-                PowerWatch
-              </span>
-            </div>
-          </a>
-
-          {/* Notification Button */}
-          <BellLink />
-        </div>
-      </header>
+      <PortalHeader>
+        <BellLink />
+      </PortalHeader>
 
       {/* MAIN CONTENT AREA */}
-      <main className="mx-auto w-full max-w-md px-4 pb-32 pt-5 flex-1">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-md px-4 pb-32 pt-5 flex-1">
         {/* Page Title */}
-        <h1 className="text-3xl font-black tracking-tight text-brand-navy mb-5">{t('Profile')}</h1>
+        <h1 className="portal-title mb-5">{t('Profile')}</h1>
 
         {/* USER PROFILE CARD */}
         <section

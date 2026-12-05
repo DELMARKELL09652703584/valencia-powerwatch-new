@@ -20,6 +20,7 @@ import PageHeader from '../../components/common/pageHeader'
 import AdminSidebar from '../../components/admin/sidebar'
 import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
+import { useIsMobile } from '../../hooks/use-mobile'
 import {
   SidebarInset,
   SidebarProvider,
@@ -54,7 +55,9 @@ function AdminBarangay() {
   const [loadError, setLoadError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
   const [query, setQuery] = useState('')
-  const [viewMode, setViewMode] = useState('table') // 'table' or 'grid'
+  const isMobile = useIsMobile()
+  const [preferredView, setPreferredView] = useState(null)
+  const viewMode = preferredView ?? (isMobile ? 'grid' : 'table')
   const [sortField, setSortField] = useState('name')
   const [sortOrder, setSortOrder] = useState('asc')
   const [page, setPage] = useState(1)
@@ -246,12 +249,12 @@ function AdminBarangay() {
           </div>
         )}
 
-        <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
+        <main id="main-content" tabIndex={-1} className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
           <div className="mx-auto max-w-[1400px] space-y-6">
             {/* Header: Title + Action Buttons */}
             <PageHeader
               title="Barangays"
-              description="Valencia City barangay liaison directory with live outage-report counts across all 31 barangays."
+              description="Find barangay contacts and see how many active outage reports each area has."
               actions={
                 <Button
                   onClick={() => {
@@ -286,26 +289,28 @@ function AdminBarangay() {
                 </div>
 
                 {/* View Mode Toggle: Table or Grid */}
-                <div className="flex items-center rounded-lg border border-brand-line p-0.5">
+                <div className="flex w-fit items-center gap-1 rounded-lg border border-brand-line p-0.5">
                   <button
                     type="button"
-                    onClick={() => setViewMode('table')}
-                    className={`p-1.5 rounded-md transition-colors cursor-pointer ${
-                      viewMode === 'table' ? 'bg-[#e5e9f6] text-brand-ink' : 'text-brand-muted hover:text-brand-muted'
+                    onClick={() => setPreferredView('table')}
+                    className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm font-semibold transition-colors ${
+                      viewMode === 'table' ? 'bg-brand-tint text-brand-blue' : 'text-brand-muted hover:bg-brand-paper'
                     }`}
                     aria-label="Table view"
+                    aria-pressed={viewMode === 'table'}
                   >
-                    <TableIcon className="size-4" />
+                    <TableIcon className="size-4" aria-hidden="true" /> Table
                   </button>
                   <button
                     type="button"
-                    onClick={() => setViewMode('grid')}
-                    className={`p-1.5 rounded-md transition-colors cursor-pointer ${
-                      viewMode === 'grid' ? 'bg-[#e5e9f6] text-brand-ink' : 'text-brand-muted hover:text-brand-muted'
+                    onClick={() => setPreferredView('grid')}
+                    className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm font-semibold transition-colors ${
+                      viewMode === 'grid' ? 'bg-brand-tint text-brand-blue' : 'text-brand-muted hover:bg-brand-paper'
                     }`}
                     aria-label="Grid view"
+                    aria-pressed={viewMode === 'grid'}
                   >
-                    <LayoutGrid className="size-4" />
+                    <LayoutGrid className="size-4" aria-hidden="true" /> Cards
                   </button>
                 </div>
               </div>
@@ -435,7 +440,7 @@ function AdminBarangay() {
                       {!isLoading && !loadError && visibleBarangays.length === 0 && (
                         <TableRow className="hover:bg-transparent">
                           <TableCell colSpan={5} className="h-36 text-center text-sm text-brand-muted">
-                            No barangays found matching your search criteria.
+                            {query.trim() ? 'No barangays match your search.' : 'No barangays in the directory yet. Use Add Barangay to get started.'}
                           </TableCell>
                         </TableRow>
                       )}
@@ -494,15 +499,23 @@ function AdminBarangay() {
                       </div>
 
                       <div className="mt-3 text-xs text-brand-muted">
-                        <span className="font-medium text-brand-ink block truncate">{b.captain}</span>
-                        <span className="text-[11px] text-brand-muted">{b.contactNumber}</span>
+                        <span className="block break-words font-medium text-brand-ink">{b.captain || 'No contact person listed'}</span>
+                        <span className="text-xs text-brand-muted">{b.contactNumber || 'No hotline listed'}</span>
+                      </div>
+                      <div className="mt-3 flex justify-end gap-2">
+                        <Button type="button" variant="outline" className="min-h-11 gap-1.5 text-brand-blue" onClick={() => openEdit(b)} aria-label={`Edit ${b.name}`}>
+                          <Pencil className="size-4" aria-hidden="true" /> Edit
+                        </Button>
+                        <Button type="button" variant="outline" className="min-h-11 gap-1.5 text-destructive hover:bg-red-50" onClick={() => setDeletingBarangay(b)} aria-label={`Delete ${b.name}`}>
+                          <Trash2 className="size-4" aria-hidden="true" /> Delete
+                        </Button>
                       </div>
                     </div>
                   ))}
 
                   {!isLoading && !loadError && visibleBarangays.length === 0 && (
                     <p className="col-span-full py-10 text-center text-sm text-brand-muted">
-                      No barangays found matching your search criteria.
+                      {query.trim() ? 'No barangays match your search.' : 'No barangays in the directory yet. Use Add Barangay to get started.'}
                     </p>
                   )}
                 </div>

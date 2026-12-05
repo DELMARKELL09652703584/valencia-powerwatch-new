@@ -852,7 +852,7 @@ export default function SubmitReport() {
             </div>
 
             {photoError && <p className="text-[11px] font-semibold text-[#b42318]">{t(photoError)}</p>}
-            {aiError && <p className="text-[11px] font-semibold text-[#9a6500]">{t(aiError)}</p>}
+            {aiError && <p className="text-[11px] font-semibold text-brand-warning">{t(aiError)}</p>}
 
             {/* Added Evidence Grid */}
             <section>
@@ -1110,7 +1110,7 @@ export default function SubmitReport() {
                 <ChevronRight className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 rotate-90 text-brand-muted" />
               </div>
               {!outageType && (
-                <p className="mt-1.5 text-[11px] text-[#9a6500]">{t('Choose the type that best matches what happened.')}</p>
+                <p className="mt-1.5 text-[11px] text-brand-warning">{t('Choose the type that best matches what happened.')}</p>
               )}
             </section>
 
@@ -1224,7 +1224,7 @@ export default function SubmitReport() {
             </button>
 
             {locationMessage && (
-              <p className={`text-[11px] leading-relaxed ${isLocationError ? 'text-[#9a6500]' : 'text-[#137a48]'}`}>{locationMessage}</p>
+              <p className={`text-[11px] leading-relaxed ${isLocationError ? 'text-brand-warning' : 'text-[#137a48]'}`}>{locationMessage}</p>
             )}
 
             {/* Pinned Location */}
@@ -1567,7 +1567,7 @@ export default function SubmitReport() {
               <span>{isLocating ? t('Locating…') : t('Use my current location')}</span>
             </button>
             {locationMessage && (
-              <p className={`text-[11px] leading-relaxed ${isLocationError ? 'text-[#9a6500]' : 'text-[#137a48]'}`}>{locationMessage}</p>
+              <p className={`text-[11px] leading-relaxed ${isLocationError ? 'text-brand-warning' : 'text-[#137a48]'}`}>{locationMessage}</p>
             )}
             <p className="text-[11px] text-brand-muted">
               {t('Pin: {lat}, {lng}', { lat: pinPosition.lat.toFixed(5), lng: pinPosition.lng.toFixed(5) })}

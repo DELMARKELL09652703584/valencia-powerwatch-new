@@ -507,6 +507,7 @@ export default {
     'Na-resolve na — dili na kinahanglan og dugang nga aksyon kini nga trabaho.',
   'Restoration ETA': 'Gibanabana nga restoration',
   'STAFF PORTAL': 'STAFF PORTAL',
+  'Skip to content': 'Adto sa sulod',
   'Saved on this device only — could not sync settings.':
     'Na-save ra sa kini nga device — wala ma-sync ang mga setting.',
   'Share live location': 'Ipaambit ang live nga lokasyon',

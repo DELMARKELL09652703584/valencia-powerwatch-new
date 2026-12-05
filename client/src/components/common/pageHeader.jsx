@@ -12,14 +12,13 @@ export function PageHeader({
     <header
       className={`flex flex-wrap items-end justify-between gap-4 ${className}`}
     >
-      <div>
-        
-        <h1 className="flex items-center gap-2 text-xl font-bold tracking-[-.03em] text-brand-navy sm:text-3xl">
+      <div className="min-w-0">
+        <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-[-.035em] text-brand-navy sm:text-3xl">
           {Icon && <Icon className="size-6 shrink-0 text-brand-blue" aria-hidden="true" />}
           <span>{title}</span>
         </h1>
         {description && (
-          <p className="mt-1 text-sm text-brand-muted">{description}</p>
+          <p className="mt-1 max-w-prose text-sm leading-6 text-brand-muted">{description}</p>
         )}
       </div>
 

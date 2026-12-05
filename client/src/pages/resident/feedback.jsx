@@ -1,6 +1,7 @@
 import { Check, Send, Star } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { PortalMobileNav, PortalMark } from '../../components/layout/PortalMobileNav'
+import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
+import { PortalHeader } from '../../components/layout/PortalHeader'
 import { BellLink } from '../../components/layout/BellLink'
 import { useLanguage } from '../../lib/i18n'
 import { loadReports } from '../../lib/reports'
@@ -68,16 +69,13 @@ export default function ResidentFeedback() {
 
   return (
     <div className="min-h-dvh bg-brand-paper text-brand-navy">
-      <header className="sticky top-0 z-20 border-b border-brand-line bg-white/95 px-3 py-2.5 backdrop-blur-md sm:px-5 sm:py-3.5">
-        <div className="mx-auto flex max-w-3xl items-center justify-between">
-          <a href="/community" className="no-underline"><PortalMark role="resident" /></a>
-          <BellLink />
-        </div>
-      </header>
+      <PortalHeader>
+        <BellLink />
+      </PortalHeader>
 
-      <main className="mx-auto max-w-3xl px-3 pb-32 pt-5 sm:px-5 sm:pt-8 md:pb-10">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-3 pb-32 pt-5 sm:px-5 sm:pt-8 md:pb-10">
         <div className="mb-4">
-          <h1 className="text-[clamp(1.7rem,6vw,2.4rem)] font-extrabold leading-[1.05] tracking-[-.045em] text-brand-navy">{t('Feedback')}</h1>
+          <h1 className="portal-title">{t('Feedback')}</h1>
           <p className="mt-1 text-[11px] leading-4 text-brand-muted sm:mt-2 sm:text-sm sm:leading-6">{t('Rate your experience and help the response team improve.')}</p>
         </div>
 

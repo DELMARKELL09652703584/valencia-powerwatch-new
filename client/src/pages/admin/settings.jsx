@@ -130,7 +130,7 @@ export default function AdminSettings() {
           </div>
         )}
 
-        <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
+        <main id="main-content" tabIndex={-1} className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
           <div className="mx-auto max-w-[1400px]">
             <PageHeader
               className="mb-6"

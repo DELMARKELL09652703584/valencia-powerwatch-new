@@ -367,7 +367,7 @@ function AdminSchedules() {
           </div>
         )}
 
-        <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
+        <main id="main-content" tabIndex={-1} className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
           <div className="mx-auto max-w-[1400px]">
             <PageHeader
               className="mb-6"
@@ -642,7 +642,7 @@ function AdminSchedules() {
                 <p className="text-xs text-[#b42318]">{barangayError}</p>
               )}
               {!isBarangayLoading && !barangayError && barangays.length === 0 && (
-                <p className="text-xs text-[#9a6500]">
+                <p className="text-xs text-brand-warning">
                   To target a single barangay, register it first in the{' '}
                   <a href="/admin/barangay" className="font-semibold underline underline-offset-4">
                     barangay directory

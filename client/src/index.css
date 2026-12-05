@@ -10,6 +10,7 @@
   --color-brand-paper: #f7f8fb;
   --color-brand-line: #d8dce6;
   --color-brand-tint: #e5e9f6;
+  --color-brand-warning: #805300;
   --color-background: #ffffff;
   --color-foreground: #101114;
   --color-card: #ffffff;
@@ -65,6 +66,14 @@
   a:focus-visible,
   button:focus-visible,
   summary:focus-visible {
-    @apply outline-3 outline-brand-yellow outline-offset-4;
+    @apply outline-2 outline-brand-blue outline-offset-3;
   }
+
+  :where(.bg-brand-blue, .bg-brand-navy) :is(a, button, summary):focus-visible {
+    outline-color: var(--color-brand-yellow);
+  }
+}
+
+@utility portal-title {
+  @apply break-words text-[clamp(1.7rem,6vw,2.4rem)] font-extrabold leading-tight tracking-[-.035em] text-brand-navy;
 }

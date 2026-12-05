@@ -129,7 +129,7 @@ export default function TeamTrackingCard({
                     </span>
                   </p>
                   {isTargetApproximate && (
-                    <p className="mt-0.5 text-[10px] font-semibold text-[#9a6500]">
+                    <p className="mt-0.5 text-[10px] font-semibold text-brand-warning">
                       Routed to barangay center (no exact pin captured)
                     </p>
                   )}

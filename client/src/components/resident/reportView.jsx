@@ -1,13 +1,25 @@
-import { Check, ChevronRight, Copy, Flag } from 'lucide-react'
+import { Check, ChevronRight, Copy, FilePlus2, Flag } from 'lucide-react'
 import { Badge } from '../ui/badge'
 import { useLanguage } from '../../lib/i18n'
 import { priorityLabels } from '../../lib/reports'
 
 const toneClasses = {
   verified: 'bg-[#d9f9e8] text-[#137a48] border-[#b6f0d1]',
-  pending: 'bg-[#fff1a8] text-[#9a6500] border-[#fde067]',
+  pending: 'bg-[#fff1a8] text-brand-warning border-[#fde067]',
   resolved: 'bg-[#e5e9f6] text-brand-blue border-brand-line',
   rejected: 'bg-red-50 text-[#b42318] border-red-200',
+}
+
+export function ReportOutageLink() {
+  const { t } = useLanguage()
+  return (
+    <a href="/community/reports/new" className="mb-4 flex min-h-14 items-center justify-between gap-3 rounded-xl bg-brand-yellow px-4 text-sm font-extrabold text-brand-navy no-underline sm:mb-5">
+      <span className="flex min-w-0 items-center gap-2">
+        <FilePlus2 className="size-5 shrink-0" aria-hidden="true" /> {t('Report an interruption')}
+      </span>
+      <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
+    </a>
+  )
 }
 
 export function ReportStatusBadge({ tone, status }) {
@@ -38,7 +50,7 @@ export function ReportDuplicateBadge() {
 
 const priorityClasses = {
   high: 'bg-red-50 text-[#b42318] border-red-200',
-  medium: 'bg-[#fff1a8] text-[#9a6500] border-[#fde067]',
+  medium: 'bg-[#fff1a8] text-brand-warning border-[#fde067]',
   low: 'bg-[#e5e9f6] text-brand-muted border-brand-line',
 }
 

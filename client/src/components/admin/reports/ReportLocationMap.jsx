@@ -8,7 +8,7 @@ import { VALENCIA_CENTER, barangayCenters } from '../../../lib/geo'
 const STATUS_ORDER = ['pending', 'verified', 'resolved', 'rejected']
 
 const statusMeta = {
-  pending: { label: 'Pending', color: '#d97706', badge: 'bg-[#fff1a8] text-[#9a6500]' },
+  pending: { label: 'Pending', color: '#d97706', badge: 'bg-[#fff1a8] text-brand-warning' },
   verified: { label: 'Verified', color: '#2563eb', badge: 'bg-[#e5e9f6] text-brand-blue' },
   resolved: { label: 'Resolved', color: '#16a34a', badge: 'bg-[#d9f9e8] text-[#137a48]' },
   rejected: { label: 'Rejected', color: '#dc2626', badge: 'bg-red-50 text-[#b42318]' },
@@ -69,7 +69,7 @@ function ReportPopup({ report, approximate }) {
         {report.pinnedLocation || report.landmark || 'No landmark provided'}
       </p>
       {approximate && (
-        <p className="font-semibold text-[#9a6500]">
+        <p className="font-semibold text-brand-warning">
           No pin captured — plotted at the barangay center.
         </p>
       )}

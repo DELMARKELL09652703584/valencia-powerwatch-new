@@ -1,5 +1,4 @@
 import {
-  ArrowLeft,
   Bell,
   CheckCheck,
   ClipboardList,
@@ -9,7 +8,8 @@ import {
   Zap,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { PortalMark, PortalMobileNav } from '../../components/layout/PortalMobileNav'
+import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
+import { PortalHeader } from '../../components/layout/PortalHeader'
 import { loadAnnouncements } from '../../lib/announcements'
 import {
   getLastSeenAnnouncements,
@@ -206,51 +206,25 @@ export default function StaffNotifications() {
 
   return (
     <div className="min-h-screen bg-brand-paper text-brand-navy flex flex-col justify-between">
-      {/* STICKY TOP HEADER */}
-      <header className="sticky top-0 z-20 border-b border-brand-line bg-white/95 px-4 py-3 backdrop-blur-md">
-        <div className="mx-auto flex max-w-md sm:max-w-xl items-center justify-between">
-          <div className="flex items-center gap-3">
-            <a
-              href="/staff"
-              className="grid size-9 place-items-center rounded-xl border border-brand-line bg-white text-brand-navy shadow-xs transition-colors hover:bg-brand-paper"
-              aria-label={t('Back to staff workspace')}
-            >
-              <ArrowLeft className="size-4" />
-            </a>
-            <PortalMark role="staff" />
-          </div>
+      <PortalHeader role="staff" />
 
-          {!isLoading && !loadError && unreadCount > 0 && (
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-xl flex-1 px-4 pb-32 pt-5 md:pb-10">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="portal-title">{t('Notifications')}</h1>
+            <p className="mt-1 text-sm text-brand-muted">{t('Assignments, report updates, and dispatch instructions')}</p>
+          </div>
+          {!isLoading && !loadError && (
             <button
               type="button"
               onClick={handleMarkAllRead}
-              disabled={isMarking}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-brand-line bg-white px-3 py-1.5 text-xs font-bold text-brand-blue shadow-xs hover:bg-brand-tint transition-colors cursor-pointer disabled:opacity-50"
+              disabled={isMarking || unreadCount === 0}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-brand-line bg-white px-3 text-xs font-bold text-brand-blue hover:bg-brand-tint disabled:cursor-not-allowed disabled:opacity-50"
             >
               <CheckCheck className="size-3.5" />
               <span>{isMarking ? t('Marking…') : t('Mark all read')}</span>
             </button>
           )}
-        </div>
-      </header>
-
-      {/* MAIN CONTENT */}
-      <main className="mx-auto w-full max-w-md sm:max-w-xl px-4 pb-32 pt-5 flex-1">
-        {/* PAGE TITLE */}
-        <div className="mb-4">
-          <div className="flex items-center justify-between gap-3">
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-brand-navy">
-              {t('Notifications')}
-            </h1>
-            {unreadCount > 0 && (
-              <span className="rounded-full bg-brand-blue/10 px-2.5 py-0.5 text-xs font-extrabold text-brand-blue">
-                {t('{count} unread', { count: unreadCount })}
-              </span>
-            )}
-          </div>
-          <p className="mt-1 text-xs text-brand-muted font-medium">
-            {t('Assignments, report updates, and dispatch instructions')}
-          </p>
         </div>
 
         {/* FILTER TABS */}

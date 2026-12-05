@@ -148,12 +148,12 @@ export default function AdminDashboard() {
       <AdminSidebar activePath="/admin" />
       <SidebarInset className="bg-brand-paper min-h-screen">
         <AdminNavbar title="Dashboard" section="Overview" />
-        <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
+        <main id="main-content" tabIndex={-1} className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
           <div className="mx-auto max-w-[1400px] space-y-6">
             {/* Header: Title + Action Buttons matching barangay.jsx */}
             <PageHeader
               title="Operations Overview"
-              description="Real-time incident intake, grid telemetry, and restoration coordination across Valencia City."
+              description="Review outage reports, coordinate field teams, and track restorations across Valencia City."
               actions={
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
@@ -161,6 +161,7 @@ export default function AdminDashboard() {
                     variant="outline"
                     onClick={fetchOverview}
                     disabled={isLoading}
+                    aria-label="Refresh dashboard"
                     className="h-10 gap-2 rounded-lg border border-brand-line bg-white px-3.5 text-xs font-semibold text-brand-navy hover:bg-brand-paper transition-colors cursor-pointer"
                   >
                     <RefreshCw className={`size-4 text-brand-muted ${isLoading ? 'animate-spin' : ''}`} />
@@ -178,7 +179,7 @@ export default function AdminDashboard() {
                     }`}
                   >
                     <Bot className={`size-4 ${isBriefingOpen ? 'text-white' : 'text-brand-blue'}`} />
-                    <span>{isBriefingOpen ? 'Hide Briefing' : 'Executive Briefing'}</span>
+                    <span>{isBriefingOpen ? 'Hide summary' : 'Outage summary'}</span>
                   </Button>
 
                   <a
@@ -186,7 +187,7 @@ export default function AdminDashboard() {
                     className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand-blue hover:bg-brand-navy px-4 font-semibold text-white shadow-xs transition-colors cursor-pointer"
                   >
                     <Radio className="size-4" />
-                    <span>Broadcast Advisory</span>
+                    <span>Post an advisory</span>
                   </a>
                 </div>
               }
@@ -212,17 +213,14 @@ export default function AdminDashboard() {
 
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-line pb-3 pr-8">
                   <div className="flex items-center gap-2">
-                    <span className="grid size-6 place-items-center rounded-md bg-brand-navy text-white text-[11px] font-bold">
-                      EB
-                    </span>
                     <div>
                       <h2 className="text-xs font-bold uppercase tracking-wider text-brand-navy">
-                        Executive Grid Situation Briefing
+                        Outage summary
                       </h2>
                       <p className="text-[11px] text-brand-muted">
                         {briefing?.generatedAt
-                          ? `Generated ${new Date(briefing.generatedAt).toLocaleTimeString()} from active incident telemetry`
-                          : 'Synthesizing live reports across Valencia City…'}
+                          ? `Updated at ${new Date(briefing.generatedAt).toLocaleTimeString()}`
+                          : 'Summarizing active outage reports…'}
                       </p>
                     </div>
                   </div>
@@ -236,7 +234,7 @@ export default function AdminDashboard() {
                     className="text-xs font-semibold text-brand-blue hover:text-brand-navy cursor-pointer"
                   >
                     <RefreshCw className={`size-3 mr-1 ${isGeneratingBriefing ? 'animate-spin' : ''}`} />
-                    <span>{isGeneratingBriefing ? 'Updating…' : 'Re-analyze Grid'}</span>
+                    <span>{isGeneratingBriefing ? 'Updating…' : 'Refresh summary'}</span>
                   </Button>
                 </div>
 
@@ -314,11 +312,11 @@ export default function AdminDashboard() {
 
             {/* Operational Event Ledger (High density, real data, clickable) */}
             <section className="rounded-2xl border border-brand-line bg-white p-5 shadow-xs">
-              <div className="flex items-center justify-between border-b border-brand-line pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-line pb-4">
                 <div>
-                  <h2 className="text-sm font-bold text-brand-navy">Operational Dispatch Ledger</h2>
+                  <h2 className="text-sm font-bold text-brand-navy">Recent activity</h2>
                   <p className="mt-0.5 text-xs text-brand-muted">
-                    Real-time log of citizen reports, scheduled outages, and public broadcasts
+                    Latest reports, scheduled outages, and advisories
                   </p>
                 </div>
                 <a
@@ -373,13 +371,6 @@ export default function AdminDashboard() {
                           <span className="font-mono text-[11px] text-brand-muted">
                             {formatTimeAgo(item.when)}
                           </span>
-                          <a
-                            href={targetLink}
-                            className="text-brand-muted hover:text-brand-navy transition-colors"
-                            aria-label={`Open ${item.type}`}
-                          >
-                            <ArrowUpRight className="size-3.5" />
-                          </a>
                         </div>
                       </div>
                     )

@@ -13,9 +13,9 @@ import {
   Zap,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import powerWatchLogo from '../../assets/logo.svg'
 import { AppUpdateCheck } from '../../components/common/AppUpdate'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
+import { PortalHeader } from '../../components/layout/PortalHeader'
 import { loadAssignedReports } from '../../lib/reports'
 import { supabase } from '../../lib/supabase'
 import { languages, localeFor, translate, useLanguage } from '../../lib/i18n'
@@ -173,30 +173,14 @@ export default function StaffProfile() {
       )}
 
       {/* TOP HEADER */}
-      <header className="sticky top-0 z-20 border-b border-brand-line bg-white/95 px-4 py-3 backdrop-blur-md">
-        <div className="mx-auto flex max-w-md items-center justify-between">
-          {/* Logo & Portal Branding */}
-          <a href="/staff" className="flex items-center gap-2.5 no-underline">
-            <img src={powerWatchLogo} alt="" className="size-9 shrink-0 rounded-xl shadow-xs" aria-hidden="true" />
-            <div>
-              <span className="block text-[9.5px] font-extrabold uppercase tracking-[.14em] text-brand-muted">
-                {t('STAFF PORTAL')}
-              </span>
-              <span className="block text-base font-black tracking-[-.03em] text-brand-navy">
-                PowerWatch
-              </span>
-            </div>
-          </a>
-
-          {/* Notification Button */}
-          <StaffNotificationsButton assignedReports={reports} />
-        </div>
-      </header>
+      <PortalHeader role="staff">
+        <StaffNotificationsButton assignedReports={reports} />
+      </PortalHeader>
 
       {/* MAIN CONTENT AREA */}
-      <main className="mx-auto w-full max-w-md px-4 pb-32 pt-5 flex-1">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-xl flex-1 px-4 pb-32 pt-5 md:pb-10">
         {/* Page Title */}
-        <h1 className="text-3xl font-black tracking-tight text-brand-navy mb-5">{t('Profile')}</h1>
+        <h1 className="portal-title mb-5">{t('Profile')}</h1>
 
         {/* STAFF IDENTITY CARD */}
         <section

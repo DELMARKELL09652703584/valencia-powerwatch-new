@@ -509,6 +509,7 @@ export default {
     'Nalutas na — hindi na kailangan ng karagdagang aksyon ang trabahong ito.',
   'Restoration ETA': 'Tinatayang restoration',
   'STAFF PORTAL': 'STAFF PORTAL',
+  'Skip to content': 'Lumaktaw sa nilalaman',
   'Saved on this device only — could not sync settings.':
     'Na-save lang sa device na ito — hindi na-sync ang mga setting.',
   'Share live location': 'Ibahagi ang live na lokasyon',

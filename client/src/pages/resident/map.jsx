@@ -210,7 +210,7 @@ export default function ResidentMap() {
   const satelliteTiles = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
 
   const statusMeta = {
-    pending: { label: t('Pending'), badge: 'bg-[#fff1a8] text-[#9a6500]', icon: Clock },
+    pending: { label: t('Pending'), badge: 'bg-[#fff1a8] text-brand-warning', icon: Clock },
     verified: { label: t('Verified'), badge: 'bg-[#d9f9e8] text-[#137a48]', icon: Check },
     resolved: { label: t('Resolved'), badge: 'bg-[#e5e9f6] text-brand-ink', icon: Check },
     scheduled: { label: t('Scheduled'), badge: 'bg-[#e5e9f6] text-brand-blue', icon: Calendar },

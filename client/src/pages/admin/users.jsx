@@ -73,6 +73,14 @@ function RoleBadge({ role }) {
   )
 }
 
+function AccountStatus({ isActive }) {
+  return (
+    <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${isActive ? 'border-emerald-100 bg-emerald-50 text-emerald-700' : 'border-red-200 bg-red-50 text-destructive'}`}>
+      {isActive ? 'Active' : 'Deactivated'}
+    </span>
+  )
+}
+
 function AdminUsers() {
   const [usersList, setUsersList] = useState([])
   const [isLoading, setIsLoading] = useState(true)
@@ -380,7 +388,7 @@ function AdminUsers() {
           </div>
         )}
 
-        <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
+        <main id="main-content" tabIndex={-1} className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
           <div className="mx-auto max-w-[1400px]">
             {/* Page Header: Title + Create User Button */}
             <PageHeader
@@ -412,8 +420,8 @@ function AdminUsers() {
             {/* Table Container Card */}
             <section className="overflow-hidden rounded-2xl border border-brand-line bg-white shadow-sm shadow-slate-200/50">
               <div className="border-b border-brand-line p-4">
-                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                  <div className="relative min-w-0 flex-1 lg:max-w-md">
+                <div className="flex flex-wrap items-center gap-3 lg:justify-between">
+                  <div className="relative w-full min-w-0 lg:max-w-md lg:flex-1">
                     <Search
                       className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-brand-muted"
                       aria-hidden="true"
@@ -454,16 +462,74 @@ function AdminUsers() {
                       setPage(1)
                     }}
                     aria-label="Filter by role"
-                    className="h-10 rounded-xl border border-brand-line bg-white px-3 text-xs font-semibold text-brand-ink focus:border-brand-blue focus:outline-none cursor-pointer"
+                    className="min-h-11 min-w-0 flex-1 rounded-xl border border-brand-line bg-white px-3 text-sm font-semibold text-brand-ink focus:border-brand-blue lg:flex-none"
                   >
                     <option value="All">All roles</option>
                     <option value="Staff">Field Staff</option>
                     <option value="Admin">Administrators</option>
                   </select>
+                  <select
+                    aria-label="Sort users"
+                    value={`${sortField}:${sortOrder}`}
+                    onChange={(event) => {
+                      const [field, order] = event.target.value.split(':')
+                      setSortField(field)
+                      setSortOrder(order)
+                      setPage(1)
+                    }}
+                    className="min-h-11 min-w-0 flex-1 rounded-xl border border-brand-line bg-white px-3 text-sm font-semibold text-brand-ink focus:border-brand-blue lg:hidden"
+                  >
+                    <option value="name:asc">Name A–Z</option>
+                    <option value="name:desc">Name Z–A</option>
+                    <option value="email:asc">Email A–Z</option>
+                    <option value="email:desc">Email Z–A</option>
+                    <option value="role:asc">Role A–Z</option>
+                    <option value="role:desc">Role Z–A</option>
+                  </select>
                 </div>
               </div>
 
-              <div className="overflow-x-auto">
+              {isLoading && <p role="status" className="p-8 text-center text-sm text-brand-muted">Loading users…</p>}
+              {!isLoading && loadError && (
+                <div role="alert" className="p-8 text-center">
+                  <p className="text-sm font-bold text-destructive">{loadError}</p>
+                  <Button variant="outline" type="button" onClick={reload} className="mt-3 min-h-11">Try again</Button>
+                </div>
+              )}
+              {!isLoading && !loadError && visibleUsers.length === 0 && (
+                <div className="p-8 text-center">
+                  <p className="text-sm font-bold text-brand-navy">{usersList.length ? 'No users match your filters.' : 'No staff or admin accounts to show.'}</p>
+                  {usersList.length > 0 && (
+                    <Button variant="outline" type="button" className="mt-3 min-h-11" onClick={() => { setQuery(''); setRoleFilter('All'); setPage(1) }}>Clear filters</Button>
+                  )}
+                </div>
+              )}
+              {!isLoading && !loadError && visibleUsers.length > 0 && <>
+              <ul className="grid list-none gap-3 bg-brand-paper/60 p-3 sm:grid-cols-2 lg:hidden" aria-label="Users">
+                {visibleUsers.map((user) => (
+                  <li key={user.id} className="min-w-0 rounded-xl border border-brand-line bg-white p-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <RoleBadge role={user.role} />
+                      <AccountStatus isActive={user.isActive} />
+                    </div>
+                    <h2 className="mt-2 break-words text-base font-bold text-brand-navy">{user.name}</h2>
+                    <p className="break-all text-sm text-brand-muted">{user.email}</p>
+                    <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-xs">
+                      <dt className="text-brand-muted">ID number</dt><dd className="break-words font-semibold">{user.idNumber}</dd>
+                      <dt className="text-brand-muted">Contact</dt><dd className="break-words font-semibold">{user.contactNumber}</dd>
+                      <dt className="text-brand-muted">Position</dt><dd className="break-words font-semibold">{user.position || '—'}</dd>
+                      <dt className="text-brand-muted">Barangay</dt><dd className="break-words font-semibold">{barangaysList.find((barangay) => barangay.code === user.barangayCode)?.name || 'Unassigned'}</dd>
+                      <dt className="text-brand-muted">Team</dt><dd className="break-words font-semibold">{user.teamName || 'Unassigned'}</dd>
+                      <dt className="text-brand-muted">Joined</dt><dd className="font-semibold">{user.joined}</dd>
+                    </dl>
+                    <Button type="button" variant="outline" className="mt-4 min-h-11 w-full gap-2 text-brand-blue" onClick={() => openEdit(user)} aria-label={`Edit ${user.name}`}>
+                      <Pencil className="size-4" aria-hidden="true" />
+                      Edit user
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden overflow-x-auto lg:block">
                 <table className="w-full min-w-[900px] border-collapse text-left text-sm">
                   <thead>
                     <tr className="border-b border-brand-line bg-brand-paper/80 text-[11px] font-bold uppercase tracking-wider text-brand-muted">
@@ -504,18 +570,18 @@ function AdminUsers() {
                       <th className="h-11 px-5">Field Team</th>
                       <th className="h-11 px-5">Joined</th>
                       <th className="h-11 px-5">Status</th>
-                      <th className="h-11 px-5 text-right">Action</th>
+                      <th className="sticky right-0 h-11 border-l border-brand-line bg-brand-paper px-5 text-right">Action</th>
                     </tr>
                   </thead>
 
                   <tbody className="divide-y divide-brand-line">
-                    {!isLoading && !loadError && visibleUsers.map((user) => (
+                    {visibleUsers.map((user) => (
                       <tr
-                        key={user.idNumber + user.email}
+                        key={user.id}
                         className="transition-colors hover:bg-brand-paper/70"
                       >
                         <td className="px-5 py-4">
-                          <span className="inline-block rounded-md border border-brand-line bg-brand-paper px-2 py-0.5 text-xs font-semibold tracking-tight text-brand-muted">
+                          <span className="inline-block whitespace-nowrap rounded-md border border-brand-line bg-brand-paper px-2 py-0.5 text-xs font-semibold tracking-tight text-brand-muted">
                             {user.idNumber}
                           </span>
                         </td>
@@ -540,54 +606,22 @@ function AdminUsers() {
                         </td>
                         <td className="whitespace-nowrap px-5 py-4 text-xs text-brand-muted">{user.joined}</td>
                         <td className="px-5 py-4">
-                          <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${user.isActive === false ? 'border-[#f3c7c3] bg-red-50 text-[#b42318]' : 'border-emerald-100 bg-emerald-50 text-emerald-700'}`}>
-                            <span className={`size-1.5 rounded-full ${user.isActive === false ? 'bg-[#b42318]' : 'bg-emerald-500'}`} />
-                            {user.isActive === false ? 'Deactivated' : 'Active'}
-                          </span>
+                          <AccountStatus isActive={user.isActive} />
                         </td>
-                        <td className="px-5 py-4">
+                        <td className="sticky right-0 border-l border-brand-line bg-white px-5 py-4">
                           <div className="flex items-center justify-end gap-2">
-                            <button type="button" onClick={() => openEdit(user)} aria-label={`Edit ${user.name}`} title="Edit" className="grid size-9 place-items-center rounded-lg border border-brand-line bg-white text-brand-muted transition-colors hover:bg-brand-paper hover:text-brand-navy">
-                              <Pencil className="size-4" />
-                            </button>
+                            <Button type="button" variant="outline" onClick={() => openEdit(user)} aria-label={`Edit ${user.name}`} className="min-h-10 gap-2 text-brand-blue">
+                              <Pencil className="size-4" aria-hidden="true" /> Edit
+                            </Button>
                           </div>
                         </td>
                       </tr>
                     ))}
 
-                    {isLoading && (
-                      <tr>
-                        <td colSpan={10} className="px-5 py-12 text-center text-sm font-semibold text-brand-muted">
-                          Loading users…
-                        </td>
-                      </tr>
-                    )}
-
-                    {!isLoading && loadError && (
-                      <tr>
-                        <td colSpan={10} className="px-5 py-12 text-center">
-                          <p className="text-sm font-bold text-[#b42318]">{loadError}</p>
-                          <button
-                            type="button"
-                            onClick={reload}
-                            className="mt-2 text-xs font-bold text-brand-blue underline underline-offset-4"
-                          >
-                            Try again
-                          </button>
-                        </td>
-                      </tr>
-                    )}
-
-                    {!isLoading && !loadError && visibleUsers.length === 0 && (
-                      <tr>
-                        <td colSpan={10} className="px-5 py-12 text-center text-sm text-brand-muted">
-                          No users found matching this filter combination.
-                        </td>
-                      </tr>
-                    )}
                   </tbody>
                 </table>
               </div>
+              </>}
 
               {/* Common Pagination Component */}
               <Pagination

@@ -8,8 +8,8 @@ import {
   Zap,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import powerWatchLogo from '../../assets/logo.svg'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
+import { PortalHeader } from '../../components/layout/PortalHeader'
 import {
   loadAssignedReports,
   updateReportStatus,
@@ -186,38 +186,22 @@ export default function StaffHome() {
       )}
 
       {/* TOP HEADER */}
-      <header className="sticky top-0 z-20 border-b border-brand-line bg-white/95 px-4 py-3 backdrop-blur-md">
-        <div className="mx-auto flex max-w-md items-center justify-between">
-          {/* Logo & Portal Branding */}
-          <a href="/staff" className="flex items-center gap-2.5 no-underline">
-            <img src={powerWatchLogo} alt="" className="size-9 shrink-0 rounded-xl shadow-xs" aria-hidden="true" />
-            <div>
-              <span className="block text-[9.5px] font-extrabold uppercase tracking-[.14em] text-brand-muted">
-                {t('STAFF PORTAL')}
-              </span>
-              <span className="block text-base font-black tracking-[-.03em] text-brand-navy">
-                PowerWatch
-              </span>
-            </div>
-          </a>
-
-          {/* Notification Button */}
-          <StaffNotificationsButton assignedReports={reports} />
-        </div>
-      </header>
+      <PortalHeader role="staff">
+        <StaffNotificationsButton assignedReports={reports} />
+      </PortalHeader>
 
       {/* MAIN CONTENT CONTAINER */}
-      <main className="mx-auto w-full max-w-md px-4 pb-32 pt-5 flex-1">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-xl flex-1 px-4 pb-32 pt-5 md:pb-10">
         {/* USER GREETING */}
         <section className="mb-4">
-          <h1 className="text-3xl font-black tracking-tight text-brand-navy">
+          <h1 className="portal-title">
             {t('Hello, {name}', { name: staffName || t('Crew') })}
           </h1>
           <p className="text-xs font-semibold text-brand-muted mt-0.5">Valencia City</p>
         </section>
 
         {/* ON DUTY STATUS CARD */}
-        <section className="mb-5 rounded-2xl border border-brand-line bg-white p-3.5 shadow-[0_4px_16px_rgba(23,43,104,0.04)] flex items-center justify-between">
+        <section className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-brand-line bg-white p-3.5">
           <div>
             <div className="flex items-center gap-2">
               <span
@@ -244,7 +228,7 @@ export default function StaffHome() {
             aria-checked={isOnDuty === true}
             disabled={isOnDuty === null || isSavingDuty}
             onClick={toggleDuty}
-            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue ${
+            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors after:absolute after:inset-x-0 after:-inset-y-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue ${
               isOnDuty ? 'bg-brand-blue' : 'bg-brand-line'
             }`}
           >
@@ -274,10 +258,6 @@ export default function StaffHome() {
 
         {!isLoading && !loadError && currentJob && (
           <section className="relative mb-6 overflow-hidden rounded-3xl bg-brand-blue p-5 text-white shadow-[0_10px_25px_rgba(27,61,143,0.25)]">
-            {/* Subtle Decorative Curves */}
-            <div className="pointer-events-none absolute -right-10 -top-10 size-48 rounded-full border border-white/10" />
-            <div className="pointer-events-none absolute -right-4 -top-4 size-32 rounded-full border border-white/10" />
-
             {/* Top Badge & Reference Code */}
             <div className="relative z-10 flex items-center justify-between">
               <span className="inline-flex items-center gap-1 rounded-full bg-brand-yellow px-2.5 py-1 text-xs font-black text-brand-navy shadow-xs">
@@ -295,9 +275,9 @@ export default function StaffHome() {
             </h2>
 
             {/* Location line */}
-            <div className="relative z-10 mt-2 flex items-center gap-1.5 text-xs font-medium text-[#e5e9f6]">
-              <MapPin className="size-3.5 text-brand-yellow shrink-0" />
-              <span className="truncate">
+            <div className="relative z-10 mt-2 flex items-start gap-1.5 text-sm leading-5 text-brand-tint">
+              <MapPin className="mt-0.5 size-4 shrink-0 text-brand-yellow" aria-hidden="true" />
+              <span className="min-w-0 break-words">
                 {currentJob.barangay ? t('Brgy. {barangay}', { barangay: currentJob.barangay }) : currentJob.location}
                 {currentJob.pinnedLocation ? ` · ${currentJob.pinnedLocation}` : currentJob.landmark ? ` · ${currentJob.landmark}` : ''}
               </span>
@@ -311,21 +291,20 @@ export default function StaffHome() {
 
             {/* 3-Stage Progress Tracker */}
             <div className="relative z-10 mt-5 pt-1">
-              <div className="relative flex items-center justify-between">
-                {/* Background Line */}
-                <div className="absolute left-3 right-3 top-3.5 h-[2px] bg-white/20 -z-0" />
-                {/* Active Progress Line */}
-                <div
-                  className="absolute left-3 top-3.5 h-[2px] bg-brand-yellow transition-all duration-300 -z-0"
-                  style={{ width: `${((step - 1) / (steps.length - 1)) * 100}%` }}
-                />
+              <div className="relative grid grid-cols-3 items-start">
+                <div className="absolute inset-x-[16.666%] top-3.5 h-0.5 bg-white/30" aria-hidden="true">
+                  <div
+                    className="h-full bg-brand-yellow motion-safe:transition-all"
+                    style={{ width: `${((step - 1) / (steps.length - 1)) * 100}%` }}
+                  />
+                </div>
 
                 {steps.map((stg) => {
                   const isPassed = step > stg.id
                   const isCurrent = step === stg.id
 
                   return (
-                    <div key={stg.id} className="relative z-10 flex flex-col items-center">
+                    <div key={stg.id} aria-current={isCurrent ? 'step' : undefined} className="relative z-10 flex flex-col items-center">
                       <div
                         className={`grid size-7 place-items-center rounded-full text-xs font-black transition-all ${
                           isPassed
@@ -338,8 +317,8 @@ export default function StaffHome() {
                         {isPassed ? <Check className="size-3.5 stroke-[3]" /> : stg.id}
                       </div>
                       <span
-                        className={`mt-1.5 text-[10px] font-extrabold whitespace-nowrap ${
-                          isCurrent ? 'text-white' : isPassed ? 'text-brand-yellow' : 'text-white/60'
+                        className={`mt-1.5 text-center text-xs font-bold ${
+                          isCurrent ? 'text-white' : isPassed ? 'text-brand-yellow' : 'text-brand-tint'
                         }`}
                       >
                         {t(stg.label)}

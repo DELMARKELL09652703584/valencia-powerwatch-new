@@ -384,7 +384,7 @@ export default function AdminAnalytics() {
       <AdminSidebar activePath="/admin/analytics" />
       <SidebarInset className="min-h-screen bg-brand-paper">
         <AdminNavbar title="Analytics" section="Reporting & export" />
-        <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
+        <main id="main-content" tabIndex={-1} className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
           <div className="mx-auto max-w-[1400px] space-y-6">
             {/* Header: Title + Action Buttons matching barangay.jsx */}
             <PageHeader
@@ -605,7 +605,7 @@ export default function AdminAnalytics() {
                               </TableCell>
                               <TableCell className="text-xs text-brand-muted pr-4">
                                 {staffMap[r.assignedStaffId] || (
-                                  <span className="text-brand-muted/70 italic">Unassigned</span>
+                                  <span className="text-brand-muted">Unassigned</span>
                                 )}
                               </TableCell>
                             </TableRow>

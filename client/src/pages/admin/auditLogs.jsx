@@ -339,7 +339,7 @@ export default function AdminAuditLogs() {
       <AdminSidebar activePath="/admin/audit-logs" />
       <SidebarInset className="min-h-screen bg-brand-paper">
         <AdminNavbar title="Administration" section="Audit logs" />
-        <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
+        <main id="main-content" tabIndex={-1} className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
           <div className="mx-auto max-w-[1400px] space-y-6">
             {/* Header with Exact Buttons matching barangay.jsx */}
             <PageHeader

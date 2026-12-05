@@ -1,6 +1,7 @@
 import { Bell, Check, ClipboardList, Megaphone } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { PortalMobileNav, PortalMark } from '../../components/layout/PortalMobileNav'
+import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
+import { PortalHeader } from '../../components/layout/PortalHeader'
 import { useLanguage } from '../../lib/i18n'
 import { loadAnnouncements } from '../../lib/announcements'
 import {
@@ -183,26 +184,19 @@ export default function ResidentNotifications() {
 
   return (
     <div className="min-h-screen bg-brand-paper text-brand-navy">
-      <header className="sticky top-0 z-20 border-b border-brand-line bg-white/95 px-3 py-2.5 backdrop-blur-md sm:px-5 sm:py-3.5">
-        <div className="mx-auto flex max-w-3xl items-center justify-between">
-          <a href="/community" className="no-underline"><PortalMark role="resident" /></a>
-          <span className="grid size-9 place-items-center rounded-xl border border-brand-line bg-white text-brand-muted sm:size-10" aria-hidden="true">
-            <Bell className="size-[17px] sm:size-[19px]" />
-          </span>
-        </div>
-      </header>
+      <PortalHeader />
 
-      <main className="mx-auto max-w-3xl px-3 pb-32 pt-5 sm:px-5 sm:pt-8 md:pb-10">
-        <div className="mb-4 flex items-end justify-between gap-4">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-3 pb-32 pt-5 sm:px-5 sm:pt-8 md:pb-10">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-[clamp(1.7rem,6vw,2.4rem)] font-extrabold leading-[1.05] tracking-[-.045em] text-brand-navy">{t('Notifications')}</h1>
+            <h1 className="portal-title">{t('Notifications')}</h1>
             <p className="mt-1 text-[11px] leading-4 text-brand-muted sm:mt-2 sm:text-sm sm:leading-6">{t('Report updates, outage alerts and advisories.')}</p>
           </div>
           <button
             type="button"
             onClick={handleMarkAllRead}
-            disabled={isMarking || (!items.some((item) => !item.read) && !isLoading)}
-            className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-brand-line bg-white px-3 text-[11px] font-bold text-brand-blue disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+            disabled={isMarking || isLoading || !items.some((item) => !item.read)}
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-brand-line bg-white px-3 text-xs font-bold text-brand-blue disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
           >
             <Check className="size-3.5" />
             <span>{isMarking ? t('Marking…') : t('Mark all read')}</span>
@@ -229,7 +223,7 @@ export default function ResidentNotifications() {
             const Icon = item.icon
             const card = (
               <>
-                <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${item.read ? 'bg-[#e5e9f6] text-brand-muted' : 'bg-[#fff1a8] text-[#9a6500]'}`}>
+                <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${item.read ? 'bg-[#e5e9f6] text-brand-muted' : 'bg-[#fff1a8] text-brand-warning'}`}>
                   <Icon className="size-5" />
                 </span>
                 <span className="min-w-0 flex-1">

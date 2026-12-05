@@ -7,8 +7,8 @@ import {
   X,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import powerWatchLogo from '../../assets/logo.svg'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
+import { PortalHeader } from '../../components/layout/PortalHeader'
 import { loadAssignedReports, priorityLabels, updateReportStatus } from '../../lib/reports'
 import { supabase } from '../../lib/supabase'
 import { useLanguage } from '../../lib/i18n'
@@ -185,31 +185,15 @@ export default function StaffJobs() {
       )}
 
       {/* TOP HEADER */}
-      <header className="sticky top-0 z-20 border-b border-brand-line bg-white/95 px-4 py-3 backdrop-blur-md">
-        <div className="mx-auto flex max-w-md items-center justify-between">
-          {/* Logo & Portal Branding */}
-          <a href="/staff" className="flex items-center gap-2.5 no-underline">
-            <img src={powerWatchLogo} alt="" className="size-9 shrink-0 rounded-xl shadow-xs" aria-hidden="true" />
-            <div>
-              <span className="block text-[9.5px] font-extrabold uppercase tracking-[.14em] text-brand-muted">
-                {t('STAFF PORTAL')}
-              </span>
-              <span className="block text-base font-black tracking-[-.03em] text-brand-navy">
-                PowerWatch
-              </span>
-            </div>
-          </a>
-
-          {/* Notification Button */}
-          <StaffNotificationsButton assignedReports={reports} />
-        </div>
-      </header>
+      <PortalHeader role="staff">
+        <StaffNotificationsButton assignedReports={reports} />
+      </PortalHeader>
 
       {/* MAIN CONTENT AREA */}
-      <main className="mx-auto w-full max-w-md px-4 pb-32 pt-5 flex-1">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-xl flex-1 px-4 pb-32 pt-5 md:pb-10">
         {/* Page Heading */}
         <section className="mb-4">
-          <h1 className="text-3xl font-black tracking-tight text-brand-navy">{t('Jobs')}</h1>
+          <h1 className="portal-title">{t('Jobs')}</h1>
           <p className="text-xs font-semibold text-brand-muted mt-0.5">{t('Your assigned work orders.')}</p>
         </section>
 
@@ -407,7 +391,7 @@ export default function StaffJobs() {
             {reviewJob.staffArrivedAt && <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">{t('Arrival confirmed')}</p>}
 
             {!reviewJob.coordinates && (
-              <p className="mt-3 flex items-start gap-1.5 rounded-xl bg-[#fff1a8] p-3 text-[11px] font-semibold text-[#9a6500]">
+              <p className="mt-3 flex items-start gap-1.5 rounded-xl bg-[#fff1a8] p-3 text-[11px] font-semibold text-brand-warning">
                 <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                 {t('No GPS pin was captured — navigate by the barangay and landmark.')}
               </p>
