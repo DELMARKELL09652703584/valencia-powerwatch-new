@@ -412,7 +412,7 @@ function AdminUsers() {
                   className="h-10 gap-2 rounded-lg bg-brand-blue px-4 text-sm font-semibold text-white shadow-sm hover:bg-brand-navy"
                 >
                   <Plus className="size-4" />
-                  <span>New User</span>
+                  <span>Add staff</span>
                 </Button>
               }
             />
