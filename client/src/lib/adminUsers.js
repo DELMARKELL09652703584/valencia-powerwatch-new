@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { formatErrorMessage } from './errors'
 
 function requireClient() {
   if (!supabase) throw new Error('Supabase is not configured.')
@@ -78,7 +79,7 @@ export async function updateAdminUser(id, fields) {
     .single()
 
   if (error && ('teamId' in fields || 'barangayCode' in fields)) {
-    throw new Error(`Assignment was saved, but profile details were not: ${error.message}`)
+    throw new Error(`Assignment was saved, but profile details were not: ${formatErrorMessage(error, 'check profile permissions.')}`)
   }
   if (error) throw error
   return toAdminUser(data)

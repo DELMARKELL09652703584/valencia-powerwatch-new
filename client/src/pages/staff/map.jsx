@@ -16,7 +16,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Circle, MapContainer, Marker, Polyline, TileLayer, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
-import { loadAssignedReports, updateReportStatus } from '../../lib/reports'
+import {
+  getReportStageMeta,
+  isActiveReportStage,
+  isVerifiedWorkflowStage,
+  loadAssignedReports,
+  stopStaffLiveSharing,
+  updateReportStatus,
+} from '../../lib/reports'
+import { formatErrorMessage, formatLocationError } from '../../lib/errors'
+import { GpsStatusBanner } from '../../components/common/GpsStatusBanner'
 import { updateTeamLocation } from '../../lib/teams'
 import { supabase } from '../../lib/supabase'
 import { barangayCenters } from '../../lib/geo'
@@ -28,7 +37,7 @@ import {
   nearestRouteIndex,
   routeProgress,
 } from '../../lib/routing'
-import { ReportStatusBadge } from '../../components/resident/reportView'
+import { ReportDemoBadge, ReportStatusBadge, ReportTimeline } from '../../components/resident/reportView'
 import { useLanguage } from '../../lib/i18n'
 import { icons, STAFF_DEFAULT_GPS } from '../../components/staff/mapData'
 import { ResolutionEvidenceInput } from '../../components/staff/evidenceInput'
@@ -114,6 +123,10 @@ export default function StaffMap() {
   const [activeJob, setActiveJob] = useState(null)
   const [staffPosition, setStaffPosition] = useState(null)
   const [positionAccuracy, setPositionAccuracy] = useState(null)
+  const [positionUpdatedAt, setPositionUpdatedAt] = useState(null)
+  const [gpsErrorState, setGpsErrorState] = useState('')
+  const [isLocatingGps, setIsLocatingGps] = useState(false)
+  const [gpsClockMs, setGpsClockMs] = useState(() => Date.now())
   const [followPosition, setFollowPosition] = useState(true)
   const [toastMessage, setToastMessage] = useState('')
   const [targetCoord, setTargetCoord] = useState(null)
@@ -140,6 +153,12 @@ export default function StaffMap() {
   const sharingQueueRef = useRef(Promise.resolve())
   const sharingReportId = navTarget?.job.id
 
+  useEffect(() => {
+    if (!staffPosition && !navTarget && !isLocatingGps) return undefined
+    const timer = setInterval(() => setGpsClockMs(Date.now()), 5000)
+    return () => clearInterval(timer)
+  }, [staffPosition, navTarget, isLocatingGps])
+
   // Sharing is opt-in for this navigation session only. No location history is sent.
   useEffect(() => {
     if (!shareWithAdmin || !sharingReportId || !supabase) return undefined
@@ -148,6 +167,11 @@ export default function StaffMap() {
       if (document.visibilityState !== 'visible') return
       navigator.geolocation.getCurrentPosition((position) => {
         if (!active) return
+        setStaffPosition([position.coords.latitude, position.coords.longitude])
+        setPositionAccuracy(position.coords.accuracy)
+        setPositionUpdatedAt(position.timestamp || Date.now())
+        setGpsErrorState('')
+        setGpsClockMs(Date.now())
         sharingQueueRef.current = sharingQueueRef.current.then(async () => {
           if (!active) return
           const { error } = await supabase.rpc('share_staff_navigation_for_report', {
@@ -159,7 +183,11 @@ export default function StaffMap() {
           })
           if (active) setSharingStatus(error ? t('Location could not be shared. Check your connection and try again.') : t('Live location shared with admin'))
         }).catch(() => { if (active) setSharingStatus(t('Location could not be shared. Check your connection and try again.')) })
-      }, () => { if (active) setSharingStatus(t('Could not read your GPS. Move to an open area and try again.')) },
+      }, (error) => {
+        if (!active) return
+        setGpsErrorState(error.code === error.PERMISSION_DENIED ? 'denied' : 'unavailable')
+        setSharingStatus(t(formatLocationError(error, { forNavigation: true })))
+      },
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 })
     }
     send()
@@ -273,14 +301,14 @@ export default function StaffMap() {
 
   const visibleJobs = useMemo(() => {
     if (filter === 'done') return reports.filter((r) => r.tone === 'resolved')
-    return reports.filter((r) => r.tone !== 'resolved')
+    return reports.filter((r) => isActiveReportStage(r.tone))
   }, [reports, filter])
 
-  const activeCount = useMemo(() => reports.filter((r) => r.tone !== 'resolved').length, [reports])
+  const activeCount = useMemo(() => reports.filter((r) => isActiveReportStage(r.tone)).length, [reports])
   const doneCount = useMemo(() => reports.filter((r) => r.tone === 'resolved').length, [reports])
 
   // The card below the map follows the selected marker; default to the oldest active job.
-  const cardJob = activeJob ?? visibleJobs.find((r) => r.tone === 'verified') ?? visibleJobs.find((r) => r.tone === 'pending') ?? null
+  const cardJob = activeJob ?? visibleJobs.find((r) => isVerifiedWorkflowStage(r.tone)) ?? visibleJobs.find((r) => r.tone === 'submitted') ?? null
 
   // Evidence belongs to one job; ignore it once another job is selected.
   const evidenceFiles =
@@ -315,6 +343,10 @@ export default function StaffMap() {
     setNavPosition(null)
     setStaffPosition(null)
     setPositionAccuracy(null)
+    setPositionUpdatedAt(null)
+    setGpsErrorState('')
+    setIsLocatingGps(true)
+    setGpsClockMs(Date.now())
     setNavError('')
     setArrivalError('')
     setFollowPosition(true)
@@ -327,12 +359,16 @@ export default function StaffMap() {
     setShareWithAdmin(false)
     setShareWithResident(false)
     setSharingStatus('')
+    void stopStaffLiveSharing()
     navSession.current += 1
     setNavTarget(null)
     setNavRoute(null)
     setNavPosition(null)
     setStaffPosition(null)
     setPositionAccuracy(null)
+    setPositionUpdatedAt(null)
+    setGpsErrorState('')
+    setIsLocatingGps(false)
     setNavError('')
     setArrivalError('')
     lastRouteAt.current = 0
@@ -374,11 +410,19 @@ export default function StaffMap() {
         const next = [position.coords.latitude, position.coords.longitude]
         setStaffPosition(next)
         setPositionAccuracy(position.coords.accuracy)
+        setPositionUpdatedAt(position.timestamp || Date.now())
+        setGpsErrorState('')
+        setIsLocatingGps(false)
+        setGpsClockMs(Date.now())
         setNavPosition(next)
         syncTeamGps(next, position.coords.heading)
         requestRoute(next)
       },
-      () => setNavError(t('Could not read your GPS. Move to an open area and try again.')),
+      (error) => {
+        setIsLocatingGps(false)
+        setGpsErrorState(error.code === error.PERMISSION_DENIED ? 'denied' : 'unavailable')
+        setNavError(t(formatLocationError(error, { forNavigation: true })))
+      },
       { enableHighAccuracy: true, timeout: 15000 },
     )
   }
@@ -401,6 +445,10 @@ export default function StaffMap() {
         const next = [position.coords.latitude, position.coords.longitude]
         setStaffPosition(next)
         setPositionAccuracy(position.coords.accuracy)
+        setPositionUpdatedAt(position.timestamp || Date.now())
+        setGpsErrorState('')
+        setIsLocatingGps(false)
+        setGpsClockMs(Date.now())
         setNavPosition(next)
         syncTeamGps(next, position.coords.heading)
         if (navRoute) setNavError('')
@@ -411,11 +459,9 @@ export default function StaffMap() {
         requestRoute(next)
       },
       (error) => {
-        setNavError(
-          error.code === error.PERMISSION_DENIED
-            ? t('Location access is blocked. Allow it in your browser settings to navigate.')
-            : t('Could not read your GPS. Move to an open area and try again.'),
-        )
+        setIsLocatingGps(false)
+        setGpsErrorState(error.code === error.PERMISSION_DENIED ? 'denied' : 'unavailable')
+        setNavError(t(formatLocationError(error, { forNavigation: true })))
       },
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 },
     )
@@ -440,41 +486,60 @@ export default function StaffMap() {
       try {
         const arrivedAt = await confirmArrival(supabase, target.job.id, position, target.position)
         if (session !== navSession.current) return
-        setReports((current) => current.map((row) => row.id === target.job.id ? { ...row, staffArrivedAt: arrivedAt } : row))
-        setActiveJob((current) => current?.id === target.job.id ? { ...current, staffArrivedAt: arrivedAt } : current)
-        setNavTarget((current) => current?.job.id === target.job.id ? { ...current, job: { ...current.job, staffArrivedAt: arrivedAt } } : current)
+        const arrivedMeta = getReportStageMeta('arrived')
+        const markArrived = (row) => ({
+          ...row,
+          staffArrivedAt: arrivedAt,
+          stage: 'arrived',
+          tone: 'arrived',
+          status: arrivedMeta.label,
+          progress: arrivedMeta.progress,
+        })
+        setReports((current) => current.map((row) => (row.id === target.job.id ? markArrived(row) : row)))
+        setActiveJob((current) => (current?.id === target.job.id ? markArrived(current) : current))
+        setNavTarget((current) => (current?.job.id === target.job.id ? { ...current, job: markArrived(current.job) } : current))
         showToast(t('Arrival confirmed.'))
       } catch (error) {
-        if (session === navSession.current) setArrivalError(t(error.message || 'Could not confirm arrival. Try again.'))
+        if (session === navSession.current) setArrivalError(t(formatErrorMessage(error, 'Could not confirm arrival. Try again.')))
       } finally {
         setIsConfirmingArrival(false)
       }
     }, (error) => {
       setIsConfirmingArrival(false)
-      if (session === navSession.current) setArrivalError(error.code === error.PERMISSION_DENIED
-        ? t('Location access is blocked. Allow it in your browser settings to navigate.')
-        : t('Could not read your GPS. Move to an open area and try again.'))
+      setGpsErrorState(error.code === error.PERMISSION_DENIED ? 'denied' : 'unavailable')
+      if (session === navSession.current) setArrivalError(t(formatLocationError(error, { forNavigation: true })))
     }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 })
   }
 
   // Real GPS Geolocation tracking
   const handleLocateStaff = () => {
     if ('geolocation' in navigator) {
+      setIsLocatingGps(true)
+      setGpsErrorState('')
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           const coords = [pos.coords.latitude, pos.coords.longitude]
           setStaffPosition(coords)
           setPositionAccuracy(pos.coords.accuracy)
+          setPositionUpdatedAt(pos.timestamp || Date.now())
+          setGpsErrorState('')
+          setIsLocatingGps(false)
+          setGpsClockMs(Date.now())
           setFollowPosition(true)
           setTargetCoord(coords)
           setTargetZoom(15)
           syncTeamGps(coords, pos.coords.heading)
           showToast(t('Updated live GPS coordinates'))
         },
-        () => showToast(t('Could not access GPS — check location permission.')),
+        (error) => {
+          setIsLocatingGps(false)
+          setGpsErrorState(error.code === error.PERMISSION_DENIED ? 'denied' : 'unavailable')
+          showToast(t(formatLocationError(error, { forNavigation: true })))
+        },
         { enableHighAccuracy: true, timeout: 5000 },
       )
     } else {
+      setGpsErrorState('unavailable')
       showToast(t('Live GPS is not available on this device.'))
     }
   }
@@ -500,12 +565,13 @@ export default function StaffMap() {
           assignedTeamId: cardJob.assignedTeamId,
         },
       )
+      await stopStaffLiveSharing()
       setActiveJob(null)
       stopNavigation()
       reload()
-      showToast(t('Marked as resolved. Great work!'))
-    } catch {
-      showToast(t('We could not update this report. Check your connection and try again.'))
+      showToast(t('Marked as resolved. Live location sharing stopped.'))
+    } catch (error) {
+      showToast(t(formatErrorMessage(error, 'We could not update this report. Check your connection and try again.')))
     } finally {
       setIsSubmitting(false)
     }
@@ -526,15 +592,15 @@ export default function StaffMap() {
       ? [activeJob.coordinates.latitude, activeJob.coordinates.longitude]
       : null)
 
+  const toastBanner = toastMessage ? (
+    <div className="mx-auto flex w-fit max-w-full items-center gap-2 rounded-xl bg-brand-navy/95 px-3.5 py-2 text-xs font-semibold text-white shadow-xl animate-in fade-in slide-in-from-top-2">
+      <Check className="size-4 shrink-0 text-brand-yellow" />
+      <span className="truncate">{toastMessage}</span>
+    </div>
+  ) : null
+
   return (
-    <div className="portal-mobile-map relative isolate h-dvh w-full overflow-hidden bg-brand-tint text-brand-navy select-none">
-      {/* Toast Notice */}
-      {toastMessage && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-2 rounded-xl bg-brand-navy px-4 py-2.5 text-xs font-semibold text-white shadow-xl animate-in fade-in slide-in-from-top-2">
-          <Check className="size-4 text-brand-yellow" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
+    <div className="portal-mobile-map relative isolate h-dvh w-full max-w-full overflow-hidden bg-brand-tint text-brand-navy select-none">
 
       {/* FULLSCREEN LEAFLET MAP */}
       <div className="absolute inset-0 z-0 h-full w-full">
@@ -614,15 +680,15 @@ export default function StaffMap() {
         </MapContainer>
       </div>
 
-      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="absolute bottom-[calc(var(--portal-map-inset)+0.25rem)] left-2 z-[520] rounded bg-white/90 px-1.5 py-0.5 text-[10px] text-brand-navy underline">
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="absolute bottom-[calc(var(--portal-map-inset)+0.25rem)] left-2 z-[450] rounded bg-white/90 px-1.5 py-0.5 text-[10px] text-brand-navy underline">
         © OpenStreetMap contributors
       </a>
 
       {/* TOP FLOATING BAR: live directions while navigating, otherwise job + filters */}
       {navTarget ? (
-        <header className="absolute top-0 inset-x-0 z-[500] p-3 sm:p-4 pointer-events-none">
-          <div className="mx-auto max-w-md pointer-events-auto">
-            <div className="max-h-[min(55dvh,32rem)] overflow-y-auto overscroll-contain rounded-2xl border border-brand-navy bg-brand-navy px-4 py-3.5 text-white shadow-[0_8px_25px_rgba(12,26,56,0.3)]">
+        <header className="absolute top-0 inset-x-0 z-[500] p-2.5 sm:p-4 pointer-events-none">
+          <div className="mx-auto w-full min-w-0 max-w-md space-y-2 pointer-events-auto">
+            <div className="max-h-[min(46dvh,26rem)] overflow-y-auto overscroll-contain rounded-2xl border border-brand-navy bg-brand-navy px-3.5 py-3 text-white shadow-[0_8px_25px_rgba(12,26,56,0.3)] sm:px-4 sm:py-3.5">
               {navError && !navRoute ? (
                 <>
                   <p className="text-xs font-semibold leading-5 text-brand-line">{navError}</p>
@@ -710,36 +776,50 @@ export default function StaffMap() {
                 </div>
               )}
               {navError && navRoute && <p role="alert" className="mt-2 text-xs text-white">{navError}</p>}
-              {navTarget.job.tone === 'verified' && (
+              <div className="mt-2.5">
+                <GpsStatusBanner
+                  hasFix={Boolean(staffPosition)}
+                  accuracy={positionAccuracy}
+                  updatedAt={positionUpdatedAt}
+                  errorState={gpsErrorState}
+                  isLocating={isLocatingGps}
+                  nowMs={gpsClockMs}
+                  inverse
+                  showIdle
+                  compact
+                />
+              </div>
+              {isVerifiedWorkflowStage(navTarget.job.tone) && (
                 <div className="mt-3 border-t border-white/15 pt-3">
                   <button type="button" aria-pressed={shareWithAdmin} onClick={() => { setShareWithAdmin((value) => !value); setShareWithResident(false); setSharingStatus('') }} className="min-h-11 w-full rounded-xl border border-white/40 bg-white/10 text-xs font-bold text-white">
                     {t(shareWithAdmin ? 'Stop sharing with admin' : 'Share live location with admin')}
                   </button>
-                  <p className="mt-1.5 text-[10px] text-brand-line">{t('Only admins can view your current location while this page is open. Sharing stops when navigation ends.')}</p>
+                  <p className="mt-1.5 text-[10px] text-brand-line">{t('Only admins can view your current location while this page is open. Sharing stops when navigation ends or the job is resolved.')}</p>
                   {shareWithAdmin && <p role="status" className="mt-1 text-xs text-white">{sharingStatus || t('Waiting for GPS…')}</p>}
                   {shareWithAdmin && <label className="mt-3 flex items-start gap-2 text-xs text-white"><input type="checkbox" checked={shareWithResident} onChange={(event) => setShareWithResident(event.target.checked)} className="mt-0.5" /><span>{t('Also share my location with the person who submitted this report. Their route view sends my location and the report pin to the routing service.')}</span></label>}
                 </div>
               )}
               {navTarget.approximate ? (
                 <p className="mt-3 text-[11px] text-brand-line">{t('Arrival confirmation needs a reported location pin, not an approximate barangay center.')}</p>
-              ) : navTarget.job.tone === 'verified' ? (
+              ) : isVerifiedWorkflowStage(navTarget.job.tone) ? (
                 <div className="mt-3 border-t border-white/15 pt-3">
-                  <button type="button" onClick={handleConfirmArrival} disabled={isConfirmingArrival || Boolean(navTarget.job.staffArrivedAt)} className="min-h-11 w-full rounded-xl bg-white text-xs font-bold text-brand-navy disabled:opacity-60">
-                    {t(navTarget.job.staffArrivedAt ? 'Arrival confirmed' : isConfirmingArrival ? 'Checking GPS…' : 'Confirm arrival')}
+                  <button type="button" onClick={handleConfirmArrival} disabled={isConfirmingArrival || Boolean(navTarget.job.staffArrivedAt) || navTarget.job.tone === 'arrived'} className="min-h-11 w-full rounded-xl bg-white text-xs font-bold text-brand-navy disabled:opacity-60">
+                    {t(navTarget.job.staffArrivedAt || navTarget.job.tone === 'arrived' ? 'Arrival confirmed' : isConfirmingArrival ? 'Checking GPS…' : 'Confirm arrival')}
                   </button>
                   <p className="mt-1.5 text-[10px] text-brand-line">{t('Uses a fresh GPS fix. The report is not marked resolved.')}</p>
                   {arrivalError && <p role="alert" className="mt-2 text-xs text-white">{arrivalError}</p>}
                 </div>
               ) : null}
             </div>
+            {toastBanner}
           </div>
         </header>
       ) : (
-        <header className="absolute top-0 inset-x-0 z-[500] p-3 sm:p-4 pointer-events-none">
-          <div className="mx-auto max-w-md space-y-2.5 pointer-events-auto">
+        <header className="absolute top-0 inset-x-0 z-[500] p-2.5 sm:p-4 pointer-events-none">
+          <div className="mx-auto w-full min-w-0 max-w-md space-y-2 pointer-events-auto">
             {/* Selected Job Header Card */}
             {activeJob && (
-              <div className="flex items-center justify-between rounded-2xl bg-brand-navy px-3.5 py-2.5 text-white shadow-[0_8px_25px_rgba(12,26,56,0.3)] border border-brand-navy">
+              <div className="flex min-w-0 items-center justify-between gap-2 rounded-2xl bg-brand-navy px-3 py-2.5 text-white shadow-[0_8px_25px_rgba(12,26,56,0.3)] border border-brand-navy">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-yellow text-brand-navy">
                     <Navigation className="size-4.5 fill-current rotate-45" />
@@ -778,7 +858,7 @@ export default function StaffMap() {
             )}
 
             {/* Filter Pills */}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setFilter('all')}
@@ -807,12 +887,50 @@ export default function StaffMap() {
                 <span>{t('Done')} {doneCount}</span>
               </button>
             </div>
+            {(staffPosition || gpsErrorState || isLocatingGps) && (
+              <GpsStatusBanner
+                hasFix={Boolean(staffPosition)}
+                accuracy={positionAccuracy}
+                updatedAt={positionUpdatedAt}
+                errorState={gpsErrorState}
+                isLocating={isLocatingGps}
+                nowMs={gpsClockMs}
+                compact
+              />
+            )}
+            {(isLoading || loadError) && (
+              <div className="rounded-2xl border border-brand-line bg-white p-4 text-center shadow-sm">
+                {isLoading ? (
+                  <p className="text-xs font-semibold text-brand-muted">{t('Loading your assigned jobs…')}</p>
+                ) : (
+                  <>
+                    <p className="text-xs font-bold text-[#b42318]">{t(loadError)}</p>
+                    <button type="button" onClick={reload} className="mt-1.5 text-xs font-bold text-brand-blue underline underline-offset-4 cursor-pointer">
+                      {t('Try again')}
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+            {!isLoading && !loadError && visibleJobs.length > 0 && unpinnedCount > 0 && (
+              <div className="rounded-2xl bg-white/95 px-4 py-2.5 text-center text-[11px] font-semibold text-brand-muted shadow-sm border border-brand-line">
+                {unpinnedCount === 1
+                  ? t('{count} job has no GPS pin — navigation uses the barangay center.', { count: unpinnedCount })
+                  : t('{count} jobs have no GPS pin — navigation uses the barangay center.', { count: unpinnedCount })}
+              </div>
+            )}
+            {!isLoading && !loadError && reports.length === 0 && (
+              <div className="rounded-2xl border border-dashed border-brand-line bg-white p-6 text-center text-xs text-brand-muted shadow-sm">
+                {t('Nothing assigned to you yet — markers appear here once the administrator assigns jobs.')}
+              </div>
+            )}
+            {toastBanner}
           </div>
         </header>
       )}
 
       {/* FLOATING MAP NAVIGATION BUTTONS (Right Edge) */}
-      <div className="absolute right-4 top-1/2 z-[500] flex flex-col items-center gap-3">
+      <div className="absolute right-3 top-[36%] -translate-y-1/2 z-[490] flex flex-col items-center gap-2.5 sm:right-4">
         {/* Zoom In & Out Pill */}
         <div className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-[0_6px_20px_rgba(23,43,104,0.14)] border border-brand-line">
           <button
@@ -849,34 +967,38 @@ export default function StaffMap() {
       {!isLoading && !loadError && !navTarget && cardJob && (
         <aside
           aria-label={t('Job navigation summary')}
-          className="absolute inset-x-0 bottom-(--portal-map-inset) z-[510] px-3 md:px-4 pointer-events-none"
+          className="absolute inset-x-0 bottom-(--portal-map-inset) z-[510] px-2.5 sm:px-4 pointer-events-none"
         >
-          <div className="mx-auto w-full max-w-sm pointer-events-auto">
-            <div className="max-h-[min(34dvh,17rem)] overflow-y-auto overscroll-contain rounded-3xl border border-brand-line bg-white p-3 shadow-[0_8px_30px_rgba(23,43,104,0.16)]">
+          <div className="mx-auto w-full min-w-0 max-w-md pointer-events-auto">
+            <div className="max-h-[min(36dvh,18.5rem)] overflow-y-auto overflow-x-hidden overscroll-contain rounded-3xl border border-brand-line bg-white p-3.5 shadow-[0_8px_30px_rgba(23,43,104,0.16)] sm:p-4">
 
               {/* Header: Title + Status Badge */}
-              <div className="flex items-start justify-between gap-3">
-                <h2 className="text-sm font-black tracking-tight text-brand-navy leading-snug">
+              <div className="flex min-w-0 items-start justify-between gap-2">
+                <h2 className="min-w-0 flex-1 break-words text-sm font-black tracking-tight text-brand-navy leading-snug">
                   {cardJob.outageType}
                 </h2>
-                <ReportStatusBadge tone={cardJob.tone} status={cardJob.status} />
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+                  {cardJob.isDemo && <ReportDemoBadge />}
+                  <ReportStatusBadge tone={cardJob.tone} status={cardJob.status} />
+                </div>
               </div>
 
               {/* Subtitle / Work Order info */}
-              <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-brand-muted">
+              <p className="mt-1 line-clamp-2 break-words text-[11px] leading-snug text-brand-muted">
                 {cardJob.id} · {cardJob.barangay ? t('Brgy. {barangay}', { barangay: cardJob.barangay }) : cardJob.location} ·{' '}
                 {t('Noticed {time}', { time: cardJob.startedTime || cardJob.date })}
               </p>
+              <ReportTimeline progress={cardJob.progress} tone={cardJob.tone} />
               {cardJob.tone !== 'resolved' && !cardJob.coordinates && (
-                <p className="mt-1.5 text-[11px] font-semibold text-brand-warning">
+                <p className="mt-2 break-words text-[11px] font-semibold text-brand-warning">
                   {t('This report has no GPS pin — navigation uses the barangay center.')}
                 </p>
               )}
 
-              {cardJob.staffArrivedAt && <p className="mt-1.5 text-xs font-bold text-emerald-700">{t('Arrival confirmed')}</p>}
-              <details className="mt-2 rounded-xl border border-brand-line px-2.5 py-2 text-xs text-brand-ink">
+              {cardJob.staffArrivedAt && <p className="mt-2 text-xs font-bold text-emerald-700">{t('Arrival confirmed')}</p>}
+              <details className="mt-2 min-w-0 rounded-xl border border-brand-line px-2.5 py-2 text-xs text-brand-ink">
                 <summary className="cursor-pointer font-bold text-brand-blue">{t('Report details')}</summary>
-                <div className="mt-1.5 space-y-1 select-text">
+                <div className="mt-1.5 space-y-1 break-words select-text">
                   <p><strong>{t('Barangay')}:</strong> {cardJob.barangay || '—'}</p>
                   <p><strong>{t('Pinned location')}:</strong> {cardJob.pinnedLocation || t('Not provided')}</p>
                   <p><strong>{t('Landmark')}:</strong> {cardJob.landmark || t('Not provided')}</p>
@@ -929,43 +1051,6 @@ export default function StaffMap() {
             </div>
           </div>
         </aside>
-      )}
-
-      {/* Loading / error banners over the map */}
-      {(isLoading || loadError) && (
-        <div className="absolute top-[110px] inset-x-0 z-[500] px-4 pointer-events-none">
-          <div className="mx-auto max-w-md rounded-2xl border border-brand-line bg-white p-4 text-center shadow-sm pointer-events-auto">
-            {isLoading ? (
-              <p className="text-xs font-semibold text-brand-muted">{t('Loading your assigned jobs…')}</p>
-            ) : (
-              <>
-                <p className="text-xs font-bold text-[#b42318]">{t(loadError)}</p>
-                <button type="button" onClick={reload} className="mt-1.5 text-xs font-bold text-brand-blue underline underline-offset-4 cursor-pointer">
-                  {t('Try again')}
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* No jobs / no pins hint */}
-      {!navTarget && !isLoading && !loadError && visibleJobs.length > 0 && unpinnedCount > 0 && (
-        <div className="absolute top-[110px] inset-x-0 z-[500] px-4 pointer-events-none">
-          <div className="mx-auto max-w-md rounded-2xl bg-white/95 px-4 py-2.5 text-center text-[11px] font-semibold text-brand-muted shadow-sm border border-brand-line pointer-events-auto">
-            {unpinnedCount === 1
-              ? t('{count} job has no GPS pin — navigation uses the barangay center.', { count: unpinnedCount })
-              : t('{count} jobs have no GPS pin — navigation uses the barangay center.', { count: unpinnedCount })}
-          </div>
-        </div>
-      )}
-
-      {!isLoading && !loadError && reports.length === 0 && (
-        <div className="absolute top-[110px] inset-x-0 z-[500] px-4 pointer-events-none">
-          <div className="mx-auto max-w-md rounded-2xl border border-dashed border-brand-line bg-white p-6 text-center text-xs text-brand-muted shadow-sm pointer-events-auto">
-            {t('Nothing assigned to you yet — markers appear here once the administrator assigns jobs.')}
-          </div>
-        </div>
       )}
 
       {/* PERSISTENT BOTTOM NAVIGATION */}

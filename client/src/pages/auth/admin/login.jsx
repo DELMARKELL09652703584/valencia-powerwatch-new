@@ -4,6 +4,7 @@ import powerWatchLogo from '../../../assets/logo.svg'
 import { AdminAuthLayout } from '../../../components/auth/AdminAuthLayout'
 import { Input } from '../../../components/ui/input'
 import { supabase } from '../../../lib/supabase'
+import { formatErrorMessage } from '../../../lib/errors'
 
 function AdminLogin() {
   const [form, setForm] = useState({ email: '', password: '' })
@@ -40,7 +41,7 @@ function AdminLogin() {
     if (error) {
       setStatus({
         type: 'error',
-        message: error.message || 'We could not sign you in. Check your credentials and try again.',
+        message: formatErrorMessage(error, 'We could not sign you in. Check your credentials and try again.'),
       })
       return
     }

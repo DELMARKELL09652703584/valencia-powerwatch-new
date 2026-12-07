@@ -5,9 +5,10 @@ import 'leaflet/dist/leaflet.css'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import { VALENCIA_CENTER, barangayCenters } from '../../lib/geo'
 import { useLanguage } from '../../lib/i18n'
-import { loadPublicOutages } from '../../lib/reports'
+import { isActiveReportStage, isVerifiedWorkflowStage, loadPublicOutages } from '../../lib/reports'
 import { loadActiveSchedules } from '../../lib/schedules'
 import { icons } from '../../components/resident/mapData'
+import { ReportDemoBadge } from '../../components/resident/reportView'
 
 const VALENCIA_FALLBACK = VALENCIA_CENTER
 
@@ -161,7 +162,7 @@ export default function ResidentMap() {
       const matchesFilter = filter === 'all'
         ? true
         : filter === 'active'
-          ? item.tone === 'pending' || item.tone === 'verified'
+          ? isActiveReportStage(item.tone)
           : filter === 'scheduled'
             ? item.kind === 'schedule'
             : item.tone === 'resolved'
@@ -202,7 +203,7 @@ export default function ResidentMap() {
   const handleZoomIn = () => mapRef.current?.zoomIn()
   const handleZoomOut = () => mapRef.current?.zoomOut()
 
-  const activeCount = items.filter((item) => item.tone === 'pending' || item.tone === 'verified').length
+  const activeCount = items.filter((item) => item.kind === 'outage' && isActiveReportStage(item.tone)).length
   const scheduledCount = items.filter((item) => item.kind === 'schedule').length
   const resolvedCount = items.filter((item) => item.tone === 'resolved').length
 
@@ -210,9 +211,12 @@ export default function ResidentMap() {
   const satelliteTiles = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
 
   const statusMeta = {
-    pending: { label: t('Pending'), badge: 'bg-[#fff1a8] text-brand-warning', icon: Clock },
-    verified: { label: t('Verified'), badge: 'bg-[#d9f9e8] text-[#137a48]', icon: Check },
-    resolved: { label: t('Resolved'), badge: 'bg-[#e5e9f6] text-brand-ink', icon: Check },
+    submitted: { label: t('Submitted'), badge: 'bg-[#fff1a8] text-brand-warning', icon: Clock },
+    pending: { label: t('Submitted'), badge: 'bg-[#fff1a8] text-brand-warning', icon: Clock },
+    verified: { label: t('Verified'), badge: 'bg-[#e5e9f6] text-brand-blue', icon: Check },
+    dispatched: { label: t('Dispatched'), badge: 'bg-blue-100 text-blue-800', icon: Clock },
+    arrived: { label: t('Arrived'), badge: 'bg-teal-100 text-teal-800', icon: MapPin },
+    resolved: { label: t('Resolved'), badge: 'bg-[#d9f9e8] text-[#137a48]', icon: Check },
     scheduled: { label: t('Scheduled'), badge: 'bg-[#e5e9f6] text-brand-blue', icon: Calendar },
   }
 
@@ -241,13 +245,13 @@ export default function ResidentMap() {
           <MapController targetCoord={targetCoord} zoom={targetZoom} />
 
           {visibleItems.map((item) => {
-            const isActive = item.tone === 'pending' || item.tone === 'verified'
+            const isActive = item.kind === 'outage' && isActiveReportStage(item.tone)
             const icon = item.kind === 'schedule' || item.tone === 'resolved'
               ? icons.scheduled
               : isActive
                 ? icons.activeMedium
                 : icons.scheduled
-            const radius = item.tone === 'verified' ? 450 : 300
+            const radius = isVerifiedWorkflowStage(item.tone) ? 450 : 300
             return (
               <span key={`${item.kind}-${item.id}`}>
                 {isActive && (
@@ -388,8 +392,15 @@ export default function ResidentMap() {
             <div className="max-h-[min(42dvh,22rem)] overflow-y-auto rounded-3xl border border-brand-line bg-white p-4 sm:p-5 shadow-[0_8px_30px_rgba(23,43,104,0.16)]">
               <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-brand-line" />
               <div className="flex items-start justify-between gap-3">
-                <h2 className="text-base sm:text-lg font-black tracking-tight text-brand-navy leading-snug">{selectedItem.title}</h2>
-                <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold ${statusMeta[selectedItem.tone]?.badge ?? statusMeta.pending.badge}`}>
+                <div className="min-w-0">
+                  <h2 className="text-base sm:text-lg font-black tracking-tight text-brand-navy leading-snug break-words">{selectedItem.title}</h2>
+                  {selectedItem.outage?.isDemo && (
+                    <div className="mt-1">
+                      <ReportDemoBadge />
+                    </div>
+                  )}
+                </div>
+                <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold ${statusMeta[selectedItem.tone]?.badge ?? statusMeta.submitted.badge}`}>
                   <MapPin className="size-3" />
                   <span>{selectedItem.status}</span>
                 </span>

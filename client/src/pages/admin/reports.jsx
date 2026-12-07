@@ -15,9 +15,11 @@ import {
   getAdminAccess,
   loadAllReports,
   loadStaff,
+  setReportDemoFlag,
   setReportDuplicateFlag,
   updateReportStatus,
 } from '../../lib/reports'
+import { formatErrorMessage } from '../../lib/errors'
 import { loadTeams } from '../../lib/teams'
 import { detectDuplicateClusters } from '../../lib/adminAiAssistant'
 
@@ -27,6 +29,7 @@ export default function AdminReports() {
   const [loadError, setLoadError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
   const [filter, setFilter] = useState('All')
+  const [demoFilter, setDemoFilter] = useState('all') // 'all' | 'live' | 'demo'
   const [priorityFilter, setPriorityFilter] = useState('All')
   const [barangayFilter, setBarangayFilter] = useState('All')
   const [query, setQuery] = useState('')
@@ -158,11 +161,18 @@ export default function AdminReports() {
     return ['All', ...Array.from(unique).sort((a, b) => a.localeCompare(b))]
   }, [reports])
 
+  const demoReportsCount = useMemo(
+    () => reports.filter((report) => report.isDemo).length,
+    [reports],
+  )
+
   const counts = useMemo(() => {
     const summary = {
       All: reports.length,
-      Pending: 0,
+      Submitted: 0,
       Verified: 0,
+      Dispatched: 0,
+      Arrived: 0,
       Resolved: 0,
       Rejected: 0,
       'Flagged duplicates': 0,
@@ -170,18 +180,21 @@ export default function AdminReports() {
       highPriorityOpen: 0,
     }
     reports.forEach((report) => {
-      const statusKey = String(report.status ?? '').toLowerCase()
-      if (statusKey === 'pending') summary.Pending += 1
-      else if (statusKey === 'verified') {
+      const stageKey = String(report.tone ?? 'submitted').toLowerCase()
+      if (stageKey === 'submitted' || stageKey === 'pending') summary.Submitted += 1
+      else if (stageKey === 'verified') {
         summary.Verified += 1
-        if (!report.assignedStaffId && !report.assignedTeamId) summary.unassignedVerified += 1
-      } else if (statusKey === 'resolved') summary.Resolved += 1
-      else if (statusKey === 'rejected') summary.Rejected += 1
+        summary.unassignedVerified += 1
+      } else if (stageKey === 'dispatched') summary.Dispatched += 1
+      else if (stageKey === 'arrived') summary.Arrived += 1
+      else if (stageKey === 'resolved') summary.Resolved += 1
+      else if (stageKey === 'rejected') summary.Rejected += 1
 
       if (report.isDuplicate) summary['Flagged duplicates'] += 1
       if (
         String(report.priority ?? '').toLowerCase() === 'high' &&
-        (statusKey === 'pending' || statusKey === 'verified')
+        stageKey !== 'resolved' &&
+        stageKey !== 'rejected'
       ) {
         summary.highPriorityOpen += 1
       }
@@ -192,12 +205,15 @@ export default function AdminReports() {
   const visibleReports = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase()
     return reports.filter((report) => {
-      const statusKey = String(report.status ?? '').toLowerCase()
+      if (demoFilter === 'live' && report.isDemo) return false
+      if (demoFilter === 'demo' && !report.isDemo) return false
+
+      const stageKey = String(report.tone ?? 'submitted').toLowerCase()
       const matchesFilter =
         filter === 'All' ||
         (filter === 'Flagged duplicates'
           ? Boolean(report.isDuplicate)
-          : statusKey === filter.toLowerCase())
+          : stageKey === filter.toLowerCase())
       const matchesPriority =
         priorityFilter === 'All' ||
         String(report.priority ?? 'medium').toLowerCase() === priorityFilter.toLowerCase()
@@ -220,10 +236,10 @@ export default function AdminReports() {
         ].some((value) => value?.toLowerCase().includes(normalizedQuery))
       return matchesFilter && matchesPriority && matchesBarangay && matchesQuery
     })
-  }, [barangayFilter, filter, priorityFilter, query, reports, staffNames, teamNames])
+  }, [barangayFilter, demoFilter, filter, priorityFilter, query, reports, staffNames, teamNames])
 
   const hasActiveFilters =
-    filter !== 'All' || priorityFilter !== 'All' || barangayFilter !== 'All' || query.trim() !== ''
+    filter !== 'All' || demoFilter !== 'all' || priorityFilter !== 'All' || barangayFilter !== 'All' || query.trim() !== ''
 
   const pageCount = Math.max(1, Math.ceil(visibleReports.length / pageSize))
   const safePage = Math.min(page, pageCount)
@@ -235,6 +251,7 @@ export default function AdminReports() {
 
   const clearFilters = () => {
     setFilter('All')
+    setDemoFilter('all')
     setPriorityFilter('All')
     setBarangayFilter('All')
     setQuery('')
@@ -255,8 +272,8 @@ export default function AdminReports() {
     setActionError('')
     try {
       return await updateReportStatus(selectedReport.id, status, assignedStaffId)
-    } catch {
-      setActionError('We could not update this report. Check your connection and try again.')
+    } catch (error) {
+      setActionError(formatErrorMessage(error, 'We could not update this report. Check your connection and try again.'))
       return null
     } finally {
       setIsSubmitting(false)
@@ -289,8 +306,8 @@ export default function AdminReports() {
       setSelectedReport(null)
       reload()
       showToast(`Report dispatched to ${teamNames[teamId] || 'team'}.`)
-    } catch {
-      setActionError('Could not dispatch team. Try again.')
+    } catch (error) {
+      setActionError(formatErrorMessage(error, 'Could not dispatch team. Try again.'))
     } finally {
       setIsSubmitting(false)
     }
@@ -321,8 +338,31 @@ export default function AdminReports() {
         ),
       )
       showToast(nextFlagged ? 'Report flagged as duplicate.' : 'Duplicate flag removed.')
-    } catch {
-      setActionError('We could not update the duplicate flag. Try again.')
+    } catch (error) {
+      setActionError(formatErrorMessage(error, 'We could not update the duplicate flag. Try again.'))
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const handleToggleDemoFlag = async () => {
+    if (!selectedReport || isSubmitting) return
+    const nextDemo = !selectedReport.isDemo
+    setIsSubmitting(true)
+    setActionError('')
+    try {
+      await setReportDemoFlag(selectedReport.id, nextDemo)
+      setSelectedReport((current) =>
+        current ? { ...current, isDemo: nextDemo } : current,
+      )
+      setReports((current) =>
+        current.map((row) =>
+          row.id === selectedReport.id ? { ...row, isDemo: nextDemo } : row,
+        ),
+      )
+      showToast(nextDemo ? 'Marked as demo/sample record.' : 'Removed demo/sample tag.')
+    } catch (error) {
+      setActionError(formatErrorMessage(error, 'We could not update the demo marker. Check that the security SQL script was applied.'))
     } finally {
       setIsSubmitting(false)
     }
@@ -412,6 +452,38 @@ export default function AdminReports() {
               </div>
             )}
 
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-brand-line bg-white px-4 py-2.5 text-xs shadow-2xs">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-bold text-brand-muted mr-1">Dataset view:</span>
+                {[
+                  ['all', `All (${reports.length})`],
+                  ['live', `Real / Live (${reports.length - demoReportsCount})`],
+                  ['demo', `Sample / Demo (${demoReportsCount})`],
+                ].map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={demoFilter === key}
+                    onClick={() => { setDemoFilter(key); setPage(1) }}
+                    className={`rounded-full px-3 py-1 font-bold transition-colors cursor-pointer ${
+                      demoFilter === key
+                        ? key === 'demo'
+                          ? 'bg-purple-700 text-white'
+                          : 'bg-brand-blue text-white'
+                        : 'bg-brand-paper text-brand-ink hover:bg-brand-line/50'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {demoReportsCount > 0 && demoFilter === 'all' && (
+                <span className="text-[11px] font-medium text-purple-800">
+                  {demoReportsCount} sample/demo record{demoReportsCount === 1 ? '' : 's'} clearly tagged below
+                </span>
+              )}
+            </div>
+
             <Card className="gap-0 overflow-hidden rounded-2xl border border-brand-line bg-white py-0 shadow-sm shadow-slate-200/50 ring-0">
               <ReportsFilterBar
                 query={query}
@@ -497,6 +569,7 @@ export default function AdminReports() {
           onAssignStaff={handleAssignStaff}
           onDispatchTeam={handleDispatchTeam}
           onToggleDuplicateFlag={handleToggleDuplicateFlag}
+          onToggleDemoFlag={handleToggleDemoFlag}
         />
       </SidebarInset>
     </SidebarProvider>

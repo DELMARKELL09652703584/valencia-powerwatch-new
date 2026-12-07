@@ -16,7 +16,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { AppUpdateCheck } from '../../components/common/AppUpdate'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import { PortalHeader } from '../../components/layout/PortalHeader'
-import { loadAssignedReports } from '../../lib/reports'
+import { loadAssignedReports, stopStaffLiveSharing } from '../../lib/reports'
+import { formatErrorMessage } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
 import { languages, localeFor, translate, useLanguage } from '../../lib/i18n'
 import { StaffNotificationsButton } from '../../components/staff/notificationsModal'
@@ -142,7 +143,7 @@ export default function StaffProfile() {
     if (supabase) {
       const { error } = await supabase.auth.updateUser({ password: passwordForm.newPass })
       if (error) {
-        showToast(t('Failed to change password: {message}', { message: error.message }))
+        showToast(t('Failed to change password: {message}', { message: formatErrorMessage(error, 'Could not change password.') }))
         return
       }
     }
@@ -158,6 +159,7 @@ export default function StaffProfile() {
   }
 
   const handleSignOut = async () => {
+    await stopStaffLiveSharing()
     if (supabase) await supabase.auth.signOut()
     window.location.href = '/login'
   }

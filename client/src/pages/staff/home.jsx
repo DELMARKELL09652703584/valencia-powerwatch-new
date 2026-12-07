@@ -11,26 +11,26 @@ import { useEffect, useMemo, useState } from 'react'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import { PortalHeader } from '../../components/layout/PortalHeader'
 import {
+  isVerifiedWorkflowStage,
   loadAssignedReports,
+  stopStaffLiveSharing,
   updateReportStatus,
 } from '../../lib/reports'
+import { formatErrorMessage } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
 import { useLanguage } from '../../lib/i18n'
-import { ReportPriorityBadge, ReportStatusBadge } from '../../components/resident/reportView'
+import { ReportDemoBadge, ReportPriorityBadge, ReportStatusBadge, ReportTimeline } from '../../components/resident/reportView'
 import { ResolutionEvidenceInput } from '../../components/staff/evidenceInput'
 import { StaffNotificationsButton } from '../../components/staff/notificationsModal'
 import { StaffUpdateFields } from '../../components/staff/updateFields'
 import { saveStaffPreference, staffPreferenceDefaults } from '../../lib/staffPreferences'
 import { useAssignedReportRefresh } from '../../hooks/useAssignedReportRefresh'
 
-// Real report statuses power the stepper (see supabase/report.sql):
-// pending = assigned and awaiting start, verified = work started, resolved = done.
-const TONE_STEP = { pending: 1, verified: 2, resolved: 3 }
-const STATUS_OPTIONS = [{ key: 'verified', label: 'In progress' }, { key: 'resolved', label: 'Resolved' }]
-const steps = [
-  { id: 1, label: 'Assigned' },
-  { id: 2, label: 'In progress' },
-  { id: 3, label: 'Resolved' },
+// Staff actions map onto the database workflow statuses while displaying the unified
+// 5-stage progress lifecycle (Submitted -> Verified -> Dispatched -> Arrived -> Resolved).
+const STATUS_OPTIONS = [
+  { key: 'verified', label: 'In field (Dispatched / Arrived)', step: '3–4' },
+  { key: 'resolved', label: 'Resolved', step: '5' },
 ]
 
 export default function StaffHome() {
@@ -125,16 +125,15 @@ export default function StaffHome() {
     }
   }
 
-  // Hero card: the first started job, else the newest assignment awaiting start.
+  // Hero card: the first in-field active job, else the newest submitted assignment.
   const currentJob = useMemo(
-    () => reports.find((r) => r.tone === 'verified') ?? reports.find((r) => r.tone === 'pending') ?? null,
+    () => reports.find((r) => isVerifiedWorkflowStage(r.tone)) ?? reports.find((r) => r.tone === 'submitted') ?? null,
     [reports],
   )
   const otherJobs = useMemo(
     () => reports.filter((r) => r.id !== currentJob?.id),
     [reports, currentJob],
   )
-  const step = currentJob ? (TONE_STEP[currentJob.tone] ?? 1) : 0
 
   const handleSetStatus = async (statusKey) => {
     if (isSubmitting || !currentJob) return
@@ -157,13 +156,16 @@ export default function StaffHome() {
           assignedTeamId: currentJob.assignedTeamId,
         },
       )
+      if (statusKey === 'resolved') {
+        await stopStaffLiveSharing()
+      }
       setEvidenceFiles([])
       setUpdateForm({ remarks: '', eta: '' })
       setShowStatusModal(false)
       reload()
-      showToast(statusKey === 'resolved' ? t('Marked as resolved. Great work!') : t('Status updated: In progress.'))
-    } catch {
-      showToast(t('We could not update this report. Check your connection and try again.'))
+      showToast(statusKey === 'resolved' ? t('Marked as resolved. Live location sharing stopped.') : t('Status updated: In field.'))
+    } catch (error) {
+      showToast(t(formatErrorMessage(error, 'We could not update this report. Check your connection and try again.')))
     } finally {
       setIsSubmitting(false)
     }
@@ -176,7 +178,7 @@ export default function StaffHome() {
     : ''
 
   return (
-    <div className="min-h-screen bg-brand-paper text-brand-navy flex flex-col justify-between">
+    <div className="min-h-screen overflow-x-clip bg-brand-paper text-brand-navy flex flex-col justify-between">
       {/* Toast Notice */}
       {toastMessage && (
         <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-2 rounded-xl bg-brand-navy px-4 py-2.5 text-xs font-semibold text-white shadow-xl animate-in fade-in slide-in-from-top-2">
@@ -284,49 +286,15 @@ export default function StaffHome() {
             </div>
 
             {/* Priority + Status badges */}
-            <div className="relative z-10 mt-3 flex items-center gap-1.5">
+            <div className="relative z-10 mt-3 flex flex-wrap items-center gap-1.5">
               <ReportPriorityBadge priority={currentJob.priority} />
+              {currentJob.isDemo && <ReportDemoBadge />}
               <ReportStatusBadge tone={currentJob.tone} status={currentJob.status} />
             </div>
 
-            {/* 3-Stage Progress Tracker */}
-            <div className="relative z-10 mt-5 pt-1">
-              <div className="relative grid grid-cols-3 items-start">
-                <div className="absolute inset-x-[16.666%] top-3.5 h-0.5 bg-white/30" aria-hidden="true">
-                  <div
-                    className="h-full bg-brand-yellow motion-safe:transition-all"
-                    style={{ width: `${((step - 1) / (steps.length - 1)) * 100}%` }}
-                  />
-                </div>
-
-                {steps.map((stg) => {
-                  const isPassed = step > stg.id
-                  const isCurrent = step === stg.id
-
-                  return (
-                    <div key={stg.id} aria-current={isCurrent ? 'step' : undefined} className="relative z-10 flex flex-col items-center">
-                      <div
-                        className={`grid size-7 place-items-center rounded-full text-xs font-black transition-all ${
-                          isPassed
-                            ? 'bg-brand-yellow text-brand-navy'
-                            : isCurrent
-                            ? 'bg-white text-brand-navy ring-2 ring-brand-yellow shadow-sm'
-                            : 'bg-brand-blue border border-white/40 text-white/70'
-                        }`}
-                      >
-                        {isPassed ? <Check className="size-3.5 stroke-[3]" /> : stg.id}
-                      </div>
-                      <span
-                        className={`mt-1.5 text-center text-xs font-bold ${
-                          isCurrent ? 'text-white' : isPassed ? 'text-brand-yellow' : 'text-brand-tint'
-                        }`}
-                      >
-                        {t(stg.label)}
-                      </span>
-                    </div>
-                  )
-                })}
-              </div>
+            {/* Unified 5-Stage Progress Tracker */}
+            <div className="relative z-10 mt-3">
+              <ReportTimeline progress={currentJob.progress} tone={currentJob.tone} inverse />
             </div>
 
             {/* Action Buttons Row */}
@@ -394,7 +362,8 @@ export default function StaffHome() {
                   </div>
                 </div>
 
-                <div className="ml-2 flex shrink-0 items-center gap-1.5">
+                <div className="ml-2 flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                  {report.isDemo && <ReportDemoBadge />}
                   <ReportPriorityBadge priority={report.priority} />
                   <ReportStatusBadge tone={report.tone} status={report.status} />
                 </div>
@@ -461,11 +430,11 @@ export default function StaffHome() {
                   >
                     <span className="flex items-center gap-2.5">
                       <span
-                        className={`grid size-6 place-items-center rounded-full text-[11px] font-extrabold ${
+                        className={`grid min-w-6 px-1 h-6 place-items-center rounded-full text-[11px] font-extrabold ${
                           current ? 'bg-brand-blue text-white' : 'bg-[#e5e9f6] text-brand-muted'
                         }`}
                       >
-                        {option.key === 'resolved' ? 3 : 2}
+                        {option.step}
                       </span>
                       <span>{t(option.label)}</span>
                     </span>

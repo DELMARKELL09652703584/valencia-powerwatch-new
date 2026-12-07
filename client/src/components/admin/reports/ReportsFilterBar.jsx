@@ -4,8 +4,10 @@ import { Input } from '../../ui/input'
 
 const statusFilters = [
   { value: 'All', label: 'All statuses' },
-  { value: 'Pending', label: 'Pending' },
+  { value: 'Submitted', label: 'Submitted' },
   { value: 'Verified', label: 'Verified' },
+  { value: 'Dispatched', label: 'Dispatched' },
+  { value: 'Arrived', label: 'Arrived' },
   { value: 'Resolved', label: 'Resolved' },
   { value: 'Rejected', label: 'Rejected' },
   { value: 'Flagged duplicates', label: 'Flagged duplicates' },

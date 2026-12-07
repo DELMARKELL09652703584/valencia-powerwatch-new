@@ -5,14 +5,10 @@ import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { VALENCIA_CENTER, barangayCenters } from '../../../lib/geo'
 
-const STATUS_ORDER = ['pending', 'verified', 'resolved', 'rejected']
+import { REPORT_STAGE_META, REPORT_STAGE_ORDER } from '../../../lib/reportStages'
 
-const statusMeta = {
-  pending: { label: 'Pending', color: '#d97706', badge: 'bg-[#fff1a8] text-brand-warning' },
-  verified: { label: 'Verified', color: '#2563eb', badge: 'bg-[#e5e9f6] text-brand-blue' },
-  resolved: { label: 'Resolved', color: '#16a34a', badge: 'bg-[#d9f9e8] text-[#137a48]' },
-  rejected: { label: 'Rejected', color: '#dc2626', badge: 'bg-red-50 text-[#b42318]' },
-}
+const STATUS_ORDER = REPORT_STAGE_ORDER
+const statusMeta = REPORT_STAGE_META
 
 function normalizeName(value) {
   return (value ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
@@ -48,13 +44,13 @@ function MapSizeFix({ lat, lng }) {
 }
 
 function ReportPopup({ report, approximate }) {
-  const meta = statusMeta[report.tone] ?? statusMeta.pending
+  const meta = statusMeta[report.tone] ?? statusMeta.submitted
 
   return (
     <div className="min-w-[190px] space-y-1 text-xs text-brand-ink">
       <div className="flex items-center justify-between gap-3">
         <strong className="text-brand-navy">{report.id}</strong>
-        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${meta.badge}`}>
+        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${meta.badgeClass}`}>
           {meta.label}
         </span>
       </div>
@@ -150,7 +146,7 @@ export function ReportLocationMap({ report, fill = false }) {
         {position && (
           <Marker
             position={position}
-            icon={reportIcons[report.tone] ?? reportIcons.pending}
+            icon={reportIcons[report.tone] ?? reportIcons.submitted}
           >
             <Popup>
               <ReportPopup report={report} approximate={approximate} />

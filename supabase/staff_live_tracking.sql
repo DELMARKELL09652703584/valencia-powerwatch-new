@@ -59,4 +59,19 @@ revoke all on function public.admin_live_staff_locations() from public, anon, au
 grant execute on function public.share_staff_navigation(text, double precision, double precision, double precision) to authenticated;
 grant execute on function public.stop_staff_navigation_sharing() to authenticated;
 grant execute on function public.admin_live_staff_locations() to authenticated;
+
+create or replace function public.clear_live_location_on_report_close()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.status in ('resolved', 'rejected') and old.status is distinct from new.status then
+    delete from public.staff_live_locations where report_id = new.id;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists reports_clear_live_location_on_close on public.reports;
+create trigger reports_clear_live_location_on_close
+  after update of status on public.reports
+  for each row execute function public.clear_live_location_on_report_close();
+
 commit;

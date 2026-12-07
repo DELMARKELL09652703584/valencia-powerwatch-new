@@ -39,13 +39,21 @@ const trendChartConfig = {
 }
 
 const statusChartConfig = {
-  pending: {
-    label: 'Pending Triage',
-    color: '#f59e0b',
+  submitted: {
+    label: 'Submitted',
+    color: '#d97706',
   },
   verified: {
-    label: 'Verified in Field',
-    color: '#24449a',
+    label: 'Verified',
+    color: '#2563eb',
+  },
+  dispatched: {
+    label: 'Dispatched',
+    color: '#1d4ed8',
+  },
+  arrived: {
+    label: 'Arrived',
+    color: '#0f766e',
   },
   resolved: {
     label: 'Resolved',
@@ -91,8 +99,10 @@ export default function DashboardCharts({ overview }) {
       return overview.statusDistribution
     }
     return [
-      { status: 'pending', label: 'Pending Triage', count: overview?.pendingReports ?? 0, fill: '#f59e0b' },
-      { status: 'verified', label: 'Verified in Field', count: overview?.verifiedReports ?? 0, fill: '#24449a' },
+      { status: 'submitted', label: 'Submitted', count: overview?.pendingReports ?? 0, fill: '#d97706' },
+      { status: 'verified', label: 'Verified', count: overview?.verifiedReports ?? 0, fill: '#2563eb' },
+      { status: 'dispatched', label: 'Dispatched', count: overview?.dispatchedReports ?? 0, fill: '#1d4ed8' },
+      { status: 'arrived', label: 'Arrived', count: overview?.arrivedReports ?? 0, fill: '#0f766e' },
       { status: 'resolved', label: 'Resolved', count: overview?.resolvedReports ?? 0, fill: '#10b981' },
       { status: 'rejected', label: 'Rejected', count: overview?.rejectedReports ?? 0, fill: '#94a3b8' },
     ]

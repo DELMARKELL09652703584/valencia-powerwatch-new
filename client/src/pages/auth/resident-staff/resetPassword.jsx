@@ -4,6 +4,7 @@ import powerWatchLogo from '../../../assets/logo.svg'
 import { PortalAuthLayout } from '../../../components/auth/PortalAuthLayout'
 import { Input } from '../../../components/ui/input'
 import { supabase } from '../../../lib/supabase'
+import { formatErrorMessage } from '../../../lib/errors'
 
 function PortalResetPassword({ role = 'resident' }) {
   const isResident = role === 'resident'
@@ -43,7 +44,7 @@ function PortalResetPassword({ role = 'resident' }) {
     setLoading(false)
 
     if (error) {
-      setStatus({ type: 'error', message: error.message || 'We could not reset your password. Please try again.' })
+      setStatus({ type: 'error', message: formatErrorMessage(error, 'We could not reset your password. Please try again.') })
       return
     }
 

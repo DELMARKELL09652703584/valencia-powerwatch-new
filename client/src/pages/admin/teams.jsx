@@ -19,6 +19,7 @@ import { useEffect, useMemo, useState } from 'react'
 import AdminNavbar from '../../components/admin/navbar'
 import AdminSidebar from '../../components/admin/sidebar'
 import PageHeader from '../../components/common/pageHeader'
+import { formatErrorMessage } from '../../lib/errors'
 import Pagination from '../../components/common/pagination'
 import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
@@ -137,7 +138,7 @@ export default function AdminTeams() {
         if (!active) return
         setTeams([])
         setLoadError(
-          err?.message || 'We could not load field teams. Please run supabase/teams.sql and try again.',
+          formatErrorMessage(err, 'We could not load field teams. Please try again.'),
         )
       })
       .finally(() => {
@@ -212,7 +213,7 @@ export default function AdminTeams() {
       reload()
       showToast('Field team registered successfully.')
     } catch (err) {
-      setActionError(err.message || 'Could not register team. Check for duplicate team names.')
+      setActionError(formatErrorMessage(err, 'Could not register team. Check for duplicate team names.'))
     } finally {
       setIsSubmitting(false)
     }
@@ -231,7 +232,7 @@ export default function AdminTeams() {
       reload()
       showToast('Team settings updated.')
     } catch (err) {
-      setActionError(err.message || 'Could not update team settings.')
+      setActionError(formatErrorMessage(err, 'Could not update team settings.'))
     } finally {
       setIsSubmitting(false)
     }
@@ -247,7 +248,7 @@ export default function AdminTeams() {
       reload()
       showToast('Team disbanded.')
     } catch (err) {
-      showToast(err.message || 'Could not disband team.')
+      showToast(formatErrorMessage(err, 'Could not disband team.'))
       setDeletingTeam(null)
     } finally {
       setIsSubmitting(false)

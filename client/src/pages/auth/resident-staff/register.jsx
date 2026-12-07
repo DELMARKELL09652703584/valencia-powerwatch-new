@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import powerWatchLogo from '../../../assets/logo.svg'
+import { formatErrorMessage } from '../../../lib/errors'
 import { PortalAuthLayout } from '../../../components/auth/PortalAuthLayout'
 import { supabase } from '../../../lib/supabase'
 import { valenciaBarangays, passwordRules } from '../../../components/auth/registerData'
@@ -91,7 +92,7 @@ export default function ResidentRegister() {
 
     if (error) {
       setLoading(false)
-      setStatus({ type: 'error', message: error.message || 'Registration failed. Please try again.' })
+      setStatus({ type: 'error', message: formatErrorMessage(error, 'Registration failed. Please try again.') })
       return
     }
 

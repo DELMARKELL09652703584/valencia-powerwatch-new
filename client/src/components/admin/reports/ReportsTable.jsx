@@ -7,7 +7,7 @@ import {
   RefreshCw,
   Sparkles,
 } from 'lucide-react'
-import { ReportPriorityBadge, ReportStatusBadge } from '../../resident/reportView'
+import { ReportDemoBadge, ReportPriorityBadge, ReportStatusBadge } from '../../resident/reportView'
 import { Badge } from '../../ui/badge'
 import { Button } from '../../ui/button'
 import { Skeleton } from '../../ui/skeleton'
@@ -55,6 +55,7 @@ export function ReportsTable({
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <ReportPriorityBadge priority={report.priority} />
+                {report.isDemo && <ReportDemoBadge />}
                 {report.isDuplicate && <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-800">Duplicate</Badge>}
                 {!report.isDuplicate && suggestedDuplicate && <Badge variant="outline" className="border-amber-300 bg-amber-100 text-amber-900">AI Duplicate</Badge>}
               </div>
@@ -208,7 +209,7 @@ export function ReportsTable({
           !loadError &&
           visibleReports.map((report) => {
             const assignedName = staffNames[report.assignedStaffId]
-            const rowStatusKey = String(report.status ?? '').toLowerCase()
+            const rowStageKey = String(report.tone ?? 'submitted').toLowerCase()
 
             return (
               <TableRow
@@ -225,6 +226,7 @@ export function ReportsTable({
                     <p className="text-sm font-bold text-brand-navy transition-colors group-hover:text-brand-blue">
                       {report.outageType}
                     </p>
+                    {report.isDemo && <ReportDemoBadge />}
                     {report.isDuplicate ? (
                       <Badge
                         variant="outline"
@@ -283,7 +285,7 @@ export function ReportsTable({
                     <span className="block max-w-[18ch] truncate text-sm font-semibold text-brand-ink" title={assignedName}>
                       {assignedName}
                     </span>
-                  ) : rowStatusKey === 'verified' ? (
+                  ) : rowStageKey === 'verified' ? (
                     <Badge
                       variant="outline"
                       className="h-auto rounded-full border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800"

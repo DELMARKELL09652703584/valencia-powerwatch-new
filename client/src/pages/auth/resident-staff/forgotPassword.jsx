@@ -4,6 +4,7 @@ import powerWatchLogo from '../../../assets/logo.svg'
 import { PortalAuthLayout } from '../../../components/auth/PortalAuthLayout'
 import { Input } from '../../../components/ui/input'
 import { supabase } from '../../../lib/supabase'
+import { formatErrorMessage } from '../../../lib/errors'
 
 export default function PortalForgotPassword({ role = 'resident' }) {
   const isResident = role === 'resident'
@@ -29,7 +30,7 @@ export default function PortalForgotPassword({ role = 'resident' }) {
     setLoading(false)
     setStatus(
       error
-        ? { type: 'error', message: error.message || 'We could not send the reset email. Try again.' }
+        ? { type: 'error', message: formatErrorMessage(error, 'We could not send the reset email. Try again.') }
         : { type: 'success', message: 'If that email belongs to an account, a reset link is on its way.' }
     )
   }

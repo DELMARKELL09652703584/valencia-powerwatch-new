@@ -76,13 +76,31 @@ as $$
 $$;
 
 alter table public.barangays enable row level security;
+revoke all on public.barangays from public, anon;
+
+create or replace function public.is_staff_or_admin()
+returns boolean
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select exists (
+    select 1 from public.users
+    where id = (select auth.uid()) and role in ('admin', 'staff') and is_active
+  );
+$$;
+
+revoke all on function public.is_staff_or_admin() from public, anon, authenticated;
+grant execute on function public.is_staff_or_admin() to authenticated;
 
 drop policy if exists "Authenticated users can read barangays" on public.barangays;
-create policy "Authenticated users can read barangays"
+drop policy if exists "Admins and active staff can read barangays" on public.barangays;
+create policy "Admins and active staff can read barangays"
   on public.barangays
   for select
   to authenticated
-  using (true);
+  using ((select public.is_admin()) or (select public.is_staff_or_admin()));
 
 drop policy if exists "Admins can insert barangays" on public.barangays;
 create policy "Admins can insert barangays"

@@ -1,5 +1,16 @@
 import { distanceMeters } from './routing'
 import { supabase } from './supabase'
+import {
+  deriveReportStage,
+  getReportStageMeta,
+  isActiveReportStage,
+  isDemoRecord,
+  isDispatchedOrArrivedStage,
+  isVerifiedWorkflowStage,
+  REPORT_STAGE_META,
+  REPORT_STAGE_ORDER,
+  REPORT_WORKFLOW_STAGES,
+} from './reportStages'
 
 const EVIDENCE_BUCKET = 'report-evidence'
 const SIGNED_URL_TTL = 60 * 60
@@ -30,11 +41,16 @@ export const priorityLabels = { low: 'Low', medium: 'Medium', high: 'High' }
 
 export const reportPriorities = ['low', 'medium', 'high']
 
-const statusMeta = {
-  pending: { label: 'Pending', tone: 'pending', progress: 1, summary: 'Waiting for verification.' },
-  verified: { label: 'Verified', tone: 'verified', progress: 2, summary: 'The report was verified and is being coordinated.' },
-  resolved: { label: 'Resolved', tone: 'resolved', progress: 4, summary: 'This report has been resolved.' },
-  rejected: { label: 'Rejected', tone: 'rejected', progress: 0, summary: 'An administrator rejected this report.' },
+export {
+  deriveReportStage,
+  getReportStageMeta,
+  isActiveReportStage,
+  isDemoRecord,
+  isDispatchedOrArrivedStage,
+  isVerifiedWorkflowStage,
+  REPORT_STAGE_META,
+  REPORT_STAGE_ORDER,
+  REPORT_WORKFLOW_STAGES,
 }
 
 function requireClient() {
@@ -71,7 +87,9 @@ function photoPaths(rows) {
 
 function toReport(row, urls, arrivals = {}) {
   const createdAt = new Date(row.created_at)
-  const meta = statusMeta[row.status] ?? statusMeta.pending
+  const arrivedAt = arrivals[row.id] ?? null
+  const stage = deriveReportStage(row, arrivedAt)
+  const meta = getReportStageMeta(stage)
   const typeLabel = outageLabels[row.outage_type] ?? 'Power interruption'
   const hasCoordinates = row.latitude != null && row.longitude != null &&
     Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude)) &&
@@ -89,13 +107,17 @@ function toReport(row, urls, arrivals = {}) {
     createdAt: row.created_at,
     updatedAt: row.updated_at ?? row.created_at,
     resolvedAt: row.resolved_at ?? (row.status === 'resolved' ? (row.updated_at ?? row.created_at) : null),
-    staffArrivedAt: arrivals[row.id] ?? null,
+    staffArrivedAt: arrivedAt,
     staffRemarks: row.staff_remarks ?? '',
     restorationEta: row.restoration_eta ?? '',
     isDuplicate: Boolean(row.is_duplicate),
+    isDemo: isDemoRecord(row),
+    rawStatus: row.status ?? 'pending',
+    stage,
     status: meta.label,
-    tone: meta.tone,
+    tone: stage,
     progress: meta.progress,
+    statusSummary: meta.summary,
     assignedStaffId: row.assigned_staff_id ?? null,
     assignedTeamId: row.assigned_team_id ?? null,
     resolvedByStaffId: row.resolved_by_staff_id ?? null,
@@ -128,7 +150,6 @@ function toReport(row, urls, arrivals = {}) {
   }
 }
 
-const ACTIVE_REPORT_TONES = new Set(['pending', 'verified'])
 export const DUPLICATE_INCIDENT_RADIUS_METERS = 300
 
 function normalizeBarangayName(value) {
@@ -136,7 +157,7 @@ function normalizeBarangayName(value) {
 }
 
 export function isActiveResidentReport(report) {
-  return Boolean(report && ACTIVE_REPORT_TONES.has(report.tone))
+  return Boolean(report && isActiveReportStage(report))
 }
 
 export function findMatchingResidentIncident(existingReports, candidate) {
@@ -225,32 +246,48 @@ export async function loadReports() {
   return rows.map((row) => toReport(row, urls, arrivals))
 }
 
-// Resident map + home hero: every non-rejected report, newest first, with
-// only the fields a neighbor needs (no user_id, notes or evidence).
+// Resident map + home hero: non-rejected outage records only (no user_id, notes, landmark, or evidence).
 export async function loadPublicOutages() {
   if (!supabase) return []
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('public_outage_map')
-    .select('id, reference, barangay, outage_type, status, created_at, updated_at, latitude, longitude')
+    .select('reference, barangay, outage_type, status, stage, priority, is_demo, created_at, updated_at, resolved_at, latitude, longitude')
     .order('updated_at', { ascending: false })
+
+  // Backward-compatible fallback for deployments running the previous public_outage_map view definition.
+  if (error && (error.code === '42703' || error.code === 'PGRST204' || /column .* does not exist/i.test(error.message ?? ''))) {
+    const legacy = await supabase
+      .from('public_outage_map')
+      .select('id, reference, barangay, outage_type, status, created_at, updated_at, latitude, longitude')
+      .order('updated_at', { ascending: false })
+    data = legacy.data
+    error = legacy.error
+  }
 
   if (error) throw error
 
   return (data ?? []).map((row) => {
-    const meta = statusMeta[row.status] ?? statusMeta.pending
+    const stage = deriveReportStage(row)
+    const meta = getReportStageMeta(stage)
     const hasCoordinates = row.latitude !== null && row.longitude !== null
     return {
       id: row.reference,
       reference: row.reference,
       barangay: row.barangay,
       outageType: outageLabels[row.outage_type] ?? 'Power interruption',
+      priority: row.priority ?? 'medium',
+      isDemo: isDemoRecord(row),
+      rawStatus: row.status ?? 'pending',
+      stage,
       status: meta.label,
-      tone: meta.tone,
+      tone: stage,
+      progress: meta.progress,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
+      resolvedAt: row.resolved_at ?? null,
       coordinates: hasCoordinates
-        ? { latitude: row.latitude, longitude: row.longitude }
+        ? { latitude: Number(row.latitude), longitude: Number(row.longitude) }
         : null,
     }
   })
@@ -542,8 +579,15 @@ export async function updateReportStatus(reference, status, assignedStaffId, res
     throw error
   }
 
-  const urls = await signedUrls(photoPaths([data]))
-  return toReport(data, urls)
+  if (status === 'resolved' || status === 'rejected') {
+    await stopStaffLiveSharing(client)
+  }
+
+  const [urls, arrivals] = await Promise.all([
+    signedUrls(photoPaths([data])),
+    reportArrivals([data]),
+  ])
+  return toReport(data, urls, arrivals)
 }
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -583,8 +627,11 @@ export async function dispatchReportToTeam(reference, teamId, staffId = null) {
     }
   }
 
-  const urls = await signedUrls(photoPaths([data]))
-  return toReport(data, urls)
+  const [urls, arrivals] = await Promise.all([
+    signedUrls(photoPaths([data])),
+    reportArrivals([data]),
+  ])
+  return toReport(data, urls, arrivals)
 }
 
 export async function setReportDuplicateFlag(reportId, flagged) {
@@ -594,4 +641,30 @@ export async function setReportDuplicateFlag(reportId, flagged) {
     p_flagged: Boolean(flagged),
   })
   if (error) throw error
+}
+
+export async function setReportDemoFlag(reportId, isDemo) {
+  const client = requireClient()
+  const { error } = await client.rpc('set_report_demo_flag', {
+    p_report_id: reportId,
+    p_is_demo: Boolean(isDemo),
+  })
+  if (!error) return
+
+  // Graceful fallback if the hardening SQL migration has not run yet
+  const query = client.from('reports').update({ is_demo: Boolean(isDemo) })
+  const { error: directError } = await (isUuid(reportId)
+    ? query.eq('id', reportId)
+    : query.eq('reference', reportId))
+  if (directError) throw directError
+}
+
+/** Stop active live GPS sharing when work finishes or navigation stops. */
+export async function stopStaffLiveSharing(client = supabase) {
+  if (!client) return
+  try {
+    await client.rpc('stop_staff_navigation_sharing')
+  } catch {
+    // Non-blocking cleanup for offline or legacy DB setups
+  }
 }

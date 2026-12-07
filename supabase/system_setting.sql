@@ -26,10 +26,21 @@ $$;
 alter table public.system_settings enable row level security;
 
 drop policy if exists "Anyone can read system settings" on public.system_settings;
-create policy "Anyone can read system settings"
+drop policy if exists "Public can read public system settings" on public.system_settings;
+create policy "Public can read public system settings"
   on public.system_settings
   for select
-  using (true);
+  using (
+    (select public.is_admin())
+    or key in (
+      'app_name',
+      'support_email',
+      'support_phone',
+      'emergency_notice',
+      'maintenance_message',
+      'maintenance_mode'
+    )
+  );
 
 drop policy if exists "Admins can manage system settings" on public.system_settings;
 create policy "Admins can manage system settings"

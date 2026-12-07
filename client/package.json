@@ -11,6 +11,7 @@
     "test:profile": "node --test tests/resident-profile.test.mjs",
     "test:arrival": "node --test tests/arrival.test.mjs",
     "test:navigation": "node tests/staff-navigation.mjs",
+    "test:advisories": "node tests/advisories-api.mjs",
     "lint": "eslint .",
     "preview": "vite preview"
   },

@@ -5,6 +5,8 @@ import 'leaflet/dist/leaflet.css'
 import { supabase } from '../../lib/supabase'
 import { fetchDrivingRoute, formatDistance, formatDuration } from '../../lib/routing'
 import { useLanguage } from '../../lib/i18n'
+import { evaluateGpsState } from '../../lib/gpsStatus'
+import { GpsStatusBanner } from '../common/GpsStatusBanner'
 
 const icon = (color, label) => L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 15], html: `<span style="display:grid;place-items:center;width:30px;height:30px;border:3px solid white;border-radius:50%;background:${color};color:white;font-size:12px;font-weight:bold;box-shadow:0 2px 8px #0008">${label}</span>` })
 const staffIcon = icon('#16804c', 'S')
@@ -56,6 +58,14 @@ export default function StaffTrackingMap({ report }) {
 
   const from = location && [Number(location.latitude), Number(location.longitude)]
   const destination = report.coordinates && [report.coordinates.latitude, report.coordinates.longitude]
+  const gpsHealth = location
+    ? evaluateGpsState({
+        hasFix: Boolean(from && from.every(Number.isFinite)),
+        accuracy: location.accuracy_m,
+        updatedAt: location.updated_at,
+        nowMs: now,
+      })
+    : null
   const valid = from && from.every(Number.isFinite) && now - Date.parse(location.updated_at) < 120000
 
   return (
@@ -67,7 +77,19 @@ export default function StaffTrackingMap({ report }) {
       {tracking && error && <p role="alert" className="mt-3 text-xs text-red-700">{error}</p>}
       {tracking && !error && !valid && <p role="status" className="mt-3 text-xs text-brand-muted">{t('No live location is currently shared for this report. The staff member may be offline or sharing may be off.')}</p>}
       {tracking && valid && destination && <>
-        <p className="mt-3 text-xs font-semibold text-brand-ink">{t('Staff location updated at {time}', { time: new Date(location.updated_at).toLocaleTimeString() })} · {t('GPS accuracy')} ±{Math.round(location.accuracy_m)} m</p>
+        <div className="mt-3 space-y-2">
+          <GpsStatusBanner
+            hasFix
+            accuracy={location.accuracy_m}
+            updatedAt={location.updated_at}
+            nowMs={now}
+            compact
+          />
+          <p className="text-xs font-semibold text-brand-ink">
+            {t('Staff location updated at {time}', { time: new Date(location.updated_at).toLocaleTimeString() })} · {t('GPS accuracy')} ±{Math.round(location.accuracy_m)} m
+            {gpsHealth?.state === 'stale' ? ` · ${t('Waiting for fresh signal')}` : ''}
+          </p>
+        </div>
         <p className="mt-1 text-xs text-brand-muted">{route ? `${formatDistance(route.distance)} · ${formatDuration(route.duration)} · ${t('estimated, no live traffic')}` : t('Route unavailable or loading.')}</p>
         <div className="mt-3 h-72 overflow-hidden rounded-xl border border-brand-line sm:h-96">
           <MapContainer center={from} zoom={13} className="h-full w-full" scrollWheelZoom={false}>

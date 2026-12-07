@@ -1,12 +1,15 @@
-import { Check, ChevronRight, Copy, FilePlus2, Flag } from 'lucide-react'
+import { Check, ChevronRight, Copy, FilePlus2, Flag, FlaskConical } from 'lucide-react'
 import { Badge } from '../ui/badge'
 import { useLanguage } from '../../lib/i18n'
-import { priorityLabels } from '../../lib/reports'
+import { getReportStageMeta, priorityLabels } from '../../lib/reports'
 
 const toneClasses = {
-  verified: 'bg-[#d9f9e8] text-[#137a48] border-[#b6f0d1]',
+  submitted: 'bg-[#fff1a8] text-brand-warning border-[#fde067]',
   pending: 'bg-[#fff1a8] text-brand-warning border-[#fde067]',
-  resolved: 'bg-[#e5e9f6] text-brand-blue border-brand-line',
+  verified: 'bg-[#e5e9f6] text-brand-blue border-brand-line',
+  dispatched: 'bg-blue-100 text-blue-800 border-blue-200',
+  arrived: 'bg-teal-100 text-teal-800 border-teal-200',
+  resolved: 'bg-[#d9f9e8] text-[#137a48] border-[#b6f0d1]',
   rejected: 'bg-red-50 text-[#b42318] border-red-200',
 }
 
@@ -24,13 +27,30 @@ export function ReportOutageLink() {
 
 export function ReportStatusBadge({ tone, status }) {
   const { t } = useLanguage()
+  const meta = getReportStageMeta(tone ?? status)
+  const label = status ?? meta.label
+  const showCheck = meta.key === 'verified' || meta.key === 'arrived' || meta.key === 'resolved'
+
   return (
     <Badge
       variant="outline"
-      className={`h-auto shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${toneClasses[tone] ?? 'bg-[#e5e9f6] text-brand-muted border-brand-line'}`}
+      className={`h-auto shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${toneClasses[meta.key] ?? toneClasses[tone] ?? 'bg-[#e5e9f6] text-brand-muted border-brand-line'}`}
     >
-      {tone === 'verified' && <Check className="mr-0.5 inline size-3" strokeWidth={3} aria-hidden="true" />}
-      {t(status)}
+      {showCheck && <Check className="mr-0.5 inline size-3" strokeWidth={3} aria-hidden="true" />}
+      {t(label)}
+    </Badge>
+  )
+}
+
+export function ReportDemoBadge({ label = 'Sample / Demo' }) {
+  const { t } = useLanguage()
+  return (
+    <Badge
+      variant="outline"
+      className="h-auto shrink-0 rounded-full border-purple-200 bg-purple-50 px-2 py-0.5 text-[10px] font-bold text-purple-800"
+    >
+      <FlaskConical className="mr-0.5 inline size-2.5" strokeWidth={2.25} aria-hidden="true" />
+      {t(label)}
     </Badge>
   )
 }
@@ -67,24 +87,81 @@ export function ReportPriorityBadge({ priority = 'medium' }) {
   )
 }
 
-export function ReportTimeline({ progress }) {
+export function ReportTimeline({ progress = 1, tone = '', inverse = false }) {
   const { t } = useLanguage()
-  const steps = ['Submitted', 'Verified', 'Dispatched', 'Resolved']
+  const steps = ['Submitted', 'Verified', 'Dispatched', 'Arrived', 'Resolved']
+  const isRejected = tone === 'rejected' || progress <= 0
+
+  if (isRejected) {
+    return (
+      <div className={`mt-4 border-t pt-3 ${inverse ? 'border-white/20' : 'border-brand-line'}`}>
+        <div
+          className={`flex items-center justify-between rounded-xl px-3 py-2 text-[11px] font-bold ${
+            inverse ? 'bg-red-500/20 text-red-100' : 'bg-red-50 text-[#b42318]'
+          }`}
+        >
+          <span>{t('Report closed')}</span>
+          <span>{t('Rejected')}</span>
+        </div>
+      </div>
+    )
+  }
+
+  const clampedProgress = Math.max(1, Math.min(steps.length, Number(progress) || 1))
+  const fillPercent = ((clampedProgress - 1) / (steps.length - 1)) * 100
 
   return (
-    <div className="mt-4 border-t border-brand-line pt-3">
-      <div className="relative grid grid-cols-4">
-        <span className="absolute left-[12%] right-[12%] top-2 h-px bg-brand-line" aria-hidden="true" />
+    <div className={`mt-4 border-t pt-3 ${inverse ? 'border-white/20' : 'border-brand-line'}`}>
+      <div className="relative grid grid-cols-5 items-start">
+        <div
+          className={`absolute left-[10%] right-[10%] top-2.5 h-0.5 ${inverse ? 'bg-white/25' : 'bg-brand-line'}`}
+          aria-hidden="true"
+        >
+          <div
+            className={`h-full transition-all duration-300 ${inverse ? 'bg-brand-yellow' : 'bg-brand-blue'}`}
+            style={{ width: `${fillPercent}%` }}
+          />
+        </div>
         {steps.map((step, index) => {
-          const complete = index < progress
-          const current = index === progress
-
+          const stepNum = index + 1
+          const passed = stepNum < clampedProgress || (clampedProgress === steps.length && stepNum === steps.length)
+          const current = stepNum === clampedProgress && clampedProgress < steps.length
           return (
-            <div key={step} className="relative z-10 flex flex-col items-center gap-1 text-center">
-              <span className={`grid size-4 place-items-center rounded-full border-2 ${complete ? 'border-brand-blue bg-brand-blue text-white' : current ? 'border-brand-line bg-white' : 'border-brand-line bg-white'}`}>
-                {complete && <Check className="size-2.5" strokeWidth={3} aria-hidden="true" />}
+            <div
+              key={step}
+              aria-current={current || (clampedProgress === steps.length && stepNum === steps.length) ? 'step' : undefined}
+              className="relative z-10 flex min-w-0 flex-col items-center gap-1 px-0.5 text-center"
+            >
+              <span
+                className={`grid size-5 place-items-center rounded-full border text-[10px] font-extrabold transition-colors ${
+                  passed
+                    ? inverse
+                      ? 'border-brand-yellow bg-brand-yellow text-brand-navy'
+                      : 'border-brand-blue bg-brand-blue text-white'
+                    : current
+                      ? inverse
+                        ? 'border-brand-yellow bg-white text-brand-navy ring-2 ring-brand-yellow/40'
+                        : 'border-brand-yellow bg-brand-yellow text-brand-navy ring-2 ring-brand-yellow/35'
+                      : inverse
+                        ? 'border-white/40 bg-brand-blue text-white/75'
+                        : 'border-brand-line bg-white text-brand-muted'
+                }`}
+              >
+                {passed ? <Check className="size-3" strokeWidth={3} aria-hidden="true" /> : stepNum}
               </span>
-              <span className="text-[11px] font-semibold leading-tight text-brand-muted">{t(step)}</span>
+              <span
+                className={`w-full truncate text-[9px] leading-tight sm:text-[10px] ${
+                  passed || current
+                    ? inverse
+                      ? 'font-extrabold text-white'
+                      : 'font-bold text-brand-navy'
+                    : inverse
+                      ? 'font-semibold text-white/75'
+                      : 'font-semibold text-brand-muted'
+                }`}
+              >
+                {t(step)}
+              </span>
             </div>
           )
         })}

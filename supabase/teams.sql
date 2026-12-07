@@ -62,13 +62,30 @@ create policy "Admins can manage teams"
   to authenticated
   using ((select public.is_admin()));
 
--- Authenticated users (staff, admins, residents) can view teams
+-- Admins and active staff can view operational team records (protects crew details from residents)
+create or replace function public.is_staff_or_admin()
+returns boolean
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select exists (
+    select 1 from public.users
+    where id = (select auth.uid()) and role in ('admin', 'staff') and is_active
+  );
+$$;
+
+revoke all on function public.is_staff_or_admin() from public, anon, authenticated;
+grant execute on function public.is_staff_or_admin() to authenticated;
+
 drop policy if exists "Authenticated users can view teams" on public.teams;
-create policy "Authenticated users can view teams"
+drop policy if exists "Admins and active staff can view teams" on public.teams;
+create policy "Admins and active staff can view teams"
   on public.teams
   for select
   to authenticated
-  using (true);
+  using ((select public.is_admin()) or (select public.is_staff_or_admin()));
 
 -- Staff can update their own team's location and status
 drop policy if exists "Staff can update own team location" on public.teams;

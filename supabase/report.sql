@@ -36,6 +36,7 @@ create table if not exists public.reports (
   priority text not null default 'medium'
     check (priority in ('low', 'medium', 'high')),
   is_duplicate boolean not null default false,
+  is_demo boolean not null default false,
   staff_remarks text,
   restoration_eta text,
   resolved_at timestamptz,
@@ -48,6 +49,7 @@ alter table public.reports add column if not exists pinned_location text;
 alter table public.reports add column if not exists assigned_staff_id uuid references auth.users(id) on delete set null;
 alter table public.reports add column if not exists priority text not null default 'medium';
 alter table public.reports add column if not exists is_duplicate boolean not null default false;
+alter table public.reports add column if not exists is_demo boolean not null default false;
 alter table public.reports add column if not exists staff_remarks text;
 alter table public.reports add column if not exists restoration_eta text;
 alter table public.reports add column if not exists resolved_at timestamptz;
@@ -58,6 +60,7 @@ create index if not exists reports_user_created_idx on public.reports (user_id, 
 create index if not exists reports_created_idx on public.reports (created_at desc);
 create index if not exists reports_assigned_staff_idx on public.reports (assigned_staff_id);
 create index if not exists reports_duplicate_idx on public.reports (is_duplicate);
+create index if not exists reports_is_demo_idx on public.reports (is_demo);
 create index if not exists reports_user_active_idx
   on public.reports (user_id, created_at desc)
   where status in ('pending', 'verified');
@@ -184,21 +187,40 @@ create trigger reports_prevent_duplicate
   for each row
   execute function public.prevent_duplicate_resident_report();
 
--- 3. Privacy-safe public outage map view
-create or replace view public.public_outage_map as
+-- 3. Privacy-safe public outage map view (non-PII outage details only; ~110m rounded coordinates)
+drop view if exists public.public_outage_map;
+create view public.public_outage_map
+with (security_barrier = true) as
 select
-  id,
   reference,
   barangay,
   outage_type,
   status,
+  case
+    when status = 'resolved' then 'resolved'
+    when status = 'verified' and assigned_staff_id is not null then 'dispatched'
+    when status = 'verified' then 'verified'
+    else 'submitted'
+  end as stage,
+  priority,
+  is_demo,
+  case
+    when latitude is not null and longitude is not null
+      then round(latitude::numeric, 3)::double precision
+    else null
+  end as latitude,
+  case
+    when latitude is not null and longitude is not null
+      then round(longitude::numeric, 3)::double precision
+    else null
+  end as longitude,
   created_at,
   updated_at,
-  latitude,
-  longitude
+  resolved_at
 from public.reports
 where status <> 'rejected';
 
+revoke all on public.public_outage_map from public, anon, authenticated;
 grant select on public.public_outage_map to anon, authenticated;
 
 -- 4. Report RLS & duplicate flagging
@@ -216,6 +238,7 @@ as $$
 $$;
 
 alter table public.reports enable row level security;
+revoke all on public.reports from public, anon;
 
 drop policy if exists "Residents can read own reports" on public.reports;
 create policy "Residents can read own reports"

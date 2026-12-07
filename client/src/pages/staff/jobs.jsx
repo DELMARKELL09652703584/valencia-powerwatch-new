@@ -9,27 +9,30 @@ import {
 import { useEffect, useMemo, useState } from 'react'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import { PortalHeader } from '../../components/layout/PortalHeader'
-import { loadAssignedReports, priorityLabels, updateReportStatus } from '../../lib/reports'
+import {
+  getReportStageMeta,
+  isActiveReportStage,
+  isVerifiedWorkflowStage,
+  loadAssignedReports,
+  priorityLabels,
+  stopStaffLiveSharing,
+  updateReportStatus,
+} from '../../lib/reports'
+import { formatErrorMessage } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
 import { useLanguage } from '../../lib/i18n'
 import { ResolutionEvidenceInput } from '../../components/staff/evidenceInput'
 import { StaffNotificationsButton } from '../../components/staff/notificationsModal'
 import { StaffUpdateFields } from '../../components/staff/updateFields'
 import { EvidenceGallery, LinkedReports, StaffActivityRecord } from '../../components/staff/jobDetails'
-import { ReportPriorityBadge, ReportStatusBadge } from '../../components/resident/reportView'
+import { ReportDemoBadge, ReportPriorityBadge, ReportStatusBadge, ReportTimeline } from '../../components/resident/reportView'
 import { Dialog, DialogContent, DialogTitle } from '../../components/ui/dialog'
 import { useAssignedReportRefresh } from '../../hooks/useAssignedReportRefresh'
 
-// Staff milestones map onto the shared report statuses (see supabase/report.sql):
-// a pending assignment is still new, "verified" means work started, "resolved" is done.
-const TONE_TYPE = { pending: 'new', verified: 'active', resolved: 'done' }
-const TONE_STEP = { pending: 1, verified: 2, resolved: 3 }
-const TONE_LABEL = {
-  pending: 'Step 1 of 3 · Assigned — awaiting start',
-  verified: 'Step 2 of 3 · In progress',
-  resolved: 'Step 3 of 3 · Resolved',
-}
-const STATUS_OPTIONS = [{ key: 'verified', label: 'In progress' }, { key: 'resolved', label: 'Resolved' }]
+const STATUS_OPTIONS = [
+  { key: 'verified', label: 'In field (Dispatched / Arrived)', step: '3–4' },
+  { key: 'resolved', label: 'Resolved', step: '5' },
+]
 
 const jobDialogClass = 'block max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-3xl border border-brand-line bg-white p-5 shadow-2xl sm:max-w-md max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none'
 
@@ -114,17 +117,17 @@ export default function StaffJobs() {
   }, [])
 
   const counts = useMemo(() => {
-    const newCount = reports.filter((r) => r.tone === 'pending').length
-    const activeCount = reports.filter((r) => r.tone === 'verified').length
+    const newCount = reports.filter((r) => r.tone === 'submitted').length
+    const activeCount = reports.filter((r) => isVerifiedWorkflowStage(r.tone)).length
     const doneCount = reports.filter((r) => r.tone === 'resolved').length
     return { all: newCount + activeCount, new: newCount, active: activeCount, done: doneCount }
   }, [reports])
 
   const filteredJobs = useMemo(() => {
     const byFilter = {
-      all: reports.filter((r) => r.tone !== 'resolved'),
-      new: reports.filter((r) => r.tone === 'pending'),
-      active: reports.filter((r) => r.tone === 'verified'),
+      all: reports.filter((r) => isActiveReportStage(r.tone)),
+      new: reports.filter((r) => r.tone === 'submitted'),
+      active: reports.filter((r) => isVerifiedWorkflowStage(r.tone)),
       done: reports.filter((r) => r.tone === 'resolved'),
     }
     return byFilter[filter] ?? reports
@@ -151,13 +154,16 @@ export default function StaffJobs() {
           assignedTeamId: report.assignedTeamId,
         },
       )
+      if (statusKey === 'resolved') {
+        await stopStaffLiveSharing()
+      }
       setEvidenceFiles([])
       setUpdateForm({ remarks: '', eta: '' })
       setStatusJob(null)
       reload()
-      showToast(statusKey === 'resolved' ? t('Marked as resolved. Great work!') : t('Status updated: In progress.'))
-    } catch {
-      showToast(t('We could not update this report. Check your connection and try again.'))
+      showToast(statusKey === 'resolved' ? t('Marked as resolved. Live location sharing stopped.') : t('Status updated: In field.'))
+    } catch (error) {
+      showToast(t(formatErrorMessage(error, 'We could not update this report. Check your connection and try again.')))
     } finally {
       setIsSubmitting(false)
     }
@@ -175,7 +181,7 @@ export default function StaffJobs() {
       : `Valencia City Bukidnon Brgy. ${report.barangay}`
 
   return (
-    <div className="min-h-screen bg-brand-paper text-brand-navy flex flex-col justify-between">
+    <div className="min-h-screen overflow-x-clip bg-brand-paper text-brand-navy flex flex-col justify-between">
       {/* Toast Notice */}
       {toastMessage && (
         <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-2 rounded-xl bg-brand-navy px-4 py-2.5 text-xs font-semibold text-white shadow-xl animate-in fade-in slide-in-from-top-2">
@@ -201,9 +207,9 @@ export default function StaffJobs() {
         <div className="flex items-center gap-2 overflow-x-auto pb-1 mb-5 scrollbar-none">
           {[
             { key: 'all', label: 'All', count: counts.all },
-            { key: 'new', label: 'New', count: counts.new },
-            { key: 'active', label: 'Active', count: counts.active },
-            { key: 'done', label: 'Done', count: counts.done },
+            { key: 'new', label: 'Submitted', count: counts.new },
+            { key: 'active', label: 'In field', count: counts.active },
+            { key: 'done', label: 'Resolved', count: counts.done },
           ].map((option) => (
             <button
               key={option.key}
@@ -239,21 +245,21 @@ export default function StaffJobs() {
           )}
 
           {!isLoading && !loadError && jobs.map((report) => {
-            const statusType = TONE_TYPE[report.tone] ?? 'active'
-            const step = TONE_STEP[report.tone] ?? 1
-            const isDone = statusType === 'done'
+            const isDone = report.tone === 'resolved' || report.tone === 'rejected'
+            const stageMeta = getReportStageMeta(report)
 
             return (
               <article
                 key={report.id}
-                className="rounded-3xl border border-brand-line bg-white p-4 sm:p-5 shadow-[0_4px_20px_rgba(23,43,104,0.04)]"
+                className="min-w-0 rounded-3xl border border-brand-line bg-white p-4 sm:p-5 shadow-[0_4px_20px_rgba(23,43,104,0.04)]"
               >
                 {/* Header: Title + Priority + Status Badge */}
                 <div className="flex items-start justify-between gap-2">
-                  <h2 className="text-base font-extrabold leading-snug text-brand-navy">
+                  <h2 className="min-w-0 text-base font-extrabold leading-snug text-brand-navy break-words">
                     {report.outageType}
                   </h2>
-                  <div className="flex shrink-0 items-center gap-1.5">
+                  <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                    {report.isDemo && <ReportDemoBadge />}
                     <ReportPriorityBadge priority={report.priority} />
                     <ReportStatusBadge tone={report.tone} status={report.status} />
                   </div>
@@ -275,20 +281,11 @@ export default function StaffJobs() {
                   </span>
                 </div>
 
-                {/* 3-Segment Progress Bar */}
-                <div className="mt-3 flex items-center gap-1.5">
-                  {[1, 2, 3].map((seg) => (
-                    <div
-                      key={seg}
-                      className={`h-1.5 flex-1 rounded-full transition-colors ${
-                        step >= seg ? 'bg-brand-blue' : 'bg-brand-line'
-                      }`}
-                    />
-                  ))}
-                </div>
+                {/* Unified 5-Stage Progress */}
+                <ReportTimeline progress={report.progress} tone={report.tone} />
 
                 {/* Step Subtitle Caption */}
-                <p className="mt-1.5 text-[11px] font-semibold text-brand-muted">{t(TONE_LABEL[report.tone])}</p>
+                <p className="mt-2 text-[11px] font-semibold text-brand-muted">{t(stageMeta.staffCaption)}</p>
 
                 {/* Action Buttons Row */}
                 {isDone ? (
@@ -300,28 +297,28 @@ export default function StaffJobs() {
                     {t('View resolution summary')}
                   </button>
                 ) : (
-                  <div className="mt-4 grid grid-cols-3 gap-2">
+                  <div className="mt-4 grid grid-cols-3 gap-1.5 sm:gap-2">
                     <button
                       type="button"
                       onClick={() => setReviewJob(report)}
-                      className="flex h-11 items-center justify-center rounded-2xl border border-brand-line bg-white text-xs font-bold text-brand-ink shadow-xs hover:bg-brand-paper active:scale-[0.98] transition-all cursor-pointer"
+                      className="flex h-11 min-w-0 items-center justify-center rounded-2xl border border-brand-line bg-white px-1.5 text-[11px] font-bold text-brand-ink shadow-xs hover:bg-brand-paper active:scale-[0.98] transition-all cursor-pointer sm:text-xs"
                     >
-                      <span>{t('Details')}</span>
+                      <span className="truncate">{t('Details')}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setNavJob(report)}
-                      className="flex h-11 items-center justify-center gap-1 rounded-2xl border border-brand-line bg-white text-xs font-bold text-brand-blue shadow-xs hover:bg-brand-paper active:scale-[0.98] transition-all cursor-pointer"
+                      className="flex h-11 min-w-0 items-center justify-center gap-1 rounded-2xl border border-brand-line bg-white px-1.5 text-[11px] font-bold text-brand-blue shadow-xs hover:bg-brand-paper active:scale-[0.98] transition-all cursor-pointer sm:text-xs"
                     >
-                      <Navigation className="size-3.5 rotate-45" />
-                      <span>{t('Navigate')}</span>
+                      <Navigation className="size-3.5 shrink-0 rotate-45" />
+                      <span className="truncate">{t('Navigate')}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => openStatus(report)}
-                      className="flex h-11 items-center justify-center rounded-2xl bg-brand-blue text-xs font-bold text-white shadow-xs hover:bg-brand-navy active:scale-[0.98] transition-all cursor-pointer"
+                      className="flex h-11 min-w-0 items-center justify-center rounded-2xl bg-brand-blue px-1.5 text-[11px] font-bold text-white shadow-xs hover:bg-brand-navy active:scale-[0.98] transition-all cursor-pointer sm:text-xs"
                     >
-                      <span>{t('Update status')}</span>
+                      <span className="truncate">{t('Update status')}</span>
                     </button>
                   </div>
                 )}
@@ -464,11 +461,11 @@ export default function StaffJobs() {
                     <span className="flex items-center gap-2.5">
                       <span
                         aria-hidden="true"
-                        className={`grid size-6 place-items-center rounded-full text-[11px] font-extrabold ${
+                        className={`grid min-w-6 px-1 h-6 place-items-center rounded-full text-[11px] font-extrabold ${
                           current ? 'bg-brand-blue text-white' : 'bg-[#e5e9f6] text-brand-muted'
                         }`}
                       >
-                        {option.key === 'resolved' ? 3 : 2}
+                        {option.step}
                       </span>
                       <span>{t(option.label)}</span>
                     </span>

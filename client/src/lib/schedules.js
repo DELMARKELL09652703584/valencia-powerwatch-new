@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { isDemoRecord } from './reportStages'
 
 function requireClient() {
   if (!supabase) throw new Error('Supabase is not configured.')
@@ -55,6 +56,7 @@ function toSchedule(row) {
     type: row.type,
     description: row.description ?? '',
     status: row.status,
+    isDemo: isDemoRecord(row),
   }
 }
 

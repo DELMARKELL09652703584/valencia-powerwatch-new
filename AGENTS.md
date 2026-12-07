@@ -2,10 +2,10 @@
 
 ## Scope
 
-- Single app: React 19 + Vite 8 SPA in `client/`. Run all npm commands from `client/`; there is no root `package.json`.
+- The React 19 + Vite 8 SPA is in `client/`. Run frontend npm commands from `client/`. Run API npm commands from `server/`.
 - Entry: `client/src/main.jsx` → `client/src/App.jsx`.
-- This checkout has no backend. `WHAT_IS_VALENCIA_POWERWATCH.md` describes the deployed Express/SQLite/Neon system and links to docs (`SYSTEM_OVERVIEW.md`, `DATABASE_ARCHITECTURE.md`, etc.) that are not present here. Don't go looking for server code.
-- `client/README.md` covers setup, PWA install testing, and production placeholder values.
+- The Node.js and Express API is in `server/index.js`. It reads public advisories and restricts the user directory endpoint to active admins.
+- `client/README.md` covers setup for the frontend and API, PWA install testing, and production placeholder values.
 
 ## Commands (from `client/`)
 
@@ -26,7 +26,7 @@
 ## Data and auth
 
 - Admin `map` is read-only: it plots every Supabase report from `loadAllReports`, using captured coordinates or the barangay center when a report has no pin. `barangay` reads and writes `public.barangays` through `src/lib/barangays.js`; `schedules` reads and writes `public.schedules` through `src/lib/schedules.js`; `users` shows staff + admin rows and creates staff via auth signup through `src/lib/supabase.js`, while `residents` shows resident rows only (role writes come from the `handle_new_user()` trigger — admins promote users with SQL, not from these pages).
-- The only real backend integration is Supabase (`src/lib/supabase.js`). Create `client/.env.local` with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`; without both, `supabase` is `null` and auth pages return "not configured" errors. `.env.local` is gitignored.
+- Supabase (`src/lib/supabase.js`) provides account sessions and data. Create `client/.env.local` with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`; auth requires both. Set `VITE_POWERWATCH_API_URL` to use Express for advisory reads. The advisory loader falls back to the Supabase Data API.
 - Resident reports persist in Supabase: `src/lib/reports.js` writes to `public.reports` and uploads photo/video evidence to the private `report-evidence` Storage bucket. Admin barangays persist in `public.barangays`. Admin schedules persist in `public.schedules` (see `supabase/schedule.sql`). `staff/home`, `staff/map`, and `staff/jobs` read reports assigned to the signed-in staff (`loadAssignedReports` on `assigned_staff_id`) and can only progress their `status` plus append an optional resolution photo/video to `photos` (staff policies in `report.sql`); `rejected` is a terminal admin status that never reaches staff lists. The staff map offers in-app route guidance through `src/lib/routing.js` (public OSRM, no API key) and keeps a Google Maps deep link as a fallback; reports without a pin route to their barangay center. Resident community features (see `supabase/resident_features.sql`): the public `public_outage_map` view plots every report for the resident GIS map, `announcements` are readable by all and are managed from `/admin/announcements` through `src/lib/announcements.js`, `reports` status changes trigger `notifications` rows for the owner, residents submit `feedback`, and `users.notification_preferences` persists the profile toggles. The resident language choice persists in `users.language` (`en`/`fil`/`bce`, default `en`) once `supabase/user.sql` is re-run; until then it lives only in `localStorage` (`pw:language`). Admin management (see `supabase/admin_management.sql`): staff lifecycle (activate/deactivate/reset link), barangay edit/delete and assigned staff coverage, report duplicate flags, admin notification delivery/history, system settings/role permissions/report categories, and audit logs. Run `supabase/user.sql`, then `supabase/report.sql`, then `supabase/barangay.sql`, then `supabase/schedule.sql`, then `supabase/resident_features.sql`, then `supabase/admin_management.sql` in the Supabase SQL Editor once to create the tables, RLS policies, and bucket.
 - Password-reset emails redirect to `/{community|staff|admin}/reset-password`, but no reset-password route or page exists yet.
 

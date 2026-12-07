@@ -1,4 +1,8 @@
 import { supabase } from './supabase'
+import { isDemoRecord } from './reportStages'
+
+const apiUrl = import.meta.env.VITE_POWERWATCH_API_URL?.trim().replace(/\/+$/, '')
+const announcementColumns = 'id, title, body, barangay, category, published_at, created_at'
 
 function requireClient() {
   if (!supabase) throw new Error('Supabase is not configured.')
@@ -14,6 +18,7 @@ function toAnnouncement(row) {
     category: row.category ?? 'general',
     publishedAt: row.published_at,
     createdAt: row.created_at,
+    isDemo: isDemoRecord(row),
   }
 }
 
@@ -35,11 +40,28 @@ function announcementRow(form) {
 
 // Resident and admin: published advisories, newest first — readable by everyone.
 export async function loadAnnouncements(limit = 20) {
+  if (apiUrl) {
+    try {
+      const response = await fetch(`${apiUrl}/api/announcements?limit=${encodeURIComponent(limit)}`, {
+        credentials: 'omit',
+        signal: AbortSignal.timeout(4000),
+      })
+      if (!response.ok) throw new Error('The advisory API is unavailable.')
+
+      const { announcements } = await response.json()
+      if (!Array.isArray(announcements)) throw new Error('Invalid advisory API response.')
+      return announcements.map(toAnnouncement)
+    } catch (error) {
+      if (!supabase) throw error
+      // Static deployments can still read the same advisories through Supabase.
+    }
+  }
+
   if (!supabase) return []
 
   const { data, error } = await supabase
     .from('announcements')
-    .select('id, title, body, barangay, category, published_at, created_at')
+    .select(announcementColumns)
     .order('published_at', { ascending: false })
     .limit(limit)
 
@@ -54,7 +76,7 @@ export async function createAnnouncement(form) {
   const { data, error } = await client
     .from('announcements')
     .insert(payload)
-    .select('id, title, body, barangay, category, published_at, created_at')
+    .select(announcementColumns)
     .single()
 
   if (error) throw error
@@ -69,7 +91,7 @@ export async function updateAnnouncement(id, form) {
     .from('announcements')
     .update(payload)
     .eq('id', id)
-    .select('id, title, body, barangay, category, published_at, created_at')
+    .select(announcementColumns)
     .single()
 
   if (error) throw error

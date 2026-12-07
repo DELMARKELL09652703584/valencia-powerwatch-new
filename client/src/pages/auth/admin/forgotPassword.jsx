@@ -4,6 +4,7 @@ import powerWatchLogo from '../../../assets/logo.svg'
 import { AdminAuthLayout } from '../../../components/auth/AdminAuthLayout'
 import { Input } from '../../../components/ui/input'
 import { supabase } from '../../../lib/supabase'
+import { formatErrorMessage } from '../../../lib/errors'
 
 function AdminForgotPassword() {
   const [email, setEmail] = useState('')
@@ -36,7 +37,7 @@ function AdminForgotPassword() {
     setLoading(false)
     setStatus(
       error
-        ? { type: 'error', message: error.message || 'We could not send the reset email. Try again.' }
+        ? { type: 'error', message: formatErrorMessage(error, 'We could not send the reset email. Try again.') }
         : { type: 'success', message: 'If that email belongs to an account, a reset link is on its way.' }
     )
   }

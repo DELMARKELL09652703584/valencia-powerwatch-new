@@ -23,6 +23,7 @@ import { createUnpersistedClient, supabase } from '../../lib/supabase'
 import { sendStaffPasswordReset, setUserActive, updateAdminUser } from '../../lib/adminUsers'
 import { loadTeams } from '../../lib/teams'
 import { loadBarangays } from '../../lib/barangays'
+import { formatErrorMessage } from '../../lib/errors'
 
 // Map a public.users row to the shape used by the table (staff + admin only;
 // residents are displayed on /admin/residents)
@@ -240,7 +241,7 @@ function AdminUsers() {
       p_barangay_code: newUser.barangayCode || null,
     })
     if (authorizationError || !signupToken) {
-      setCreateError(authorizationError?.message || 'Could not authorize staff creation.')
+      setCreateError(formatErrorMessage(authorizationError, 'Could not authorize staff creation.'))
       setIsSubmitting(false)
       return
     }
@@ -262,7 +263,7 @@ function AdminUsers() {
       },
     })
     if (authError) {
-      setCreateError(authError.message || 'Could not create the account. Try again.')
+      setCreateError(formatErrorMessage(authError, 'Could not create the account. Try again.'))
       setIsSubmitting(false)
       return
     }
@@ -297,7 +298,7 @@ function AdminUsers() {
       barangayCode: '',
     })
     } catch (error) {
-      setCreateError(error.message || 'Could not create the account. Refresh the list before retrying.')
+      setCreateError(formatErrorMessage(error, 'Could not create the account. Refresh the list before retrying.'))
     } finally {
       setIsSubmitting(false)
     }
@@ -337,7 +338,7 @@ function AdminUsers() {
       setIsEditOpen(false)
       showToast('Staff account updated.')
     } catch (error) {
-      setEditError(error.message || 'Could not update this account.')
+      setEditError(formatErrorMessage(error, 'Could not update this account.'))
     } finally {
       setIsSubmitting(false)
     }
@@ -354,7 +355,7 @@ function AdminUsers() {
       setEditingUser((current) => current ? { ...current, isActive: nextActive } : current)
       showToast(nextActive ? 'Account reactivated.' : 'Account deactivated.')
     } catch (error) {
-      setEditError(error.message || 'Could not change account status.')
+      setEditError(formatErrorMessage(error, 'Could not change account status.'))
     } finally {
       setIsWorking(false)
     }
@@ -368,7 +369,7 @@ function AdminUsers() {
       await sendStaffPasswordReset(editingUser.email)
       showToast('Password reset link sent.')
     } catch (error) {
-      setEditError(error.message || 'Could not send the reset link.')
+      setEditError(formatErrorMessage(error, 'Could not send the reset link.'))
     } finally {
       setIsWorking(false)
     }

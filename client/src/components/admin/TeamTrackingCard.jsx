@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { Focus, MapPin, Navigation, RefreshCw, Truck, X } from 'lucide-react'
+import { evaluateGpsState, formatGpsTimestamp } from '../../lib/gpsStatus'
 import { formatDistance, formatDuration } from '../../lib/routing'
 
 /**
@@ -14,22 +16,32 @@ export default function TeamTrackingCard({
   isFetchingRoute = false,
   routeError = '',
   lastPingLabel = 'Just now',
+  nowMs = null,
   onSelectJob,
   onReframe,
   onRetryRoute,
   onStop,
 }) {
+  const [fallbackNow] = useState(() => Date.now())
   if (!team) return null
 
+  const effectiveNow = nowMs ?? fallbackNow
   const remainingDistance = progress?.remaining ?? route?.distance
   const etaSeconds = progress?.etaSeconds ?? route?.duration
   const isDispatched = team.status === 'dispatched'
+  const gpsState = evaluateGpsState({
+    hasFix: Boolean(team.lastKnownLocation?.latitude),
+    updatedAt: team.lastKnownLocation?.updated_at,
+    accuracy: team.lastKnownLocation?.accuracy,
+    nowMs: effectiveNow,
+  })
+  const gpsTime = gpsState.timeMs ? formatGpsTimestamp(gpsState.timeMs) : ''
 
   return (
     <div
       role="region"
       aria-label={`Live tracking for ${team.name}`}
-      className="pointer-events-auto absolute bottom-4 left-3 right-3 z-[1050] rounded-2xl border border-brand-line bg-white/95 p-3.5 shadow-lg backdrop-blur-md sm:left-auto sm:right-4 sm:bottom-6 sm:w-[355px]"
+      className="pointer-events-auto absolute bottom-3 left-2 right-2 z-[1050] max-h-[min(45dvh,22rem)] overflow-y-auto overscroll-contain rounded-2xl border border-brand-line bg-white/95 p-3.5 shadow-lg backdrop-blur-md sm:left-auto sm:right-4 sm:bottom-6 sm:w-[355px]"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
@@ -58,8 +70,20 @@ export default function TeamTrackingCard({
               {isDispatched ? 'Dispatched' : team.status === 'available' ? 'Available' : 'Offline'}
             </span>
           </div>
-          <p className="mt-0.5 text-[10px] font-medium text-brand-muted">
-            GPS ping: <span className="font-semibold text-brand-blue">{lastPingLabel}</span>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] font-medium text-brand-muted">
+            <span className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 font-bold ${
+              gpsState.state === 'stale'
+                ? 'bg-amber-100 text-amber-800'
+                : gpsState.state === 'active'
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : 'bg-slate-100 text-slate-700'
+            }`}>
+              {gpsState.badge}
+            </span>
+            <span>
+              {gpsTime ? `${gpsTime} (${lastPingLabel})` : lastPingLabel}
+              {gpsState.accuracyMeters !== null ? ` · ±${gpsState.accuracyMeters} m` : ''}
+            </span>
             {team.leaderName ? ` · Leader: ${team.leaderName}` : ''}
           </p>
         </div>

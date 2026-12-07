@@ -24,8 +24,11 @@ import {
   SidebarProvider,
 } from '../../components/ui/sidebar'
 import { loadAllReports } from '../../lib/reports'
+import { isActiveReportStage, isVerifiedWorkflowStage, REPORT_STAGE_META, REPORT_STAGE_ORDER } from '../../lib/reportStages'
+import { evaluateGpsState, formatGpsTimestamp } from '../../lib/gpsStatus'
 import { loadTeams } from '../../lib/teams'
 import { supabase } from '../../lib/supabase'
+import { ReportDemoBadge } from '../../components/resident/reportView'
 import { VALENCIA_CENTER, barangayCenters, resolveReportCoordinates } from '../../lib/geo'
 import {
   distanceMeters,
@@ -37,20 +40,14 @@ import { icons } from '../../components/admin/mapData'
 import { FlyToControl } from '../../components/admin/mapControls'
 import TeamTrackingCard from '../../components/admin/TeamTrackingCard'
 
-const STATUS_ORDER = ['pending', 'verified', 'resolved', 'rejected']
-const ACTIVE_REPORT_TONES = new Set(['pending', 'verified'])
+const STATUS_ORDER = REPORT_STAGE_ORDER
 const OFF_ROUTE_METERS = 120
 const ROUTE_MOVE_THRESHOLD_METERS = 80
 const REROUTE_COOLDOWN_MS = 15000
 const LIVE_POLL_INTERVAL_MS = 10000
 const liveStaffIcon = L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14], html: '<div style="width:28px;height:28px;border:3px solid white;border-radius:50%;background:#16a34a;box-shadow:0 2px 8px #0008"></div>' })
 
-const statusMeta = {
-  pending: { label: 'Pending', color: '#d97706', badge: 'bg-[#fff1a8] text-brand-warning' },
-  verified: { label: 'Verified', color: '#2563eb', badge: 'bg-[#e5e9f6] text-brand-blue' },
-  resolved: { label: 'Resolved', color: '#16a34a', badge: 'bg-[#d9f9e8] text-[#137a48]' },
-  rejected: { label: 'Rejected', color: '#dc2626', badge: 'bg-red-50 text-[#b42318]' },
-}
+const statusMeta = REPORT_STAGE_META
 
 function hasValidLocation(team) {
   const loc = team?.lastKnownLocation
@@ -123,13 +120,16 @@ function makeTeamIcon(team, isTracked = false) {
 }
 
 function ReportPopup({ report, teamName }) {
-  const meta = statusMeta[report.tone] ?? statusMeta.pending
+  const meta = statusMeta[report.tone] ?? statusMeta.submitted
 
   return (
     <div className="min-w-[190px] space-y-1 text-xs text-brand-ink">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <strong className="text-brand-navy">{report.id}</strong>
-        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${meta.badge}`}>{meta.label}</span>
+        <div className="flex items-center gap-1">
+          {report.isDemo && <ReportDemoBadge />}
+          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${meta.badgeClass}`}>{meta.label}</span>
+        </div>
       </div>
       <p className="font-bold text-brand-ink">{report.outageType}</p>
       <p className="text-brand-muted">{report.barangay ? `Brgy. ${report.barangay}` : 'Barangay not provided'}</p>
@@ -163,18 +163,18 @@ function groupActiveTeamReports(teams, reports) {
 
   const map = {}
   reports.forEach((report) => {
-    if (!ACTIVE_REPORT_TONES.has(report.tone)) return
+    if (!isActiveReportStage(report.tone)) return
     const ownerTeamId = report.assignedTeamId || memberToTeamId[report.assignedStaffId]
     if (!ownerTeamId) return
     if (!map[ownerTeamId]) map[ownerTeamId] = []
     map[ownerTeamId].push(report)
   })
 
-  // Verified (active dispatch) jobs take priority over pending ones.
+  // Active verified/dispatched/arrived jobs take priority over submitted ones.
   Object.values(map).forEach((list) => {
     list.sort((a, b) => {
       if (a.tone === b.tone) return 0
-      return a.tone === 'verified' ? -1 : 1
+      return isVerifiedWorkflowStage(a.tone) && !isVerifiedWorkflowStage(b.tone) ? -1 : 1
     })
   })
 
@@ -804,11 +804,31 @@ export default function AdminMap() {
                   <TileLayer url={tileUrl} attribution={tileAttribution} />
                   <FlyToControl target={flyTarget} />
 
-                  {currentStaff.map((staff) => (
-                    <Marker key={`staff-${staff.staff_id}`} position={[Number(staff.latitude), Number(staff.longitude)]} icon={liveStaffIcon}>
-                      <Popup><div className="space-y-1 text-xs"><strong>{staff.staff_name}</strong><p>{staff.team_name} · {staff.report_reference}</p><p>Last update: {timeAgo(staff.updated_at, nowMs)}</p><p>GPS accuracy: ±{Math.round(staff.accuracy_m)} m</p></div></Popup>
-                    </Marker>
-                  ))}
+                  {currentStaff.map((staff) => {
+                    const gps = evaluateGpsState({
+                      hasFix: true,
+                      updatedAt: staff.updated_at,
+                      accuracy: staff.accuracy_m,
+                      nowMs,
+                    })
+                    return (
+                      <Marker key={`staff-${staff.staff_id}`} position={[Number(staff.latitude), Number(staff.longitude)]} icon={liveStaffIcon}>
+                        <Popup>
+                          <div className="space-y-1 text-xs">
+                            <div className="flex items-center justify-between gap-2">
+                              <strong>{staff.staff_name}</strong>
+                              <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${gps.state === 'stale' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
+                                {gps.badge}
+                              </span>
+                            </div>
+                            <p>{staff.team_name} · {staff.report_reference}</p>
+                            <p>Updated: {formatGpsTimestamp(gps.timeMs) || timeAgo(staff.updated_at, nowMs)} ({timeAgo(staff.updated_at, nowMs)})</p>
+                            <p>GPS accuracy: ±{Math.round(staff.accuracy_m)} m</p>
+                          </div>
+                        </Popup>
+                      </Marker>
+                    )
+                  })}
 
                   {/* Tracked field team driving route (matching staff navigation blue style) */}
                   {trackedPolylinePositions && (
@@ -894,6 +914,7 @@ export default function AdminMap() {
                     onReframe={handleReframeTracked}
                     onRetryRoute={handleRetryRoute}
                     onStop={handleStopTracking}
+                    nowMs={nowMs}
                   />
                 )}
 
@@ -1109,7 +1130,10 @@ export default function AdminMap() {
                             <span className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: meta.color }} />
                             <span className="min-w-0 flex-1">
                               <span className="flex items-center justify-between gap-2">
-                                <span className="truncate text-xs font-bold text-brand-ink">{report.outageType}</span>
+                                <span className="flex min-w-0 items-center gap-1.5 truncate text-xs font-bold text-brand-ink">
+                                  <span className="truncate">{report.outageType}</span>
+                                  {report.isDemo && <ReportDemoBadge label="Demo" />}
+                                </span>
                                 <span className="shrink-0 text-[10px] font-semibold text-brand-muted">{report.id}</span>
                               </span>
                               <span className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-brand-muted">
@@ -1257,10 +1281,30 @@ export default function AdminMap() {
                             <div className="mt-2.5 pt-2 border-t border-brand-line/60 flex items-center justify-between gap-2">
                               {hasGps ? (
                                 <>
-                                  <span className="flex items-center gap-1 text-[10px] font-semibold text-brand-blue">
-                                    <span className="size-2 rounded-full bg-blue-500 animate-pulse" />
-                                    {timeAgo(team.lastKnownLocation?.updated_at, nowMs)}
-                                  </span>
+                                  {(() => {
+                                    const teamGps = evaluateGpsState({
+                                      hasFix: true,
+                                      updatedAt: team.lastKnownLocation?.updated_at,
+                                      accuracy: team.lastKnownLocation?.accuracy,
+                                      nowMs,
+                                    })
+                                    return (
+                                      <span
+                                        className={`flex items-center gap-1 text-[10px] font-semibold ${
+                                          teamGps.state === 'stale' ? 'text-amber-700' : 'text-brand-blue'
+                                        }`}
+                                      >
+                                        <span
+                                          className={`size-2 rounded-full ${
+                                            teamGps.state === 'stale' ? 'bg-amber-500' : 'bg-blue-500 animate-pulse'
+                                          }`}
+                                        />
+                                        {teamGps.state === 'stale'
+                                          ? `Stale (${timeAgo(team.lastKnownLocation?.updated_at, nowMs)})`
+                                          : timeAgo(team.lastKnownLocation?.updated_at, nowMs)}
+                                      </span>
+                                    )
+                                  })()}
                                   <div className="flex items-center gap-2">
                                     <button
                                       type="button"

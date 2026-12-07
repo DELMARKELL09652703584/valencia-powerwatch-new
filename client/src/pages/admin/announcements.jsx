@@ -22,6 +22,7 @@ import {
   updateAnnouncement,
 } from '../../lib/announcements'
 import { generatePublicAdvisory } from '../../lib/adminAiAssistant'
+import { formatErrorMessage } from '../../lib/errors'
 
 const categoryOptions = [
   { value: 'advisory', label: 'Advisory' },
@@ -290,14 +291,7 @@ export default function AdminAnnouncements() {
       setEditingId(null)
       setIsFormOpen(false)
     } catch (error) {
-      const message = error?.message ?? ''
-      if (error?.code === '42501' || /row-level security/i.test(message)) {
-        setFormError(`Your account was rejected by the announcements policy. Sign in as an admin and run supabase/announcement.sql. (${message})`)
-      } else if (['42P01', '42703', '23502', 'PGRST204'].includes(error?.code)) {
-        setFormError(`The announcements table is out of date. Run supabase/announcement.sql, then try again. (${message})`)
-      } else {
-        setFormError(`Could not save this announcement: ${message || 'check your connection and try again.'}`)
-      }
+      setFormError(formatErrorMessage(error, 'Could not save this announcement. Check your connection and try again.'))
     } finally {
       setIsSubmitting(false)
     }

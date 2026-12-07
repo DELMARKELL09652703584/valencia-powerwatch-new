@@ -1,4 +1,4 @@
-import { loadAllReports, loadStaff } from './reports'
+import { isActiveReportStage, isVerifiedWorkflowStage, loadAllReports, loadStaff } from './reports'
 import { loadAllAdminUsers } from './adminUsers'
 import { loadBarangays } from './barangays'
 import { loadSchedules } from './schedules'
@@ -26,16 +26,16 @@ function computeDailyTrends(reports, days = 30) {
       date: label,
       rawDate: dateStr,
       reports: dayReports.length,
-      active: dayReports.filter((r) => ['pending', 'verified'].includes(r.tone)).length,
+      active: dayReports.filter((r) => isActiveReportStage(r)).length,
       resolved: dayReports.filter((r) => r.tone === 'resolved').length,
     })
   }
   return result
 }
 
-// Admin overview aggregates: live totals and distributions.
-export async function loadAnalyticsOverview() {
-  const [reports, allUsers, staff, barangays, schedules, announcements] = await Promise.all([
+// Admin overview aggregates: live totals and distributions (demo records excluded by default).
+export async function loadAnalyticsOverview({ includeDemo = false } = {}) {
+  const [allReports, allUsers, staff, barangays, schedules, announcements] = await Promise.all([
     loadAllReports().catch(() => []),
     loadAllAdminUsers().catch(() => []),
     loadStaff().catch(() => []),
@@ -43,6 +43,11 @@ export async function loadAnalyticsOverview() {
     loadSchedules().catch(() => []),
     loadAnnouncements(100).catch(() => []),
   ])
+
+  const demoReportsCount = allReports.filter((report) => report.isDemo).length
+  const reports = includeDemo ? allReports : allReports.filter((report) => !report.isDemo)
+  const visibleSchedules = includeDemo ? schedules : schedules.filter((item) => !item.isDemo)
+  const visibleAnnouncements = includeDemo ? announcements : announcements.filter((item) => !item.isDemo)
 
   const byStatus = countBy(reports, (report) => report.tone)
   const byType = countBy(reports, (report) => report.outageType)
@@ -52,9 +57,7 @@ export async function loadAnalyticsOverview() {
   const todayKey = new Date().toISOString().slice(0, 10)
   const reportsToday = reports.filter((report) => (report.createdAt || '').slice(0, 10) === todayKey).length
 
-  const activeIncidents = reports.filter((report) =>
-    ['pending', 'verified'].includes(report.tone),
-  ).length
+  const activeIncidents = reports.filter((report) => isActiveReportStage(report)).length
 
   const recent = [
     ...reports.slice(0, 20).map((report) => ({
@@ -63,13 +66,13 @@ export async function loadAnalyticsOverview() {
       detail: `${report.location} · ${report.status}`,
       when: report.updatedAt ?? report.createdAt,
     })),
-    ...schedules.slice(0, 20).map((schedule) => ({
+    ...visibleSchedules.slice(0, 20).map((schedule) => ({
       type: 'Schedule',
       title: schedule.title,
       detail: `${schedule.barangay ? `Brgy. ${schedule.barangay} · ` : ''}${schedule.dateLabel} · ${schedule.timeLabel}`,
       when: schedule.date,
     })),
-    ...announcements.slice(0, 20).map((announcement) => ({
+    ...visibleAnnouncements.slice(0, 20).map((announcement) => ({
       type: 'Announcement',
       title: announcement.title,
       detail: announcement.barangay ? `Brgy. ${announcement.barangay} · ${announcement.category}` : announcement.category,
@@ -83,8 +86,10 @@ export async function loadAnalyticsOverview() {
   const dailyTrends = computeDailyTrends(reports, 30)
 
   const statusDistribution = [
-    { status: 'pending', label: 'Pending', count: byStatus.pending ?? 0, fill: '#f59e0b' },
-    { status: 'verified', label: 'Verified', count: byStatus.verified ?? 0, fill: '#24449a' },
+    { status: 'submitted', label: 'Submitted', count: byStatus.submitted ?? 0, fill: '#d97706' },
+    { status: 'verified', label: 'Verified', count: byStatus.verified ?? 0, fill: '#2563eb' },
+    { status: 'dispatched', label: 'Dispatched', count: byStatus.dispatched ?? 0, fill: '#1d4ed8' },
+    { status: 'arrived', label: 'Arrived', count: byStatus.arrived ?? 0, fill: '#0f766e' },
     { status: 'resolved', label: 'Resolved', count: byStatus.resolved ?? 0, fill: '#10b981' },
     { status: 'rejected', label: 'Rejected', count: byStatus.rejected ?? 0, fill: '#94a3b8' },
   ]
@@ -99,21 +104,27 @@ export async function loadAnalyticsOverview() {
     .sort((a, b) => b.count - a.count)
     .slice(0, 5)
 
+  const verifiedFieldCount = reports.filter((r) => isVerifiedWorkflowStage(r)).length
+
   return {
     totalUsers: allUsers.length,
     residentUsers: allUsers.filter((user) => user.role.toLowerCase() === 'resident').length,
     staffUsers: staff.length || allUsers.filter((user) => user.role.toLowerCase() === 'staff').length,
     adminUsers: allUsers.filter((user) => user.role.toLowerCase() === 'admin').length,
     reports: reports.length,
+    demoReportsCount,
+    includeDemo,
     reportsToday,
-    pendingReports: byStatus.pending ?? 0,
-    verifiedReports: byStatus.verified ?? 0,
+    pendingReports: byStatus.submitted ?? 0,
+    verifiedReports: verifiedFieldCount,
+    dispatchedReports: byStatus.dispatched ?? 0,
+    arrivedReports: byStatus.arrived ?? 0,
     resolvedReports: byStatus.resolved ?? 0,
     rejectedReports: byStatus.rejected ?? 0,
     activeIncidents,
     barangays: barangays.length,
-    publishedSchedules: schedules.filter((schedule) => schedule.status === 'published').length,
-    announcements: announcements.length,
+    publishedSchedules: visibleSchedules.filter((schedule) => schedule.status === 'published').length,
+    announcements: visibleAnnouncements.length,
     byStatus,
     byType,
     byBarangay,

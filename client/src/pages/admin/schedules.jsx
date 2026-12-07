@@ -16,6 +16,7 @@ import { useEffect, useMemo, useState } from 'react'
 import AdminNavbar from '../../components/admin/navbar'
 import AdminSidebar from '../../components/admin/sidebar'
 import PageHeader from '../../components/common/pageHeader'
+import { formatErrorMessage } from '../../lib/errors'
 import Pagination from '../../components/common/pagination'
 import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
@@ -302,14 +303,7 @@ function AdminSchedules() {
       setEditingId(null)
       setIsFormOpen(false)
     } catch (error) {
-      const message = error?.message ?? ''
-      if (error?.code === '42501' || /row-level security/i.test(message)) {
-        setFormError(`Your account was rejected by the schedules policy. Sign in as an admin and run supabase/schedule.sql. (${message})`)
-      } else if (['42P01', '42703', '23502', 'PGRST204'].includes(error?.code)) {
-        setFormError(`The schedules table is out of date. Run supabase/schedule.sql, then try again. (${message})`)
-      } else {
-        setFormError(`Could not save this schedule: ${message || 'check your connection and try again.'}`)
-      }
+      setFormError(formatErrorMessage(error, 'Could not save this schedule. Check your connection and try again.'))
     } finally {
       setIsSubmitting(false)
     }

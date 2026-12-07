@@ -4,6 +4,7 @@ import powerWatchLogo from '../../../assets/logo.svg'
 import { AdminAuthLayout } from '../../../components/auth/AdminAuthLayout'
 import { Input } from '../../../components/ui/input'
 import { supabase } from '../../../lib/supabase'
+import { formatErrorMessage } from '../../../lib/errors'
 
 function AdminResetPassword() {
   const [password, setPassword] = useState('')
@@ -41,7 +42,7 @@ function AdminResetPassword() {
     setLoading(false)
 
     if (error) {
-      setStatus({ type: 'error', message: error.message || 'We could not reset your password. Please try again.' })
+      setStatus({ type: 'error', message: formatErrorMessage(error, 'We could not reset your password. Please try again.') })
       return
     }
 

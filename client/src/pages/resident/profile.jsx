@@ -22,6 +22,7 @@ import { BellLink } from '../../components/layout/BellLink'
 import { useLanguage, translate, languages } from '../../lib/i18n'
 import { supabase } from '../../lib/supabase'
 import { saveResidentProfile } from '../../lib/residentProfile'
+import { formatErrorMessage } from '../../lib/errors'
 import {
   defaultNotificationPreferences,
   loadNotificationPreferences,
@@ -95,7 +96,7 @@ export default function ResidentProfile() {
     if (supabase) {
       const { data, error: userError } = await supabase.auth.getUser()
       if (userError || !data?.user) {
-        showToast(t('Failed to save: {message}', { message: userError?.message || 'Please sign in again.' }))
+        showToast(t('Failed to save: {message}', { message: formatErrorMessage(userError, 'Please sign in again.') }))
         return
       }
       const updates = {
@@ -112,7 +113,7 @@ export default function ResidentProfile() {
 
       const { error } = await supabase.auth.updateUser(updates)
       if (error) {
-        showToast(t('Failed to save: {message}', { message: error.message }))
+        showToast(t('Failed to save: {message}', { message: formatErrorMessage(error, 'Could not update your account.') }))
         return
       }
 
@@ -120,7 +121,7 @@ export default function ResidentProfile() {
       try {
         await saveResidentProfile(supabase, data.user.id, { full_name: personalForm.name, contact_number: personalForm.phone || null })
       } catch (profileError) {
-        showToast(t('Failed to save: {message}', { message: profileError.message }))
+        showToast(t('Failed to save: {message}', { message: formatErrorMessage(profileError, 'Could not update your profile.') }))
         return
       }
     }
@@ -140,20 +141,20 @@ export default function ResidentProfile() {
     if (supabase) {
       const { data, error: userError } = await supabase.auth.getUser()
       if (userError || !data?.user) {
-        showToast(t('Failed to save: {message}', { message: userError?.message || 'Please sign in again.' }))
+        showToast(t('Failed to save: {message}', { message: formatErrorMessage(userError, 'Please sign in again.') }))
         return
       }
       const { error } = await supabase.auth.updateUser({
         data: { barangay: selectedBarangay, address: selectedBarangay },
       })
       if (error) {
-        showToast(t('Failed to save: {message}', { message: error.message }))
+        showToast(t('Failed to save: {message}', { message: formatErrorMessage(error, 'Could not update your home barangay.') }))
         return
       }
       try {
         await saveResidentProfile(supabase, data.user.id, { address: selectedBarangay })
       } catch (profileError) {
-        showToast(t('Failed to save: {message}', { message: profileError.message }))
+        showToast(t('Failed to save: {message}', { message: formatErrorMessage(profileError, 'Could not update your profile.') }))
         return
       }
     }
@@ -175,7 +176,7 @@ export default function ResidentProfile() {
     if (supabase) {
       const { error } = await supabase.auth.updateUser({ password: passwordForm.newPass })
       if (error) {
-        showToast(t('Failed to change password: {message}', { message: error.message }))
+        showToast(t('Failed to change password: {message}', { message: formatErrorMessage(error, 'Could not change password.') }))
         return
       }
     }

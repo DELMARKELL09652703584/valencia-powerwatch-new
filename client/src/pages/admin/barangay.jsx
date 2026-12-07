@@ -15,6 +15,7 @@ import { useEffect, useMemo, useState } from 'react'
 import AdminNavbar from '../../components/admin/navbar'
 import { BarangayCreateDialog, BarangayEditDialog } from '../../components/admin/barangayModals'
 import { createBarangay, deleteBarangay, loadActiveReportCounts, loadBarangays, updateBarangay } from '../../lib/barangays'
+import { formatErrorMessage } from '../../lib/errors'
 import Pagination from '../../components/common/pagination'
 import PageHeader from '../../components/common/pageHeader'
 import AdminSidebar from '../../components/admin/sidebar'
@@ -177,7 +178,7 @@ function AdminBarangay() {
       setEditingBarangay(null)
       showToast(`${updated.name} updated.`)
     } catch (error) {
-      setActionError(error.message || 'We could not update this barangay.')
+      setActionError(formatErrorMessage(error, 'We could not update this barangay.'))
     } finally {
       setIsSubmitting(false)
     }
@@ -194,7 +195,7 @@ function AdminBarangay() {
       setDeletingBarangay(null)
       showToast(`${deletingBarangay.name} deleted.`)
     } catch (error) {
-      setActionError(error.message || 'We could not delete this barangay.')
+      setActionError(formatErrorMessage(error, 'We could not delete this barangay.'))
       setDeletingBarangay(null)
     } finally {
       setIsSubmitting(false)

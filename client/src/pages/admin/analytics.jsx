@@ -24,7 +24,8 @@ import {
   TableHeader,
   TableRow,
 } from '../../components/ui/table'
-import { ReportPriorityBadge, ReportStatusBadge } from '../../components/resident/reportView'
+import { getReportStageMeta } from '../../lib/reportStages'
+import { ReportDemoBadge, ReportPriorityBadge, ReportStatusBadge } from '../../components/resident/reportView'
 import { downloadCsv } from '../../lib/adminUsers'
 import { loadAllReports, loadStaff } from '../../lib/reports'
 import { loadSchedules } from '../../lib/schedules'
@@ -136,11 +137,11 @@ export default function AdminAnalytics() {
         }
       }
       map[bg].total += 1
-      const tone = r.tone || 'pending'
-      if (tone === 'pending') map[bg].pending += 1
-      else if (tone === 'verified') map[bg].verified += 1
-      else if (tone === 'resolved') map[bg].resolved += 1
-      else if (tone === 'rejected') map[bg].rejected += 1
+      const stage = getReportStageMeta(r).key
+      if (stage === 'submitted') map[bg].pending += 1
+      else if (stage === 'verified' || stage === 'dispatched' || stage === 'arrived') map[bg].verified += 1
+      else if (stage === 'resolved') map[bg].resolved += 1
+      else if (stage === 'rejected') map[bg].rejected += 1
 
       const cause = r.outageType || 'Unknown'
       map[bg].causes[cause] = (map[bg].causes[cause] || 0) + 1
@@ -179,7 +180,7 @@ export default function AdminAnalytics() {
         map[r.assignedStaffId].assigned += 1
         if (r.tone === 'resolved') {
           map[r.assignedStaffId].resolved += 1
-        } else if (r.tone === 'verified' || r.tone === 'pending') {
+        } else if (r.tone !== 'rejected') {
           map[r.assignedStaffId].inProgress += 1
         }
       }
@@ -525,8 +526,10 @@ export default function AdminAnalytics() {
                         className="h-10 rounded-xl border border-brand-line bg-white px-3 text-xs font-semibold text-brand-ink focus:border-brand-blue focus:outline-none cursor-pointer"
                       >
                         <option value="all">All statuses</option>
-                        <option value="pending">Pending</option>
+                        <option value="submitted">Submitted</option>
                         <option value="verified">Verified</option>
+                        <option value="dispatched">Dispatched</option>
+                        <option value="arrived">Arrived</option>
                         <option value="resolved">Resolved</option>
                         <option value="rejected">Rejected</option>
                       </select>
@@ -589,7 +592,10 @@ export default function AdminAnalytics() {
                                 )}
                               </TableCell>
                               <TableCell className="text-xs text-brand-ink">
-                                {r.outageType}
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span>{r.outageType}</span>
+                                  {r.isDemo && <ReportDemoBadge />}
+                                </div>
                               </TableCell>
                               <TableCell>
                                 <ReportPriorityBadge priority={r.priority} />
@@ -633,7 +639,7 @@ export default function AdminAnalytics() {
                             Total Reports
                           </TableHead>
                           <TableHead className="text-[11px] font-bold uppercase tracking-wider text-brand-muted">
-                            Active (Pending/Verified)
+                            Active (Open)
                           </TableHead>
                           <TableHead className="text-[11px] font-bold uppercase tracking-wider text-brand-muted">
                             Resolved

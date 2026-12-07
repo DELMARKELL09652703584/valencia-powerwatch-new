@@ -5,6 +5,7 @@ import { PortalAuthLayout } from '../../../components/auth/PortalAuthLayout'
 import { Input } from '../../../components/ui/input'
 import { useInstallPrompt } from '../../../hooks/useInstallPrompt'
 import { supabase } from '../../../lib/supabase'
+import { formatErrorMessage } from '../../../lib/errors'
 
 // Staff and residents install the same PWA, so one login serves both:
 // after sign-in every account is sent to its own portal.
@@ -39,7 +40,7 @@ function PortalLogin() {
     })
     setResending(false)
     if (error) {
-      setResendStatus('Could not resend: ' + error.message)
+      setResendStatus(formatErrorMessage(error, 'Could not resend confirmation email right now. Please try again.'))
     } else {
       setResendStatus('Confirmation email sent! Please check your inbox and spam folder.')
     }
@@ -66,7 +67,7 @@ function PortalLogin() {
     })
     if (error) {
       setLoading(false)
-      setStatus({ type: 'error', message: error.message || 'We could not sign you in. Check your credentials and try again.' })
+      setStatus({ type: 'error', message: formatErrorMessage(error, 'We could not sign you in. Check your credentials and try again.') })
       return
     }
 

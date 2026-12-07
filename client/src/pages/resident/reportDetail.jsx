@@ -2,16 +2,9 @@ import { ChevronLeft, Copy, Image as ImageIcon, MapPin, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import { useLanguage } from '../../lib/i18n'
-import { loadReport } from '../../lib/reports'
-import { ReportDuplicateBadge, ReportPriorityBadge, ReportStatusBadge, ReportTimeline } from '../../components/resident/reportView'
+import { getReportStageMeta, isVerifiedWorkflowStage, loadReport } from '../../lib/reports'
+import { ReportDemoBadge, ReportDuplicateBadge, ReportPriorityBadge, ReportStatusBadge, ReportTimeline } from '../../components/resident/reportView'
 import StaffTrackingMap from '../../components/resident/StaffTrackingMap'
-
-const statusSummary = {
-  pending: 'Waiting for verification.',
-  verified: 'The report was verified and is being coordinated.',
-  resolved: 'This report has been resolved.',
-  rejected: 'An administrator rejected this report.',
-}
 
 function submittedAt(report, locale, t) {
   if (report.createdAt) {
@@ -71,7 +64,7 @@ export default function ResidentReportDetail({ reportId }) {
   const photos = (report?.photos ?? []).filter((photo) => photo.dataUrl)
 
   return (
-    <div className="min-h-screen bg-brand-paper text-brand-navy">
+    <div className="min-h-screen overflow-x-clip bg-brand-paper text-brand-navy">
       <header className="sticky top-0 z-20 border-b border-brand-line bg-white/95 px-3 py-2.5 backdrop-blur-md sm:px-5 sm:py-3.5">
         <div className="mx-auto flex max-w-3xl items-center justify-between">
           <a href="/community/reports" className="grid size-9 place-items-center rounded-xl border border-brand-line bg-white text-brand-muted" aria-label={t('Back to reports')}>
@@ -116,6 +109,7 @@ export default function ResidentReportDetail({ reportId }) {
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
                   <ReportPriorityBadge priority={report.priority} />
+                  {report.isDemo && <ReportDemoBadge />}
                   {report.isDuplicate && <ReportDuplicateBadge />}
                   <ReportStatusBadge tone={report.tone} status={report.status} />
                 </div>
@@ -123,10 +117,10 @@ export default function ResidentReportDetail({ reportId }) {
               <p className="mt-3 max-w-[60ch] text-[11px] leading-4 text-brand-muted sm:text-sm sm:leading-6">
                 {t('Reported at {time}. {summary}', {
                   time: new Date(report.createdAt).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' }),
-                  summary: t(statusSummary[report.tone] ?? statusSummary.pending),
+                  summary: t(getReportStageMeta(report).summary),
                 })}
               </p>
-              <ReportTimeline progress={report.progress ?? 0} />
+              <ReportTimeline progress={report.progress ?? 1} tone={report.tone} />
               {report.staffArrivedAt && (
                 <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
                   {t('A field staff member confirmed arrival at the reported pin.')}
@@ -148,7 +142,7 @@ export default function ResidentReportDetail({ reportId }) {
               )}
             </article>
 
-            {report.tone === 'verified' && <StaffTrackingMap report={report} />}
+            {isVerifiedWorkflowStage(report.tone) && <StaffTrackingMap report={report} />}
 
             <section className="rounded-2xl border border-brand-line bg-white p-3.5 sm:p-5" aria-labelledby="report-info-heading">
               <h2 id="report-info-heading" className="text-sm font-extrabold text-brand-navy">{t('What you reported')}</h2>

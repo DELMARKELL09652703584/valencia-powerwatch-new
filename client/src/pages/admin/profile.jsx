@@ -5,6 +5,7 @@ import AdminSidebar from '../../components/admin/sidebar'
 import PageHeader from '../../components/common/pageHeader'
 import { SidebarInset, SidebarProvider } from '../../components/ui/sidebar'
 import { supabase } from '../../lib/supabase'
+import { formatErrorMessage } from '../../lib/errors'
 
 const emptyProfile = {
   name: '',
@@ -116,7 +117,7 @@ export default function AdminProfile() {
 
       showToast('Admin profile updated.')
     } catch (error) {
-      setFormError(error.message || 'Could not save your profile.')
+      setFormError(formatErrorMessage(error, 'Could not save your profile.'))
     } finally {
       setIsSaving(false)
     }
@@ -135,7 +136,7 @@ export default function AdminProfile() {
       if (error) throw error
       showToast('Check your inbox to confirm the new email address.')
     } catch (error) {
-      setFormError(error.message || 'Could not change your email.')
+      setFormError(formatErrorMessage(error, 'Could not change your email.'))
     } finally {
       setIsChangingEmail(false)
     }
@@ -162,7 +163,7 @@ export default function AdminProfile() {
       setConfirmPassword('')
       showToast('Password changed successfully.')
     } catch (error) {
-      setFormError(error.message || 'Could not change your password.')
+      setFormError(formatErrorMessage(error, 'Could not change your password.'))
     } finally {
       setIsChangingPassword(false)
     }

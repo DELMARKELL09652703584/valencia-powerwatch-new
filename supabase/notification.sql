@@ -52,7 +52,8 @@ create policy "Users can mark own notifications read"
   on public.notifications
   for update
   to authenticated
-  using ((select auth.uid()) = user_id);
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
 drop policy if exists "Admins can manage notifications" on public.notifications;
 create policy "Admins can manage notifications"
@@ -62,9 +63,9 @@ create policy "Admins can manage notifications"
   using ((select public.is_admin()))
   with check ((select public.is_admin()));
 
-grant select on public.notifications to authenticated;
+revoke all on public.notifications from public, anon, authenticated;
+grant select, insert, delete on public.notifications to authenticated;
 grant update (read_at) on public.notifications to authenticated;
-grant insert, update, delete on public.notifications to authenticated;
 
 -- 3. Automatic Triggers on public.reports
 -- 3a. Notify resident when report status changes

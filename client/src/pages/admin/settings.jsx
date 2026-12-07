@@ -12,12 +12,15 @@ import {
   updateReportCategory,
   updateSystemSetting,
 } from '../../lib/systemSettings'
+import { formatErrorMessage } from '../../lib/errors'
 
 const roleLabels = { admin: 'Administrator', staff: 'Staff', resident: 'Resident' }
 const builtInStatuses = [
-  { value: 'pending', label: 'Pending', note: 'Waiting for verification.' },
-  { value: 'verified', label: 'Verified', note: 'Verified and ready for field response.' },
-  { value: 'resolved', label: 'Resolved', note: 'Service restored or issue closed.' },
+  { value: 'submitted', label: 'Submitted', note: 'Submitted by a resident and waiting for verification.' },
+  { value: 'verified', label: 'Verified', note: 'Verified and ready for field dispatch.' },
+  { value: 'dispatched', label: 'Dispatched', note: 'Assigned to a field crew or lineman.' },
+  { value: 'arrived', label: 'Arrived', note: 'Field crew confirmed arrival on site.' },
+  { value: 'resolved', label: 'Resolved', note: 'Service restored and report closed.' },
   { value: 'rejected', label: 'Rejected', note: 'Terminal admin decision.' },
 ]
 
@@ -76,7 +79,7 @@ export default function AdminSettings() {
       setSettings((current) => current.map((row) => (row.key === updated.key ? updated : row)))
       showToast(`${setting.key.replaceAll('_', ' ')} saved.`)
     } catch (error) {
-      setFormError(error.message || 'Could not save this setting.')
+      setFormError(formatErrorMessage(error, 'Could not save this setting.'))
     } finally {
       setIsSaving(false)
     }
@@ -91,7 +94,7 @@ export default function AdminSettings() {
       setPermissions((current) => current.map((item) => (item.id === updated.id ? updated : item)))
       showToast(`${row.role} ${row.permission} ${updated.enabled ? 'enabled' : 'disabled'}.`)
     } catch (error) {
-      setFormError(error.message || 'Could not update this permission.')
+      setFormError(formatErrorMessage(error, 'Could not update this permission.'))
     } finally {
       setIsSaving(false)
     }
@@ -111,7 +114,7 @@ export default function AdminSettings() {
       setCategories((current) => current.map((item) => (item.id === updated.id ? updated : item)))
       showToast(`${updated.label} updated.`)
     } catch (error) {
-      setFormError(error.message || 'Could not update this category.')
+      setFormError(formatErrorMessage(error, 'Could not update this category.'))
     } finally {
       setIsSaving(false)
     }

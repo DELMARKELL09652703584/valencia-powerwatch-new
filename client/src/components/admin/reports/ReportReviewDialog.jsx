@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Clock,
   Flag,
+  FlaskConical,
   MapPin,
   Megaphone,
   ShieldAlert,
@@ -17,10 +18,12 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import {
+  ReportDemoBadge,
   ReportPriorityBadge,
   ReportStatusBadge,
   ReportTimeline,
 } from '../../resident/reportView'
+import { getReportStageMeta } from '../../../lib/reports'
 import { Badge } from '../../ui/badge'
 import { Button } from '../../ui/button'
 import {
@@ -55,7 +58,7 @@ export function ReportDetailsGrid({
 }) {
   const submittedFormatted = formatShortDateTime(report.createdAt, report.date || 'Unknown')
   const noticedText = report.startedTime || report.date || 'Not specified'
-  const statusKey = String(report.status ?? '').toLowerCase()
+  const statusKey = String(report.rawStatus ?? getReportStageMeta(report).dbStatus).toLowerCase()
   const resolvedFormatted =
     statusKey === 'resolved' && report.resolvedAt
       ? formatShortDateTime(report.resolvedAt, null)
@@ -213,13 +216,16 @@ export function ReportReviewDialog({
   onAssignStaff,
   onDispatchTeam,
   onToggleDuplicateFlag,
+  onToggleDemoFlag,
 }) {
   const [isGeneratingDispatch, setIsGeneratingDispatch] = useState(false)
   const [dispatchRecommendation, setDispatchRecommendation] = useState(null)
 
   if (!selectedReport) return null
 
-  const statusKey = String(selectedReport.status ?? 'pending').toLowerCase()
+  const statusKey = String(
+    selectedReport.rawStatus ?? getReportStageMeta(selectedReport).dbStatus,
+  ).toLowerCase()
   const matchedCluster = detectedClusters.find(
     (c) => c.masterReportId === selectedReport.id || c.duplicateIds?.includes(selectedReport.id),
   )
@@ -256,7 +262,7 @@ export function ReportReviewDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent className="w-[calc(100%-1rem)] sm:max-w-[94vw] md:max-w-[1240px] lg:max-w-[1300px] h-[min(820px,95dvh)] max-h-[calc(100dvh-1rem)] p-0 gap-0 overflow-hidden rounded-2xl border border-brand-line bg-white shadow-2xl ring-0 flex flex-col">
+      <DialogContent className="w-[calc(100%-1rem)] sm:max-w-[94vw] md:max-w-[1240px] lg:max-w-[1300px] h-[min(780px,92dvh)] max-h-[calc(100dvh-1rem)] p-0 gap-0 overflow-hidden rounded-2xl border border-brand-line bg-white shadow-2xl ring-0 flex flex-col">
         <div className="grid h-full min-h-0 w-full flex-1 grid-cols-1 grid-rows-[minmax(8rem,25dvh)_minmax(0,1fr)] md:grid-rows-1 md:grid-cols-[55%_45%] lg:grid-cols-[60%_40%] overflow-hidden">
           {/* Left Column: Interactive Map & Incident Geolocation */}
           <div className="relative z-0 h-full min-h-0 w-full overflow-hidden border-b border-brand-line bg-[#e5e9f6] md:border-b-0 md:border-r">
@@ -276,6 +282,7 @@ export function ReportReviewDialog({
                     {selectedReport.id}
                   </Badge>
                   <ReportPriorityBadge priority={selectedReport.priority} />
+                  {selectedReport.isDemo && <ReportDemoBadge />}
                   <ReportStatusBadge
                     tone={selectedReport.tone}
                     status={selectedReport.status}
@@ -302,11 +309,12 @@ export function ReportReviewDialog({
                   </span>
                 </DialogDescription>
 
-                {statusKey !== 'rejected' && (
-                  <div className="mt-1">
-                    <ReportTimeline progress={selectedReport.progress ?? 1} />
-                  </div>
-                )}
+                <div className="mt-1">
+                  <ReportTimeline
+                    progress={selectedReport.progress ?? 1}
+                    tone={selectedReport.tone}
+                  />
+                </div>
               </div>
             </header>
 
@@ -348,27 +356,46 @@ export function ReportReviewDialog({
 
               {/* Section 1: Incident Dossier Metadata */}
               <section>
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-[11px] font-bold uppercase tracking-wider text-brand-muted">
                     Incident Dossier
                   </h3>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    onClick={onToggleDuplicateFlag}
-                    disabled={isSubmitting}
-                    className={`gap-1 rounded-lg px-2.5 text-[11px] font-bold cursor-pointer ${
-                      selectedReport.isDuplicate
-                        ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
-                        : 'border-brand-line bg-white text-brand-muted hover:bg-brand-paper hover:text-brand-ink'
-                    }`}
-                  >
-                    <Flag className="size-3" aria-hidden="true" />
-                    {selectedReport.isDuplicate
-                      ? 'Remove duplicate flag'
-                      : 'Flag as duplicate'}
-                  </Button>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {onToggleDemoFlag && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        onClick={onToggleDemoFlag}
+                        disabled={isSubmitting}
+                        className={`gap-1 rounded-lg px-2.5 text-[11px] font-bold cursor-pointer ${
+                          selectedReport.isDemo
+                            ? 'border-purple-300 bg-purple-50 text-purple-800 hover:bg-purple-100'
+                            : 'border-brand-line bg-white text-brand-muted hover:bg-brand-paper hover:text-brand-ink'
+                        }`}
+                      >
+                        <FlaskConical className="size-3" aria-hidden="true" />
+                        {selectedReport.isDemo ? 'Unmark Demo' : 'Mark as Demo'}
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      onClick={onToggleDuplicateFlag}
+                      disabled={isSubmitting}
+                      className={`gap-1 rounded-lg px-2.5 text-[11px] font-bold cursor-pointer ${
+                        selectedReport.isDuplicate
+                          ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                          : 'border-brand-line bg-white text-brand-muted hover:bg-brand-paper hover:text-brand-ink'
+                      }`}
+                    >
+                      <Flag className="size-3" aria-hidden="true" />
+                      {selectedReport.isDuplicate
+                        ? 'Remove duplicate flag'
+                        : 'Flag as duplicate'}
+                    </Button>
+                  </div>
                 </div>
                 <div className="mt-2.5">
                   <ReportDetailsGrid

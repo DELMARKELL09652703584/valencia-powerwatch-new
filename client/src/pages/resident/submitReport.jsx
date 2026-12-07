@@ -29,6 +29,8 @@ import {
   reportPriorities,
 } from '../../lib/reports'
 import { useLanguage } from '../../lib/i18n'
+import { formatErrorMessage, formatLocationError } from '../../lib/errors'
+import { GpsStatusBanner } from '../../components/common/GpsStatusBanner'
 import { VALENCIA_CENTER } from '../../components/resident/mapData'
 import { AlreadyReportedBanner } from '../../components/resident/reportView'
 import { SubmitReportSuccess } from '../../components/resident/submitReportSuccess'
@@ -252,10 +254,7 @@ function readPhoto(file) {
 }
 
 function locationErrorMessage(error) {
-  if (error.code === 1) return 'Location permission was denied. You can still place the pin on the map.'
-  if (error.code === 2) return 'Your location is unavailable right now. Place the pin on the map instead.'
-  if (error.code === 3) return 'Locating took too long. Try again or place the pin on the map.'
-  return 'Your location could not be read. Place the pin on the map instead.'
+  return formatLocationError(error)
 }
 
 export default function SubmitReport() {
@@ -278,6 +277,9 @@ export default function SubmitReport() {
   const [pinSource, setPinSource] = useState('manual')
   const [coordinates, setCoordinates] = useState(null)
   const [isLocating, setIsLocating] = useState(false)
+  const [gpsUpdatedAt, setGpsUpdatedAt] = useState(null)
+  const [gpsErrorState, setGpsErrorState] = useState('')
+  const [gpsClockMs, setGpsClockMs] = useState(() => Date.now())
   const [locationMessage, setLocationMessage] = useState('')
   const [isLocationError, setIsLocationError] = useState(false)
   const [isMapExpanded, setIsMapExpanded] = useState(false)
@@ -386,6 +388,12 @@ export default function SubmitReport() {
     }
   }, [isMapExpanded])
 
+  useEffect(() => {
+    if (step !== 3 && !isMapExpanded) return undefined
+    const timer = setInterval(() => setGpsClockMs(Date.now()), 5000)
+    return () => clearInterval(timer)
+  }, [step, isMapExpanded])
+
   useEffect(() => () => {
     clearTimeout(geocodeTimerRef.current)
     geocodeControllerRef.current?.abort()
@@ -435,18 +443,23 @@ export default function SubmitReport() {
   const handleUseCurrentLocation = () => {
     if (!navigator.geolocation) {
       setIsLocationError(true)
+      setGpsErrorState('unavailable')
       setLocationMessage(t('Location is not available on this device. Place the pin on the map instead.'))
       return
     }
 
     setIsLocating(true)
+    setGpsErrorState('')
     setLocationMessage('')
     setIsLocationError(false)
 
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
+      ({ coords, timestamp }) => {
         const nextPin = { lat: coords.latitude, lng: coords.longitude }
         setIsLocating(false)
+        setGpsUpdatedAt(timestamp || Date.now())
+        setGpsClockMs(Date.now())
+        setGpsErrorState('')
         setCoordinates({
           latitude: coords.latitude,
           longitude: coords.longitude,
@@ -463,6 +476,7 @@ export default function SubmitReport() {
       (error) => {
         setIsLocating(false)
         setIsLocationError(true)
+        setGpsErrorState(error.code === error.PERMISSION_DENIED ? 'denied' : 'unavailable')
         setLocationMessage(t(locationErrorMessage(error)))
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
@@ -473,6 +487,10 @@ export default function SubmitReport() {
     setPinPosition({ lat, lng })
     setCoordinates({ latitude: lat, longitude: lng, accuracy: null })
     setPinSource(source)
+    if (source !== 'gps') {
+      setGpsUpdatedAt(null)
+      setGpsErrorState('')
+    }
     setLocationMessage('')
     setIsLocationError(false)
     resolvePinnedLocation(lat, lng)
@@ -600,7 +618,7 @@ export default function SubmitReport() {
         setStep(2)
       }
     } catch (err) {
-      setAiError(err?.message || 'Could not complete AI scan. You can continue filling details manually.')
+      setAiError(formatErrorMessage(err, 'Could not complete AI scan. You can continue filling details manually.'))
     } finally {
       setIsAnalyzingAi(false)
     }
@@ -622,8 +640,8 @@ export default function SubmitReport() {
       const report = await addReport({
         title: t('{type} in Brgy. {barangay}', { type: typeLabel, barangay }),
         location: t('Brgy. {barangay}', { barangay }),
-        status: 'Pending',
-        tone: 'pending',
+        status: 'Submitted',
+        tone: 'submitted',
         progress: 1,
         description: t('Reported at {time}. Waiting for verification.', {
           time: now.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' }),
@@ -688,7 +706,7 @@ export default function SubmitReport() {
         )
       } else {
         setSubmitError({
-          key: 'We could not save this report. Check your connection and try again.',
+          key: formatErrorMessage(error, 'We could not save this report. Check your connection and try again.'),
           signature: submissionSignature,
         })
       }
@@ -709,7 +727,7 @@ export default function SubmitReport() {
   }
 
   return (
-    <div className="min-h-screen bg-brand-paper text-brand-navy flex flex-col justify-between">
+    <div className="min-h-dvh w-full overflow-x-clip bg-brand-paper text-brand-navy flex flex-col justify-between">
       {/* Hidden File Inputs */}
       <input
         type="file"
@@ -806,7 +824,7 @@ export default function SubmitReport() {
       </header>
 
       {/* FORM CONTENT CONTAINER */}
-      <main className="mx-auto w-full max-w-md px-4 py-5 flex-1">
+      <main className="mx-auto w-full min-w-0 max-w-md px-3 py-5 flex-1 sm:px-4">
         {/* STEP 1: EVIDENCE */}
         {step === 1 && (
           <div className="space-y-4 animate-in fade-in">
@@ -1100,7 +1118,7 @@ export default function SubmitReport() {
                   value={outageType}
                   onChange={(e) => setOutageType(e.target.value)}
                   required
-                  className="w-full appearance-none rounded-2xl border border-brand-line bg-white px-3.5 py-2.5 text-xs font-bold text-brand-navy shadow-xs focus:border-brand-blue focus:outline-none cursor-pointer"
+                  className="box-border w-full min-w-0 max-w-full appearance-none rounded-2xl border border-brand-line bg-white px-3.5 py-2.5 pr-9 text-xs font-bold text-brand-navy shadow-xs focus:border-brand-blue focus:outline-none cursor-pointer"
                 >
                   <option value="" disabled>{t('Select a type')}</option>
                   {outageTypes.map((type) => (
@@ -1156,7 +1174,7 @@ export default function SubmitReport() {
                 required
                 aria-invalid={Boolean(noticedAt) && !isNoticedAtValid}
                 aria-describedby={noticedAt && !isNoticedAtValid ? 'noticed-at-error' : undefined}
-                className="w-full rounded-2xl border border-brand-line bg-white px-3.5 py-2.5 text-xs font-bold text-brand-navy shadow-xs focus:border-brand-blue focus:outline-none"
+                className="box-border w-full min-w-0 max-w-full rounded-2xl border border-brand-line bg-white px-3.5 py-2.5 text-xs font-bold text-brand-navy shadow-xs focus:border-brand-blue focus:outline-none"
               />
               {noticedAt && !isNoticedAtValid && (
                 <p id="noticed-at-error" role="alert" className="mt-1.5 text-[11px] text-red-700">
@@ -1197,7 +1215,7 @@ export default function SubmitReport() {
             <div className="relative z-0 h-44 w-full overflow-hidden rounded-2xl border border-brand-line bg-[#e5e9f6] shadow-inner">
               <LocationMap pin={pinPosition} onPick={handlePickPin} mapRef={mapRef} />
 
-              <span className="pointer-events-none absolute left-2 top-2 z-[1000] rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-brand-navy shadow-sm backdrop-blur-xs">
+              <span className="pointer-events-none absolute left-2 top-2 z-[1000] max-w-[calc(100%-3.5rem)] truncate rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-brand-navy shadow-sm backdrop-blur-xs">
                 {t('Tap the map or drag the pin')}
               </span>
 
@@ -1223,8 +1241,18 @@ export default function SubmitReport() {
               <span>{isLocating ? t('Locating…') : t('Use my current location')}</span>
             </button>
 
+            <GpsStatusBanner
+              hasFix={pinSource === 'gps' && Boolean(coordinates)}
+              accuracy={coordinates?.accuracy}
+              updatedAt={gpsUpdatedAt}
+              errorState={gpsErrorState}
+              isLocating={isLocating}
+              nowMs={gpsClockMs}
+              compact
+            />
+
             {locationMessage && (
-              <p className={`text-[11px] leading-relaxed ${isLocationError ? 'text-brand-warning' : 'text-[#137a48]'}`}>{locationMessage}</p>
+              <p className={`break-words text-[11px] leading-relaxed ${isLocationError ? 'text-brand-warning' : 'text-[#137a48]'}`}>{locationMessage}</p>
             )}
 
             {/* Pinned Location */}
@@ -1257,7 +1285,7 @@ export default function SubmitReport() {
                   value={barangay}
                   onChange={(e) => setBarangay(e.target.value)}
                   required
-                  className="w-full appearance-none rounded-2xl border border-brand-line bg-white px-3.5 py-2.5 text-xs font-bold text-brand-navy shadow-xs focus:border-brand-blue focus:outline-none cursor-pointer"
+                  className="box-border w-full min-w-0 max-w-full appearance-none rounded-2xl border border-brand-line bg-white px-3.5 py-2.5 pr-9 text-xs font-bold text-brand-navy shadow-xs focus:border-brand-blue focus:outline-none cursor-pointer"
                 >
                   {valenciaBarangays.map((b) => (
                     <option key={b} value={b}>
@@ -1348,9 +1376,9 @@ export default function SubmitReport() {
                   <span className="text-brand-muted">{t('Noticed')}</span>
                   <strong className="text-right text-brand-ink">{formatNoticedAt(noticedAt, locale)}</strong>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-brand-muted">{t('Notes')}</span>
-                  <span className="font-semibold text-brand-ink text-right max-w-[200px] truncate">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="shrink-0 text-brand-muted">{t('Notes')}</span>
+                  <span className="min-w-0 flex-1 break-words text-right font-semibold text-brand-ink">
                     {description || t('No notes added')}
                   </span>
                 </div>
@@ -1370,19 +1398,19 @@ export default function SubmitReport() {
                 </button>
               </div>
               <div className="mt-2.5 space-y-1.5 text-xs">
-                <div className="flex justify-between gap-3">
-                  <span className="text-brand-muted">{t('Barangay')}</span>
-                  <strong className="text-brand-ink">{barangay}</strong>
+                <div className="flex items-start justify-between gap-3">
+                  <span className="shrink-0 text-brand-muted">{t('Barangay')}</span>
+                  <strong className="min-w-0 flex-1 break-words text-right text-brand-ink">{barangay}</strong>
                 </div>
-                <div className="flex justify-between gap-3">
-                  <span className="text-brand-muted">{t('Pinned location')}</span>
-                  <strong className="max-w-[210px] truncate text-right text-brand-ink">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="shrink-0 text-brand-muted">{t('Pinned location')}</span>
+                  <strong className="min-w-0 flex-1 break-words text-right text-brand-ink">
                     {pinnedLocation || t('Not pinned')}
                   </strong>
                 </div>
-                <div className="flex justify-between gap-3">
-                  <span className="text-brand-muted">{t('Landmark')}</span>
-                  <strong className="max-w-[210px] truncate text-right text-brand-ink">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="shrink-0 text-brand-muted">{t('Landmark')}</span>
+                  <strong className="min-w-0 flex-1 break-words text-right text-brand-ink">
                     {landmark || t('Not provided')}
                   </strong>
                 </div>
@@ -1556,19 +1584,28 @@ export default function SubmitReport() {
             <LocationMap pin={pinPosition} onPick={handlePickPin} mapRef={expandedMapRef} expanded />
           </div>
 
-          <div className="space-y-2 border-t border-brand-line bg-white p-4">
-            <button
-              type="button"
-              onClick={handleUseCurrentLocation}
-              disabled={isLocating}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-brand-line bg-white text-xs font-bold text-brand-blue shadow-xs hover:bg-brand-paper active:scale-[0.99] transition-all cursor-pointer disabled:cursor-wait disabled:opacity-70"
-            >
-              <LocateFixed className={`size-4 ${isLocating ? 'animate-spin' : ''}`} />
-              <span>{isLocating ? t('Locating…') : t('Use my current location')}</span>
-            </button>
-            {locationMessage && (
-              <p className={`text-[11px] leading-relaxed ${isLocationError ? 'text-brand-warning' : 'text-[#137a48]'}`}>{locationMessage}</p>
-            )}
+            <div className="space-y-2 border-t border-brand-line bg-white p-4">
+              <button
+                type="button"
+                onClick={handleUseCurrentLocation}
+                disabled={isLocating}
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-brand-line bg-white text-xs font-bold text-brand-blue shadow-xs hover:bg-brand-paper active:scale-[0.99] transition-all cursor-pointer disabled:cursor-wait disabled:opacity-70"
+              >
+                <LocateFixed className={`size-4 ${isLocating ? 'animate-spin' : ''}`} />
+                <span>{isLocating ? t('Locating…') : t('Use my current location')}</span>
+              </button>
+              <GpsStatusBanner
+                hasFix={pinSource === 'gps' && Boolean(coordinates)}
+                accuracy={coordinates?.accuracy}
+                updatedAt={gpsUpdatedAt}
+                errorState={gpsErrorState}
+                isLocating={isLocating}
+                nowMs={gpsClockMs}
+                compact
+              />
+              {locationMessage && (
+                <p className={`break-words text-[11px] leading-relaxed ${isLocationError ? 'text-brand-warning' : 'text-[#137a48]'}`}>{locationMessage}</p>
+              )}
             <p className="text-[11px] text-brand-muted">
               {t('Pin: {lat}, {lng}', { lat: pinPosition.lat.toFixed(5), lng: pinPosition.lng.toFixed(5) })}
             </p>

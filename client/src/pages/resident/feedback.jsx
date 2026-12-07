@@ -6,6 +6,7 @@ import { BellLink } from '../../components/layout/BellLink'
 import { useLanguage } from '../../lib/i18n'
 import { loadReports } from '../../lib/reports'
 import { submitFeedback } from '../../lib/feedback'
+import { formatErrorMessage } from '../../lib/errors'
 
 const ratingKeys = ['Poor', 'Fair', 'Good', 'Very good', 'Excellent']
 
@@ -61,7 +62,7 @@ export default function ResidentFeedback() {
       await submitFeedback({ reportReference, rating, message })
       setSubmitted(true)
     } catch (error) {
-      setStatus(error.message || 'We could not send your feedback. Try again.')
+      setStatus(formatErrorMessage(error, 'We could not send your feedback. Try again.'))
     } finally {
       setIsSubmitting(false)
     }

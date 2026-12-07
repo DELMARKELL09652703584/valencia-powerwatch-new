@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import { PortalHeader } from '../../components/layout/PortalHeader'
 import { BellLink } from '../../components/layout/BellLink'
+import { Badge } from '../../components/ui/badge'
+import { Button } from '../../components/ui/button'
 import { useLanguage } from '../../lib/i18n'
 import { loadAnnouncements } from '../../lib/announcements'
 import { markAnnouncementsSeen } from '../../lib/notifications'
@@ -71,17 +73,26 @@ export default function ResidentAnnouncements() {
 
         <div className="space-y-2.5 sm:space-y-3">
           {isLoading && (
-            <div className="rounded-2xl border border-brand-line bg-white px-5 py-10 text-center text-sm font-semibold text-brand-muted">
+            <div role="status" className="rounded-2xl border border-brand-line bg-white px-5 py-10 text-center text-sm font-semibold text-brand-muted">
               {t('Loading advisories…')}
             </div>
           )}
 
           {!isLoading && loadError && (
             <div className="rounded-2xl border border-[#f3c7c3] bg-white px-5 py-10 text-center">
-              <p className="text-sm font-bold text-[#b42318]">{t(loadError)}</p>
-              <button type="button" onClick={() => { setLoadError(''); setIsLoading(true); setReloadKey((value) => value + 1) }} className="mt-2 text-xs font-bold text-brand-blue underline underline-offset-4 cursor-pointer">
+              <p role="alert" className="text-sm font-bold text-[#b42318]">{t(loadError)}</p>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setLoadError('')
+                  setIsLoading(true)
+                  setReloadKey((value) => value + 1)
+                }}
+                className="mt-3 min-h-11 cursor-pointer px-4 font-bold text-brand-blue"
+              >
                 {t('Try again')}
-              </button>
+              </Button>
             </div>
           )}
 
@@ -90,10 +101,10 @@ export default function ResidentAnnouncements() {
             return (
               <article key={item.id} className="rounded-2xl border border-brand-line bg-white p-3.5 shadow-[0_6px_18px_rgba(23,43,104,0.04)] sm:p-5">
                 <div className="flex items-start justify-between gap-3">
-                  <h2 className="text-sm font-extrabold leading-tight text-brand-navy sm:text-base">{item.title}</h2>
-                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${meta.badge}`}>{t(meta.label)}</span>
+                  <h2 className="min-w-0 text-sm font-extrabold leading-tight break-words text-brand-navy sm:text-base">{item.title}</h2>
+                  <Badge variant="secondary" className={`text-[10px] font-bold ${meta.badge}`}>{t(meta.label)}</Badge>
                 </div>
-                <p className="mt-2 text-xs leading-5 text-brand-muted sm:text-sm">{item.body}</p>
+                <p className="mt-2 text-xs leading-5 break-words whitespace-pre-line text-brand-muted sm:text-sm">{item.body}</p>
                 <p className="mt-2 text-[10px] font-semibold text-brand-muted sm:text-xs">
                   {item.barangay ? `${t('Brgy. {barangay}', { barangay: item.barangay })} · ` : ''}{formatDate(item.publishedAt, locale)}
                 </p>

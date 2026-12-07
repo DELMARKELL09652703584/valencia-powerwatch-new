@@ -4,28 +4,23 @@ import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import { PortalHeader } from '../../components/layout/PortalHeader'
 import { BellLink } from '../../components/layout/BellLink'
 import { useLanguage } from '../../lib/i18n'
-import { loadReports } from '../../lib/reports'
-import { ReportDuplicateBadge, ReportOutageLink, ReportStatusBadge, ReportTimeline } from '../../components/resident/reportView'
+import { getReportStageMeta, isActiveReportStage, loadReports } from '../../lib/reports'
+import { ReportDemoBadge, ReportDuplicateBadge, ReportOutageLink, ReportStatusBadge, ReportTimeline } from '../../components/resident/reportView'
 
 const filters = [
   { label: 'All', matches: () => true },
-  { label: 'Pending', matches: (report) => report.status === 'Pending' },
-  { label: 'Verified', matches: (report) => report.status === 'Verified' },
-  { label: 'Resolved', matches: (report) => report.status === 'Resolved' },
+  { label: 'Submitted', matches: (report) => report.tone === 'submitted' },
+  { label: 'Verified', matches: (report) => report.tone === 'verified' },
+  { label: 'Dispatched', matches: (report) => report.tone === 'dispatched' },
+  { label: 'Arrived', matches: (report) => report.tone === 'arrived' },
+  { label: 'Resolved', matches: (report) => report.tone === 'resolved' },
   { label: 'Duplicate', matches: (report) => Boolean(report.isDuplicate) },
 ]
-
-const statusSummary = {
-  pending: 'Waiting for verification.',
-  verified: 'The report was verified and is being coordinated.',
-  resolved: 'This report has been resolved.',
-  rejected: 'An administrator rejected this report.',
-}
 
 function ReportCard({ report }) {
   const { t, locale } = useLanguage()
   const time = new Date(report.createdAt).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })
-  const summary = t(statusSummary[report.tone] ?? statusSummary.pending)
+  const summary = t(getReportStageMeta(report).summary)
 
   return (
     <article className="rounded-2xl border border-brand-line bg-white p-3.5 shadow-[0_6px_18px_rgba(23,43,104,0.04)] sm:p-5">
@@ -41,6 +36,7 @@ function ReportCard({ report }) {
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+          {report.isDemo && <ReportDemoBadge />}
           {report.isDuplicate && <ReportDuplicateBadge />}
           <ReportStatusBadge tone={report.tone} status={report.status} />
         </div>
@@ -111,11 +107,11 @@ export default function ResidentReports() {
       return matchesFilter && matchesQuery
     })
   }, [filter, query, reports])
-  const activeCount = reports.filter((report) => report.status === 'Pending' || report.status === 'Verified').length
-  const resolvedCount = reports.filter((report) => report.status === 'Resolved').length
+  const activeCount = reports.filter((report) => isActiveReportStage(report)).length
+  const resolvedCount = reports.filter((report) => report.tone === 'resolved').length
 
   return (
-    <div className="min-h-screen bg-brand-paper text-brand-navy">
+    <div className="min-h-screen overflow-x-clip bg-brand-paper text-brand-navy">
       <PortalHeader>
         <BellLink />
       </PortalHeader>

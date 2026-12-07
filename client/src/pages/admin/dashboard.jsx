@@ -36,6 +36,7 @@ function formatTimeAgo(dateString) {
 
 export default function AdminDashboard() {
   const [overview, setOverview] = useState(null)
+  const [includeDemo, setIncludeDemo] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [briefing, setBriefing] = useState(null)
@@ -43,11 +44,11 @@ export default function AdminDashboard() {
   const [isGeneratingBriefing, setIsGeneratingBriefing] = useState(false)
   const [lastSynced, setLastSynced] = useState(() => new Date())
 
-  const fetchOverview = async () => {
+  const fetchOverview = async (demoOverride = includeDemo) => {
     setIsLoading(true)
     setLoadError('')
     try {
-      const data = await loadAnalyticsOverview()
+      const data = await loadAnalyticsOverview({ includeDemo: demoOverride })
       setOverview(data)
       setLastSynced(new Date())
     } catch {
@@ -94,7 +95,7 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     let active = true
-    loadAnalyticsOverview()
+    loadAnalyticsOverview({ includeDemo })
       .then((data) => {
         if (active) {
           setOverview(data)
@@ -110,14 +111,14 @@ export default function AdminDashboard() {
     return () => {
       active = false
     }
-  }, [])
+  }, [includeDemo])
 
   const metrics = [
     {
       label: 'Active incidents',
       value: overview?.activeIncidents ?? 0,
       detail: overview
-        ? `${overview.pendingReports} pending · ${overview.verifiedReports} verified`
+        ? `${overview.pendingReports} submitted · ${overview.verifiedReports} in workflow`
         : 'Loading…',
       icon: AlertTriangle,
     },
@@ -159,7 +160,7 @@ export default function AdminDashboard() {
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={fetchOverview}
+                    onClick={() => fetchOverview(includeDemo)}
                     disabled={isLoading}
                     aria-label="Refresh dashboard"
                     className="h-10 gap-2 rounded-lg border border-brand-line bg-white px-3.5 text-xs font-semibold text-brand-navy hover:bg-brand-paper transition-colors cursor-pointer"
@@ -196,6 +197,23 @@ export default function AdminDashboard() {
             {loadError && (
               <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-semibold text-red-800">
                 {loadError}
+              </div>
+            )}
+
+            {overview && overview.demoReportsCount > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-purple-200 bg-purple-50/70 px-4 py-2.5 text-xs text-purple-950">
+                <span>
+                  {includeDemo
+                    ? `Including ${overview.demoReportsCount} sample/demo record${overview.demoReportsCount === 1 ? '' : 's'} in dashboard metrics.`
+                    : `Live defense view: ${overview.demoReportsCount} sample/demo record${overview.demoReportsCount === 1 ? '' : 's'} excluded from metrics.`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIncludeDemo((current) => !current)}
+                  className="rounded-lg border border-purple-300 bg-white px-3 py-1 font-bold text-purple-800 hover:bg-purple-100 cursor-pointer"
+                >
+                  {includeDemo ? 'Exclude demo records' : 'Include demo records'}
+                </button>
               </div>
             )}
 
