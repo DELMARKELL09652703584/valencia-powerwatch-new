@@ -90,7 +90,7 @@ const faqs = [
   ],
   [
     'Can I use PowerWatch offline?',
-    'The unified resident and staff app caches its interface shell when installed on your device. Complete offline reporting, background sync, and push delivery are not currently supported.',
+    'Yes. After signing in once while online, residents and field staff can open the installed app offline, view cached reports and advisories, submit outage reports with photos, and save field updates locally. Pending items stay in IndexedDB and auto-sync to the Admin Portal once signal returns, with phone push alerts supported.',
   ],
   [
     'How do I install the app?',
