@@ -94,6 +94,7 @@ const makeSession = (userRow) => {
   return {
     access_token: `${jwt({ alg: 'none' })}.${jwt({ sub: userRow.id, exp: Math.floor(Date.now() / 1000) + 3600 })}.test`,
     refresh_token: 'test',
+    expires_in: 3600,
     expires_at: Math.floor(Date.now() / 1000) + 3600,
     token_type: 'bearer',
     user,
@@ -134,9 +135,14 @@ const notificationsDb = []
 const uploadedStorageObjects = []
 
 let activeUser = users[residentId]
+let failNextReportPosts = 0
+let simulateNetworkDown = false
 
 function setupRoutes(context) {
   return context.route('https://stub.supabase.co/**', async (route) => {
+    if (simulateNetworkDown) {
+      return route.abort('internetdisconnected')
+    }
     const req = route.request()
     const url = new URL(req.url())
     const accept = req.headers().accept || ''
@@ -157,6 +163,10 @@ function setupRoutes(context) {
         aud: 'authenticated',
         user_metadata: { role: activeUser.role, full_name: activeUser.full_name },
       })
+    }
+
+    if (url.pathname === '/auth/v1/token') {
+      return json(makeSession(activeUser))
     }
 
     if (url.pathname === '/rest/v1/users') {
@@ -189,6 +199,10 @@ function setupRoutes(context) {
 
     if (url.pathname === '/rest/v1/reports') {
       if (req.method() === 'POST') {
+        if (failNextReportPosts > 0) {
+          failNextReportPosts -= 1
+          return json({ message: 'Service Unavailable' }, 503)
+        }
         const body = req.postDataJSON()
         const existing = body.client_submission_id
           ? reportsDb.find((r) => r.client_submission_id === body.client_submission_id)
@@ -269,6 +283,14 @@ function setupRoutes(context) {
         })),
       )
     }
+    if (url.pathname === '/storage/v1/object/report-evidence' && req.method() === 'DELETE') {
+      const prefixes = req.postDataJSON()?.prefixes ?? []
+      for (const prefix of prefixes) {
+        const idx = uploadedStorageObjects.indexOf(prefix)
+        if (idx !== -1) uploadedStorageObjects.splice(idx, 1)
+      }
+      return json(prefixes.map((name) => ({ name })))
+    }
     if (url.pathname.startsWith('/storage/v1/object/report-evidence/')) {
       const objectPath = url.pathname.replace('/storage/v1/object/report-evidence/', '')
       uploadedStorageObjects.push(objectPath)
@@ -317,7 +339,7 @@ try {
   const residentContext = await browser.newContext({ viewport: { width: 375, height: 667 } })
   const residentSession = makeSession(users[residentId])
   await residentContext.addInitScript((storedSession) => {
-    if (!localStorage.getItem('sb-stub-auth-token')) {
+    if (!localStorage.getItem('sb-stub-auth-token') && !localStorage.getItem('pw:test-skip-seed')) {
       localStorage.setItem('sb-stub-auth-token', JSON.stringify(storedSession))
     }
   }, residentSession)
@@ -331,6 +353,8 @@ try {
 
   // Seed live session and activate real PWA service worker offline cache
   try {
+    await page.goto(`${base}/community`)
+    await page.getByText('Power updates', { exact: true }).waitFor({ timeout: 30000 })
     await page.goto(`${base}/community/reports`)
     await page.getByText('PW-2026-0010').waitFor({ timeout: 30000 })
   } catch (err) {
@@ -341,8 +365,54 @@ try {
   await page.reload()
   await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 30000 })
 
-  // Disconnect network completely (offline mode + precached PWA routes)
+  // Verify PWA cold launch at /login with EXPIRED JWT + OFFLINE recovers resident portal fast (like Messenger)
+  simulateNetworkDown = true
   await residentContext.setOffline(true)
+  await page.evaluate(() => {
+    const raw = localStorage.getItem('sb-stub-auth-token')
+    const parsed = JSON.parse(raw)
+    parsed.expires_at = Math.floor(Date.now() / 1000) - 7200
+    localStorage.setItem('sb-stub-auth-token', JSON.stringify(parsed))
+  })
+  const offlineOpenStart = Date.now()
+  await page.goto(`${base}/login`)
+  await page.getByText('Power updates', { exact: true }).waitFor({ timeout: 10000 })
+  assert.ok(Date.now() - offlineOpenStart < 10000, 'Offline app open with expired JWT must not block')
+
+  // Verify Messenger-like navigation across all resident screens while completely offline
+  await page.getByRole('link', { name: 'Reports', exact: true }).click()
+  await page.getByText('PW-2026-0010').waitFor({ timeout: 10000 })
+  await page.getByRole('link', { name: 'Map', exact: true }).click()
+  await page.getByLabel('Search barangay or place').waitFor({ timeout: 10000 })
+  await page.getByRole('link', { name: 'Profile', exact: true }).click()
+  await page.getByText('Maria Santos').waitFor({ timeout: 10000 })
+
+  // Verify remembered-account offline unlock from /login & intact cached auth illustration
+  await page.evaluate(() => {
+    localStorage.setItem('pw:test-skip-seed', '1')
+    localStorage.removeItem('sb-stub-auth-token')
+    localStorage.removeItem('pw:offline-unlock-user')
+    const raw = localStorage.getItem('pw:remembered-offline-account')
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      parsed.autoResume = false
+      localStorage.setItem('pw:remembered-offline-account', JSON.stringify(parsed))
+    }
+  })
+  await page.goto(`${base}/login`)
+  const authImgLoaded = await page.getByAltText('Power transmission tower with a lightning bolt').evaluate(
+    (img) => img.complete && img.naturalWidth > 0,
+  )
+  assert.equal(authImgLoaded, true, 'Auth illustration must load offline from SW cache')
+  await page.getByRole('button', { name: /Continue offline as Maria Santos/i }).click()
+  await page.getByText('Power updates', { exact: true }).waitFor({ timeout: 10000 })
+
+  // Restore expired resident token and navigate to Report Submission while still offline
+  await page.evaluate((storedSession) => {
+    localStorage.removeItem('pw:test-skip-seed')
+    const expired = { ...storedSession, expires_at: Math.floor(Date.now() / 1000) - 7200 }
+    localStorage.setItem('sb-stub-auth-token', JSON.stringify(expired))
+  }, residentSession)
   await page.goto(`${base}/community/reports/new`)
   await page.getByText('Offline mode', { exact: true }).waitFor({ timeout: 15000 })
 
@@ -379,11 +449,20 @@ try {
   const offlineRef = offlineRefText.match(/OFFLINE-[A-Z0-9]+/)?.[0]
   assert.ok(offlineRef, 'Expected OFFLINE- reference badge')
 
-  // Verify My Reports shows queued report offline AND survives a full browser reload via IndexedDB + SW
+  // Verify My Reports shows queued report with "Pending sync", full detail + photo view offline, and survives reload
   await page.getByRole('link', { name: 'View queued reports', exact: true }).click()
   await page.getByText(offlineRef).waitFor({ timeout: 15000 })
-  await page.getByText('Queued offline', { exact: true }).waitFor()
+  await page.getByText('Pending sync', { exact: true }).waitFor()
+  await page.locator(`a[href="/community/reports/${offlineRef}"]`).click()
+  await page.getByText('Beside Guinoyuran Barangay Hall').waitFor({ timeout: 10000 })
+  await page.getByText('Transformer sparking heavily during zero cell signal in Guinoyuran').waitFor()
+  const detailImgLoaded = await page.locator('img').evaluateAll((imgs) =>
+    imgs.some((img) => (img.getAttribute('src') || '').startsWith('data:image/') && img.complete && img.naturalWidth > 0),
+  )
+  assert.equal(detailImgLoaded, true, 'Offline report detail must preserve attached photo offline')
   await page.reload()
+  await page.getByText(offlineRef).waitFor({ timeout: 15000 })
+  await page.goto(`${base}/community/reports`)
   await page.getByText(offlineRef).waitFor({ timeout: 15000 })
   await page.getByText('PW-2026-0010').waitFor()
 
@@ -391,9 +470,11 @@ try {
   await page.goto(`${base}/community/notifications`)
   await page.getByText('Report pending synchronization', { exact: true }).waitFor({ timeout: 15000 })
 
-  // Restore internet -> automatic background sync uploads exact data and updates notifications
+  // Simulate first upload returning transient HTTP 503 -> app must automatically retry without manual intervention
+  failNextReportPosts = 1
+  simulateNetworkDown = false
   await residentContext.setOffline(false)
-  await page.getByText('Offline report synced to Admin Portal', { exact: true }).waitFor({ timeout: 20000 })
+  await page.getByText('Offline report synced to Admin Portal', { exact: true }).waitFor({ timeout: 25000 })
 
   assert.equal(reportsDb.length, 2, 'Exactly 1 new report should be created after auto-sync (no duplicates)')
   const syncedReport = reportsDb.find((r) => r.outage_type === 'transformer-issue')

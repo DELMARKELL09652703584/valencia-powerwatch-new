@@ -21,6 +21,11 @@ const NETWORK_ERROR_PATTERNS = [
   /\boffline\b/i,
   /timeout/i,
   /timed out/i,
+  /service(?: temporarily)? unavailable/i,
+  /temporarily unavailable/i,
+  /bad gateway/i,
+  /gateway time-?out/i,
+  /internal server error/i,
 ]
 
 const NON_RETRYABLE_DOMAIN_PATTERNS = [
@@ -54,7 +59,7 @@ export function isOfflineNetworkError(error) {
     return false
   }
 
-  if (status === 0 || (Number.isFinite(status) && status >= 502 && status <= 504)) {
+  if (status === 0 || (Number.isFinite(status) && status >= 500 && status <= 599)) {
     return true
   }
 
@@ -255,6 +260,7 @@ let snapshot = {
   isSyncing: false,
   items: [],
   pendingCount: 0,
+  syncingCount: 0,
   failedCount: 0,
   lastSyncedCount: 0,
   lastSyncedAt: null,
@@ -266,6 +272,7 @@ const listeners = new Set()
 function buildSnapshot(items = snapshot.items, extras = {}) {
   const safeItems = Array.isArray(items) ? items : []
   const pendingCount = safeItems.filter((item) => item.status === 'pending' || item.status === 'syncing').length
+  const syncingCount = safeItems.filter((item) => item.status === 'syncing').length
   const failedCount = safeItems.filter((item) => item.status === 'failed').length
 
   return {
@@ -273,6 +280,7 @@ function buildSnapshot(items = snapshot.items, extras = {}) {
     isOnline: isOnlineStatus(),
     items: safeItems,
     pendingCount,
+    syncingCount,
     failedCount,
     ...extras,
   }
@@ -283,6 +291,7 @@ function snapshotSignature(state) {
     isOnline: state.isOnline,
     isSyncing: state.isSyncing,
     pendingCount: state.pendingCount,
+    syncingCount: state.syncingCount,
     failedCount: state.failedCount,
     lastSyncedCount: state.lastSyncedCount,
     lastSyncedAt: state.lastSyncedAt,
@@ -573,7 +582,9 @@ export function toOfflinePendingReport(item) {
     pinSource: payload.pinSource || 'manual',
     coordinates: payload.coordinates ?? null,
     photos: deserializePhotos(payload.photos).map((photo) => ({
+      id: photo.id,
       url: photo.dataUrl || '',
+      dataUrl: photo.dataUrl || '',
       label: photo.label || 'Attachment',
       kind: photo.kind || 'image',
     })),

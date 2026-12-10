@@ -1,8 +1,9 @@
 import { supabase } from './supabase'
+import { isOfflineNetworkError, isOnlineStatus, readCachedPortalItems, writeCachedPortalItems } from './offlineQueue'
 import { dispatchExternalAlertNotice } from './pushAlerts'
 import { isDemoRecord } from './reportStages'
 
-const apiUrl = import.meta.env.VITE_POWERWATCH_API_URL?.trim().replace(/\/+$/, '')
+const apiUrl = import.meta.env?.VITE_POWERWATCH_API_URL?.trim().replace(/\/+$/, '')
 const announcementColumns = 'id, title, body, barangay, category, published_at, created_at'
 
 function requireClient() {
@@ -41,33 +42,51 @@ function announcementRow(form) {
 
 // Resident and admin: published advisories, newest first — readable by everyone.
 export async function loadAnnouncements(limit = 20) {
-  if (apiUrl) {
-    try {
-      const response = await fetch(`${apiUrl}/api/announcements?limit=${encodeURIComponent(limit)}`, {
-        credentials: 'omit',
-        signal: AbortSignal.timeout(4000),
-      })
-      if (!response.ok) throw new Error('The advisory API is unavailable.')
-
-      const { announcements } = await response.json()
-      if (!Array.isArray(announcements)) throw new Error('Invalid advisory API response.')
-      return announcements.map(toAnnouncement)
-    } catch (error) {
-      if (!supabase) throw error
-      // Static deployments can still read the same advisories through Supabase.
-    }
+  const cacheKey = `announcements:${limit}`
+  if (!isOnlineStatus()) {
+    const cached = await readCachedPortalItems(cacheKey)
+    return cached ?? []
   }
 
-  if (!supabase) return []
+  try {
+    if (apiUrl) {
+      try {
+        const response = await fetch(`${apiUrl}/api/announcements?limit=${encodeURIComponent(limit)}`, {
+          credentials: 'omit',
+          signal: AbortSignal.timeout(4000),
+        })
+        if (!response.ok) throw new Error('The advisory API is unavailable.')
 
-  const { data, error } = await supabase
-    .from('announcements')
-    .select(announcementColumns)
-    .order('published_at', { ascending: false })
-    .limit(limit)
+        const { announcements } = await response.json()
+        if (!Array.isArray(announcements)) throw new Error('Invalid advisory API response.')
+        const mapped = announcements.map(toAnnouncement)
+        await writeCachedPortalItems(cacheKey, mapped)
+        return mapped
+      } catch (error) {
+        if (!supabase) throw error
+        // Static deployments can still read the same advisories through Supabase.
+      }
+    }
 
-  if (error) throw error
-  return (data ?? []).map(toAnnouncement)
+    if (!supabase) return []
+
+    const { data, error } = await supabase
+      .from('announcements')
+      .select(announcementColumns)
+      .order('published_at', { ascending: false })
+      .limit(limit)
+
+    if (error) throw error
+    const mapped = (data ?? []).map(toAnnouncement)
+    await writeCachedPortalItems(cacheKey, mapped)
+    return mapped
+  } catch (error) {
+    if (isOfflineNetworkError(error)) {
+      const cached = await readCachedPortalItems(cacheKey)
+      return cached ?? []
+    }
+    throw error
+  }
 }
 
 export async function createAnnouncement(form) {

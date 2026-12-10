@@ -707,4 +707,9 @@ export default {
   'Response team dispatched': 'Na-dispatch na ang response team',
   'Response crew is nearby': 'Malapit na ang response crew',
   'Response crew arrived on site': 'Dumating na ang response crew sa lugar',
+  'Syncing…': 'Sini-sync…',
+  'Syncing Report…': 'Sini-sync ang Report…',
+  'Pending sync · Auto-retry': 'Naghihintay ng sync · Auto-retry',
+  'Synchronizing your saved report with the Admin Portal now…':
+    'Sini-sync na ngayon ang iyong naka-save na report sa Admin Portal…',
 }

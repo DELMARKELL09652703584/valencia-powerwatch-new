@@ -1,11 +1,22 @@
-import { ArrowRight, Download, Eye, EyeOff, LoaderCircle, Lock, Mail, Smartphone } from 'lucide-react'
+import { ArrowRight, Download, Eye, EyeOff, LoaderCircle, Lock, Mail, Smartphone, WifiOff } from 'lucide-react'
 import { useState } from 'react'
 import powerWatchLogo from '../../../assets/logo.svg'
 import { PortalAuthLayout } from '../../../components/auth/PortalAuthLayout'
 import { Input } from '../../../components/ui/input'
 import { useInstallPrompt } from '../../../hooks/useInstallPrompt'
-import { supabase } from '../../../lib/supabase'
+import { useOfflineQueue } from '../../../hooks/useOfflineQueue'
 import { formatErrorMessage } from '../../../lib/errors'
+import { isOfflineNetworkError } from '../../../lib/offlineQueue'
+import {
+  clearOfflineUnlock,
+  clearRememberedOfflineAccount,
+  isOfflineAllowedRole,
+  navigateTo,
+  readRememberedOfflineAccount,
+  saveRememberedOfflineAccount,
+  unlockOfflineAccount,
+} from '../../../lib/offlineSession'
+import { supabase } from '../../../lib/supabase'
 
 // Staff and residents install the same PWA, so one login serves both:
 // after sign-in every account is sent to its own portal.
@@ -18,11 +29,14 @@ function PortalLogin() {
   const [loading, setLoading] = useState(false)
   const [resending, setResending] = useState(false)
   const [resendStatus, setResendStatus] = useState('')
+  const [networkUnreachable, setNetworkUnreachable] = useState(false)
+  const [rememberedAccount, setRememberedAccount] = useState(() => readRememberedOfflineAccount())
   const [showInstallHelp, setShowInstallHelp] = useState(() => {
     if (typeof window === 'undefined') return false
     return new URLSearchParams(window.location.search).get('install') === '1'
   })
   const { canInstall, isInstalled, isIOS, promptInstall } = useInstallPrompt()
+  const { isOnline } = useOfflineQueue()
 
   function updateField(event) {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }))
@@ -55,38 +69,67 @@ function PortalLogin() {
 
     setLoading(true)
     setStatus({ type: '', message: '' })
+    setNetworkUnreachable(false)
     if (!supabase) {
       setLoading(false)
       setStatus({ type: 'error', message: 'Authentication is not configured in this environment.' })
       return
     }
 
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: form.email.trim(),
-      password: form.password,
-    })
-    if (error) {
-      setLoading(false)
-      setStatus({ type: 'error', message: formatErrorMessage(error, 'We could not sign you in. Check your credentials and try again.') })
-      return
-    }
-
-    let resolvedRole = data.user?.user_metadata?.role || data.user?.app_metadata?.role || 'resident'
-    if (data.user?.id) {
-      const { data: userRow } = await supabase
-        .from('users')
-        .select('role')
-        .eq('id', data.user.id)
-        .maybeSingle()
-      if (userRow?.role) {
-        resolvedRole = userRow.role
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: form.email.trim(),
+        password: form.password,
+      })
+      if (error) {
+        setLoading(false)
+        if (isOfflineNetworkError(error)) setNetworkUnreachable(true)
+        setStatus({ type: 'error', message: formatErrorMessage(error, 'We could not sign you in. Check your credentials and try again.') })
+        return
       }
-    }
 
-    setLoading(false)
-    // Residents land in the community portal, staff in theirs, admins in the
-    // console; section guards in App.jsx keep each portal role-exclusive.
-    window.location.assign(portalForRole(resolvedRole))
+      let resolvedRole = data.user?.user_metadata?.role || data.user?.app_metadata?.role || 'resident'
+      let profile = null
+      if (data.user?.id) {
+        const { data: userRow } = await supabase
+          .from('users')
+          .select('role, full_name, address, contact_number')
+          .eq('id', data.user.id)
+          .maybeSingle()
+        if (userRow?.role) {
+          resolvedRole = userRow.role
+          profile = userRow
+        }
+      }
+
+      if (isOfflineAllowedRole(resolvedRole)) {
+        saveRememberedOfflineAccount({ user: data.user, role: resolvedRole, profile })
+      } else {
+        clearRememberedOfflineAccount()
+      }
+      clearOfflineUnlock()
+      setLoading(false)
+      const target = portalForRole(resolvedRole)
+      if (target.startsWith('/admin')) {
+        window.location.assign(target)
+      } else {
+        navigateTo(target, { replace: true })
+      }
+    } catch (error) {
+      setLoading(false)
+      if (isOfflineNetworkError(error)) setNetworkUnreachable(true)
+      setStatus({ type: 'error', message: formatErrorMessage(error, 'Unable to reach the server. Check your internet connection and try again.') })
+    }
+  }
+
+  function handleContinueOffline() {
+    if (!rememberedAccount || !unlockOfflineAccount(rememberedAccount)) return
+    navigateTo(portalForRole(rememberedAccount.role), { replace: true })
+  }
+
+  function handleForgetOfflineAccount() {
+    clearRememberedOfflineAccount()
+    setRememberedAccount(null)
   }
 
   async function handleInstallClick() {
@@ -111,6 +154,45 @@ function PortalLogin() {
             Enter your email and password to access your account.
           </p>
         </div>
+
+        {(!isOnline || networkUnreachable) && (
+          <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-left">
+            <div className="flex items-start gap-2.5">
+              <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-800">
+                <WifiOff className="size-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-extrabold text-amber-950">
+                  {rememberedAccount ? 'No internet — offline access ready' : 'You are currently offline'}
+                </p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-amber-900">
+                  {rememberedAccount
+                    ? 'Open your saved mobile portal without internet to submit outage reports and sync them automatically when signal returns.'
+                    : 'Sign in once while connected to enable offline access on this phone anytime.'}
+                </p>
+                {rememberedAccount && (
+                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleContinueOffline}
+                      className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-brand-navy px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-brand-blue"
+                    >
+                      <span>Continue offline as {rememberedAccount.fullName || rememberedAccount.email}</span>
+                      <ArrowRight className="size-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleForgetOfflineAccount}
+                      className="cursor-pointer rounded-lg px-2 py-1 text-[11px] font-semibold text-amber-900 underline underline-offset-2 hover:text-amber-950"
+                    >
+                      Use different account
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         {!isInstalled && (canInstall || isIOS || showInstallHelp) && (
           <div className="mb-5 rounded-xl border border-brand-blue/20 bg-[#f2f5fc] p-3.5 text-left">

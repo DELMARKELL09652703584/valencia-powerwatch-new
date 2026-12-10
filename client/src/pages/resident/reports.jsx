@@ -51,13 +51,17 @@ function ReportCard({ report, onDismissOffline }) {
           className={`mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-[11px] font-medium leading-4 sm:text-xs ${
             report.offlineStatus === 'failed'
               ? 'border-[#f3c7c3] bg-[#fef3f2] text-[#912018]'
-              : 'border-amber-200 bg-amber-50/90 text-amber-900'
+              : report.offlineStatus === 'syncing'
+                ? 'border-brand-blue/25 bg-[#eef3ff] text-brand-navy'
+                : 'border-amber-200 bg-amber-50/90 text-amber-900'
           }`}
         >
           <span className="min-w-0 flex-1 break-words">
             {report.offlineStatus === 'failed'
               ? t(report.offlineError || 'This offline update could not be synced.')
-              : t('Saved offline on this device — will upload automatically when signal returns.')}
+              : report.offlineStatus === 'syncing'
+                ? t('Synchronizing your saved report with the Admin Portal now…')
+                : t('Saved offline on this device — will upload automatically when signal returns.')}
           </span>
           {report.offlineStatus === 'failed' && onDismissOffline && (
             <button
@@ -79,15 +83,9 @@ function ReportCard({ report, onDismissOffline }) {
       <ReportTimeline progress={report.progress} />
       <div className="mt-3 flex items-center justify-between border-t border-brand-line pt-2.5">
         <span className="text-[9px] font-semibold tracking-[.04em] text-brand-muted sm:text-[11px]">{report.id}</span>
-        {report.isOfflinePending ? (
-          <span className="inline-flex min-h-11 items-center px-2 text-xs font-bold text-amber-800">
-            {report.offlineStatus === 'failed' ? t('Sync failed') : t('Waiting to upload')}
-          </span>
-        ) : (
-          <a href={`/community/reports/${report.id}`} className="inline-flex min-h-11 items-center gap-0.5 rounded-lg px-2 text-xs font-bold text-brand-blue no-underline hover:text-brand-navy">
-            {t('View details')} <ChevronRight className="size-3" aria-hidden="true" />
-          </a>
-        )}
+        <a href={`/community/reports/${report.id}`} className="inline-flex min-h-11 items-center gap-0.5 rounded-lg px-2 text-xs font-bold text-brand-blue no-underline hover:text-brand-navy">
+          {t('View details')} <ChevronRight className="size-3" aria-hidden="true" />
+        </a>
       </div>
     </article>
   )

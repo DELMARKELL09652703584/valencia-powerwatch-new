@@ -1,4 +1,5 @@
 import { submitArrivalCoords, validateArrivalPosition } from './arrival'
+import { ensureOnlineSessionForSync, getResilientUserId } from './offlineSession'
 import { dispatchExternalAlertNotice } from './pushAlerts'
 import { distanceMeters } from './routing'
 import { supabase } from './supabase'
@@ -77,19 +78,9 @@ function requireClient() {
 
 async function currentUserId() {
   const client = requireClient()
-  try {
-    const { data, error } = await client.auth.getSession()
-    if (error) {
-      if (!isOnlineStatus() && lastKnownUserId) return lastKnownUserId
-      throw error
-    }
-    const uid = data.session?.user?.id ?? null
-    if (uid) lastKnownUserId = uid
-    return uid ?? (!isOnlineStatus() ? lastKnownUserId : null)
-  } catch (error) {
-    if (!isOnlineStatus() && lastKnownUserId) return lastKnownUserId
-    throw error
-  }
+  const uid = await getResilientUserId(client, lastKnownUserId)
+  if (uid) lastKnownUserId = uid
+  return uid ?? null
 }
 
 async function signedUrls(paths) {
@@ -243,15 +234,28 @@ export async function loadActiveResidentReports() {
   const userId = await currentUserId()
   if (!userId) return []
 
-  const { data, error } = await supabase
-    .from('reports')
-    .select('id, reference, outage_type, barangay, status, latitude, longitude, created_at')
-    .eq('user_id', userId)
-    .in('status', ['pending', 'verified'])
-    .order('created_at', { ascending: false })
+  if (!isOnlineStatus()) {
+    const cached = await readCachedPortalItems(`resident_reports:${userId}`)
+    return (cached ?? []).filter(isActiveResidentReport)
+  }
 
-  if (error) throw error
-  return (data ?? []).map((row) => toReport(row, {}))
+  try {
+    const { data, error } = await supabase
+      .from('reports')
+      .select('id, reference, outage_type, barangay, status, latitude, longitude, created_at')
+      .eq('user_id', userId)
+      .in('status', ['pending', 'verified'])
+      .order('created_at', { ascending: false })
+
+    if (error) throw error
+    return (data ?? []).map((row) => toReport(row, {}))
+  } catch (error) {
+    if (isOfflineNetworkError(error)) {
+      const cached = await readCachedPortalItems(`resident_reports:${userId}`)
+      return (cached ?? []).filter(isActiveResidentReport)
+    }
+    throw error
+  }
 }
 
 export async function loadReports() {
@@ -306,7 +310,7 @@ export async function loadPublicOutages() {
   const cacheKey = 'public_outages'
   if (!isOnlineStatus()) {
     const cached = await readCachedPortalItems(cacheKey)
-    if (cached !== null) return cached
+    return cached ?? []
   }
 
   try {
@@ -356,7 +360,7 @@ export async function loadPublicOutages() {
   } catch (error) {
     if (isOfflineNetworkError(error)) {
       const cached = await readCachedPortalItems(cacheKey)
-      if (cached !== null) return cached
+      return cached ?? []
     }
     throw error
   }
@@ -466,19 +470,41 @@ export async function loadReport(reference) {
   const userId = await currentUserId()
   if (!userId) return null
 
-  const { data, error } = await supabase
-    .from('reports')
-    .select('*')
-    .eq('user_id', userId)
-    .eq('reference', reference)
-    .maybeSingle()
+  const queuedItems = await getOutboxItems(userId)
+  const queuedMatch = queuedItems.find(
+    (item) => item.kind === 'resident_report' && (item.offlineReference === reference || item.id === reference),
+  )
+  if (queuedMatch) {
+    return toOfflinePendingReport(queuedMatch)
+  }
 
-  if (error) throw error
-  if (!data) return null
+  const cacheKey = `resident_reports:${userId}`
+  if (!isOnlineStatus()) {
+    const cached = await readCachedPortalItems(cacheKey)
+    return (cached ?? []).find((item) => item.id === reference) ?? null
+  }
 
-  const urls = await signedUrls(photoPaths([data]))
-  const arrivals = await reportArrivals([data])
-  return toReport(data, urls, arrivals)
+  try {
+    const { data, error } = await supabase
+      .from('reports')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('reference', reference)
+      .maybeSingle()
+
+    if (error) throw error
+    if (!data) return null
+
+    const urls = await signedUrls(photoPaths([data]))
+    const arrivals = await reportArrivals([data])
+    return toReport(data, urls, arrivals)
+  } catch (error) {
+    if (isOfflineNetworkError(error)) {
+      const cached = await readCachedPortalItems(cacheKey)
+      return (cached ?? []).find((item) => item.id === reference) ?? null
+    }
+    throw error
+  }
 }
 
 function dataUrlToBlob(dataUrl, fallbackType = 'image/jpeg') {
@@ -594,7 +620,7 @@ export async function addReport(data) {
     if (data.clientSubmissionId) insertPayload.client_submission_id = data.clientSubmissionId
     if (data.submittedOffline) insertPayload.submitted_offline = true
 
-    let { data: row, error } = await supabase
+    let { data: row, error, status: httpStatus } = await supabase
       .from('reports')
       .insert(insertPayload)
       .select('*')
@@ -613,6 +639,7 @@ export async function addReport(data) {
         .single()
       row = secondTry.data
       error = secondTry.error
+      httpStatus = secondTry.status
       if (error && /column .* does not exist|could not find .* column|PGRST204/i.test(error.message ?? '')) {
         const baselineTry = await supabase
           .from('reports')
@@ -621,6 +648,7 @@ export async function addReport(data) {
           .single()
         row = baselineTry.data
         error = baselineTry.error
+        httpStatus = baselineTry.status
       }
     }
 
@@ -639,6 +667,9 @@ export async function addReport(data) {
     }
 
     if (error) {
+      if (httpStatus && typeof error === 'object' && !error.status) {
+        error.status = httpStatus
+      }
       const duplicateErrorMatch = error.message?.match(/ALREADY_REPORTED:([^\s]+)/i)
       if (duplicateErrorMatch || error.message?.includes('ALREADY_REPORTED')) {
         throw createAlreadyReportedError(duplicateErrorMatch?.[1] ?? '')
@@ -964,12 +995,41 @@ export async function updateReportStatusOrQueue(reference, status, assignedStaff
 
 export async function syncPendingOfflineActions({ includeFailed = false } = {}) {
   const userId = await currentUserId()
-  if (!userId) return { syncedCount: 0, failedCount: 0, remainingCount: 0 }
-  return syncOfflineOutbox({
+  if (!userId) return { syncedCount: 0, failedCount: 0, remainingCount: 0, retryNeeded: false }
+
+  const queued = await getOutboxItems(userId)
+  const hasEligible = queued.some((item) => item.status === 'pending' || (includeFailed && item.status === 'failed'))
+  if (!hasEligible) {
+    await refreshOfflineQueueSnapshot(userId)
+    return {
+      syncedCount: 0,
+      failedCount: queued.filter((item) => item.status === 'failed').length,
+      remainingCount: queued.filter((item) => item.status === 'pending' || item.status === 'syncing').length,
+      retryNeeded: false,
+    }
+  }
+
+  if (isOnlineStatus() && supabase) {
+    try {
+      await ensureOnlineSessionForSync(supabase)
+    } catch (error) {
+      if (isOfflineNetworkError(error)) {
+        await refreshOfflineQueueSnapshot(userId)
+        const pendingCount = queued.filter((item) => item.status === 'pending' || item.status === 'syncing').length
+        return { syncedCount: 0, failedCount: 0, remainingCount: pendingCount, retryNeeded: pendingCount > 0 }
+      }
+    }
+  }
+
+  const result = await syncOfflineOutbox({
     userId,
     includeFailed,
     executors: getOfflineExecutors(),
   })
+  return {
+    ...result,
+    retryNeeded: result.remainingCount > 0,
+  }
 }
 
 let autoSyncCleanup = null
@@ -977,17 +1037,53 @@ let autoSyncCleanup = null
 export function startOfflineAutoSync(client = supabase) {
   if (typeof window === 'undefined' || autoSyncCleanup) return autoSyncCleanup ?? (() => {})
 
+  let disposed = false
+  let retryTimer = null
+  let retryAttempt = 0
+
+  const clearRetryTimer = () => {
+    if (retryTimer) {
+      clearTimeout(retryTimer)
+      retryTimer = null
+    }
+  }
+
+  const scheduleRetry = () => {
+    if (disposed || retryTimer || !isOnlineStatus()) return
+    const delayMs = Math.min(60000, 5000 * (2 ** Math.min(retryAttempt, 3)))
+    retryAttempt += 1
+    retryTimer = setTimeout(() => {
+      retryTimer = null
+      flush()
+    }, delayMs)
+  }
+
   const flush = () => {
+    clearRetryTimer()
     if (!isOnlineStatus()) {
       currentUserId()
         .then((uid) => refreshOfflineQueueSnapshot(uid))
         .catch(() => {})
       return
     }
-    syncPendingOfflineActions().catch(() => {})
+    syncPendingOfflineActions()
+      .then((result) => {
+        if (disposed) return
+        if (result?.remainingCount > 0 || result?.retryNeeded) {
+          scheduleRetry()
+        } else {
+          retryAttempt = 0
+        }
+      })
+      .catch(() => {
+        if (!disposed && isOnlineStatus()) scheduleRetry()
+      })
   }
 
-  const handleOnline = () => flush()
+  const handleOnline = () => {
+    retryAttempt = 0
+    flush()
+  }
   const handleVisibility = () => {
     if (document.visibilityState === 'visible') flush()
   }
@@ -998,12 +1094,12 @@ export function startOfflineAutoSync(client = supabase) {
 
   let authSub = null
   if (client?.auth) {
-    client.auth.getSession()
-      .then(({ data }) => {
-        const uid = data.session?.user?.id ?? null
+    getResilientUserId(client, lastKnownUserId)
+      .then((uid) => {
+        if (disposed) return
         if (uid) lastKnownUserId = uid
-        setOfflineQueueActiveUser(uid).then(() => {
-          if (uid && isOnlineStatus()) syncPendingOfflineActions().catch(() => {})
+        return setOfflineQueueActiveUser(uid).then(() => {
+          if (uid && isOnlineStatus()) flush()
         })
       })
       .catch(() => {})
@@ -1012,13 +1108,14 @@ export function startOfflineAutoSync(client = supabase) {
       const uid = session?.user?.id ?? null
       if (event === 'SIGNED_OUT') {
         lastKnownUserId = null
+        clearRetryTimer()
         setOfflineQueueActiveUser(null)
         return
       }
       if (uid) {
         lastKnownUserId = uid
         setOfflineQueueActiveUser(uid).then(() => {
-          if (isOnlineStatus()) syncPendingOfflineActions().catch(() => {})
+          if (isOnlineStatus()) flush()
         })
       }
     })
@@ -1026,6 +1123,8 @@ export function startOfflineAutoSync(client = supabase) {
   }
 
   autoSyncCleanup = () => {
+    disposed = true
+    clearRetryTimer()
     window.removeEventListener('online', handleOnline)
     window.removeEventListener('offline', handleOnline)
     document.removeEventListener('visibilitychange', handleVisibility)

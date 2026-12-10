@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { isOfflineNetworkError, isOnlineStatus, readCachedPortalItems, writeCachedPortalItems } from './offlineQueue'
 import { isDemoRecord } from './reportStages'
 
 function requireClient() {
@@ -77,17 +78,33 @@ export async function loadSchedules() {
 // Resident: published notices dated today or later.
 export async function loadActiveSchedules() {
   if (!supabase) return []
+  const cacheKey = 'active_schedules'
 
-  const { data, error } = await supabase
-    .from('schedules')
-    .select('*')
-    .eq('status', 'published')
-    .gte('date', today())
-    .order('date', { ascending: true })
-    .order('start_time', { ascending: true })
+  if (!isOnlineStatus()) {
+    const cached = await readCachedPortalItems(cacheKey)
+    return cached ?? []
+  }
 
-  if (error) throw error
-  return (data ?? []).map(toSchedule)
+  try {
+    const { data, error } = await supabase
+      .from('schedules')
+      .select('*')
+      .eq('status', 'published')
+      .gte('date', today())
+      .order('date', { ascending: true })
+      .order('start_time', { ascending: true })
+
+    if (error) throw error
+    const mapped = (data ?? []).map(toSchedule)
+    await writeCachedPortalItems(cacheKey, mapped)
+    return mapped
+  } catch (error) {
+    if (isOfflineNetworkError(error)) {
+      const cached = await readCachedPortalItems(cacheKey)
+      return cached ?? []
+    }
+    throw error
+  }
 }
 
 export async function createSchedule(form) {

@@ -30,6 +30,7 @@ import {
 } from '../../lib/reports'
 import { useLanguage } from '../../lib/i18n'
 import { formatErrorMessage, formatLocationError } from '../../lib/errors'
+import { navigateTo } from '../../lib/offlineSession'
 import { GpsStatusBanner } from '../../components/common/GpsStatusBanner'
 import { OfflineSyncBanner } from '../../components/common/OfflineSyncBanner'
 import { VALENCIA_CENTER } from '../../components/resident/mapData'
@@ -763,7 +764,7 @@ export default function SubmitReport() {
         <div className="mx-auto flex max-w-md items-center justify-between">
           <button
             type="button"
-            onClick={() => (step > 1 ? setStep(step - 1) : (window.location.href = '/community'))}
+            onClick={() => (step > 1 ? setStep(step - 1) : navigateTo('/community'))}
             className="grid size-9 place-items-center rounded-xl text-brand-muted hover:bg-[#e5e9f6] cursor-pointer"
             aria-label={t('Back')}
           >
@@ -1521,7 +1522,7 @@ export default function SubmitReport() {
           {/* Back or Cancel Button */}
           <button
             type="button"
-            onClick={() => (step > 1 ? setStep(step - 1) : (window.location.href = '/community'))}
+            onClick={() => (step > 1 ? setStep(step - 1) : navigateTo('/community'))}
             className="min-h-12 flex-1 rounded-2xl border border-brand-line bg-white py-3 text-sm font-bold text-brand-navy hover:bg-brand-paper active:scale-[0.99] transition-all cursor-pointer"
           >
             {step === 1 ? t('Cancel') : t('Back')}

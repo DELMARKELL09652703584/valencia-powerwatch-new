@@ -21,7 +21,14 @@ import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import { PortalHeader } from '../../components/layout/PortalHeader'
 import { BellLink } from '../../components/layout/BellLink'
 import { useLanguage, translate, languages } from '../../lib/i18n'
-import { supabase } from '../../lib/supabase'
+import { isOnlineStatus } from '../../lib/offlineQueue'
+import {
+  clearRememberedOfflineAccount,
+  getResilientSession,
+  navigateTo,
+  readRememberedOfflineAccount,
+} from '../../lib/offlineSession'
+import { markExplicitSignOutPending, supabase } from '../../lib/supabase'
 import { saveResidentProfile } from '../../lib/residentProfile'
 import { formatErrorMessage } from '../../lib/errors'
 import {
@@ -32,29 +39,38 @@ import {
 
 export default function ResidentProfile() {
   const { language, setLanguage, t } = useLanguage()
-  const [userId, setUserId] = useState(null)
-  const [user, setUser] = useState({
-    name: '',
-    email: '',
-    barangay: '',
-    phone: '',
+  const [userId, setUserId] = useState(() => readRememberedOfflineAccount()?.id ?? null)
+  const [user, setUser] = useState(() => {
+    const remembered = readRememberedOfflineAccount()
+    return {
+      name: remembered?.fullName || '',
+      email: remembered?.email || '',
+      barangay: remembered?.barangay || '',
+      phone: remembered?.contactNumber || '',
+    }
   })
 
-  // Load the real user data from the Supabase session
+  // Load the real user data from Supabase session or cached mobile offline profile
   useEffect(() => {
-    if (!supabase) return
-    supabase.auth.getUser().then(({ data }) => {
-      if (data?.user) {
-        setUserId(data.user.id)
-        const meta = data.user.user_metadata || {}
-        setUser({
-          name: meta.full_name || data.user.email?.split('@')[0] || '',
-          email: data.user.email || '',
-          barangay: meta.barangay || meta.address || 'Not set',
-          phone: meta.contact_number || '',
-        })
-      }
-    })
+    let active = true
+    const remembered = readRememberedOfflineAccount()
+
+    if (!supabase) return () => { active = false }
+
+    getResilientSession(supabase).then(({ session }) => {
+      const authUser = session?.user
+      if (!authUser || !active) return
+      setUserId(authUser.id)
+      const meta = authUser.user_metadata || {}
+      setUser({
+        name: meta.full_name || authUser.email?.split('@')[0] || remembered?.fullName || '',
+        email: authUser.email || remembered?.email || '',
+        barangay: meta.barangay || meta.address || remembered?.barangay || 'Not set',
+        phone: meta.contact_number || remembered?.contactNumber || '',
+      })
+    }).catch(() => {})
+
+    return () => { active = false }
   }, [])
 
   // Notification preferences, persisted on the public.users row.
@@ -195,8 +211,18 @@ export default function ResidentProfile() {
   }
 
   const handleSignOut = async () => {
-    if (supabase) await supabase.auth.signOut()
-    window.location.href = '/login'
+    clearRememberedOfflineAccount()
+    markExplicitSignOutPending(true)
+    try {
+      if (supabase) {
+        await supabase.auth
+          .signOut({ scope: isOnlineStatus() ? 'global' : 'local' })
+          .catch(() => supabase.auth.signOut({ scope: 'local' }).catch(() => {}))
+      }
+    } finally {
+      markExplicitSignOutPending(false)
+    }
+    navigateTo('/login', { replace: true })
   }
 
   return (

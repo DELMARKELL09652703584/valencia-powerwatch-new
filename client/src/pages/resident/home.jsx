@@ -9,6 +9,8 @@ import { loadActiveSchedules } from '../../lib/schedules'
 import { loadAnnouncements } from '../../lib/announcements'
 import { ScheduleCard } from './schedule'
 import { supabase } from '../../lib/supabase'
+import { isOnlineStatus } from '../../lib/offlineQueue'
+import { getResilientSession, readRememberedOfflineAccount } from '../../lib/offlineSession'
 
 const quickActions = [
   { label: 'Scheduled outages', path: '/community/schedule', icon: CalendarDays },
@@ -35,17 +37,25 @@ export default function ResidentHome() {
   const [schedules, setSchedules] = useState([])
   const [announcements, setAnnouncements] = useState([])
   const [isLoading, setIsLoading] = useState(true)
-  const [homeAddress, setHomeAddress] = useState('')
+  const [homeAddress, setHomeAddress] = useState(() => readRememberedOfflineAccount()?.barangay || '')
 
   useEffect(() => {
-    if (!supabase) return undefined
     let active = true
-    supabase.auth.getUser().then(async ({ data }) => {
-      const user = data?.user
-      if (!user) return
+    const remembered = readRememberedOfflineAccount()
+
+    if (!supabase) return () => { active = false }
+
+    getResilientSession(supabase).then(async ({ session }) => {
+      const user = session?.user
+      if (!user || !active) return
+      const fallbackAddress = user.user_metadata?.barangay || user.user_metadata?.address || remembered?.barangay || ''
+      if (fallbackAddress) setHomeAddress(fallbackAddress)
+
+      if (!isOnlineStatus() || session?.isOfflineSession) return
       const { data: profile } = await supabase.from('users').select('address').eq('id', user.id).maybeSingle()
-      if (active) setHomeAddress(profile?.address || user.user_metadata?.barangay || user.user_metadata?.address || '')
+      if (active && profile?.address) setHomeAddress(profile.address)
     }).catch(() => {})
+
     return () => { active = false }
   }, [])
 

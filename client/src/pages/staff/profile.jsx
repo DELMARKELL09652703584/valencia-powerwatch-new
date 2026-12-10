@@ -19,7 +19,14 @@ import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import { PortalHeader } from '../../components/layout/PortalHeader'
 import { loadAssignedReports, stopStaffLiveSharing } from '../../lib/reports'
 import { formatErrorMessage } from '../../lib/errors'
-import { supabase } from '../../lib/supabase'
+import { markExplicitSignOutPending, supabase } from '../../lib/supabase'
+import { isOnlineStatus } from '../../lib/offlineQueue'
+import {
+  clearRememberedOfflineAccount,
+  getResilientSession,
+  navigateTo,
+  readRememberedOfflineAccount,
+} from '../../lib/offlineSession'
 import { languages, localeFor, translate, useLanguage } from '../../lib/i18n'
 import { StaffNotificationsButton } from '../../components/staff/notificationsModal'
 import { saveStaffPreference, staffPreferenceDefaults } from '../../lib/staffPreferences'
@@ -34,46 +41,58 @@ const initialsOf = (name) =>
 
 export default function StaffProfile() {
   const { language, setLanguage, t } = useLanguage()
-  const [userId, setUserId] = useState(null)
-  const [staff, setStaff] = useState({
-    name: '',
-    role: '',
-    staffId: '',
-    phone: '',
-    email: '',
+  const [userId, setUserId] = useState(() => readRememberedOfflineAccount()?.id ?? null)
+  const [staff, setStaff] = useState(() => {
+    const remembered = readRememberedOfflineAccount()
+    return {
+      name: remembered?.fullName || '',
+      role: remembered ? 'Field staff' : '',
+      staffId: '',
+      phone: remembered?.contactNumber || '',
+      email: remembered?.email || '',
+    }
   })
   const [prefs, setPrefs] = useState(staffPreferenceDefaults)
   const [isSavingPreference, setIsSavingPreference] = useState(false)
   const [reports, setReports] = useState([])
 
-  // Load the real profile row from public.users (auth metadata as fallback)
+  // Load the real profile row from public.users (cached offline profile as fallback)
   useEffect(() => {
-    if (!supabase) return
     let active = true
+    const remembered = readRememberedOfflineAccount()
 
-    supabase.auth.getUser().then(async ({ data }) => {
-      const user = data?.user
-      if (!user || !active) return
-      const meta = user.user_metadata || {}
-      const { data: row, error } = await supabase
-        .from('users')
-        .select('full_name, id_number, position, contact_number, email, notification_preferences')
-        .eq('id', user.id)
-        .maybeSingle()
-
-      if (!active) return
-      setStaff({
-        name: row?.full_name || meta.full_name || user.email?.split('@')[0] || '',
-        role: row?.position || meta.position || 'Field staff',
-        staffId: row?.id_number || meta.id_number || '',
-        phone: row?.contact_number || meta.contact_number || '',
-        email: row?.email || user.email || '',
-      })
-      if (!error && row) {
+    if (supabase) {
+      getResilientSession(supabase).then(async ({ session }) => {
+        const user = session?.user
+        if (!user || !active) return
         setUserId(user.id)
+        const meta = user.user_metadata || {}
+        setStaff({
+          name: meta.full_name || user.email?.split('@')[0] || remembered?.fullName || '',
+          role: meta.position || 'Field staff',
+          staffId: meta.id_number || '',
+          phone: meta.contact_number || remembered?.contactNumber || '',
+          email: user.email || remembered?.email || '',
+        })
+
+        if (!isOnlineStatus() || session?.isOfflineSession) return
+        const { data: row, error } = await supabase
+          .from('users')
+          .select('full_name, id_number, position, contact_number, email, notification_preferences')
+          .eq('id', user.id)
+          .maybeSingle()
+
+        if (!active || error || !row) return
+        setStaff({
+          name: row.full_name || meta.full_name || user.email?.split('@')[0] || '',
+          role: row.position || meta.position || 'Field staff',
+          staffId: row.id_number || meta.id_number || '',
+          phone: row.contact_number || meta.contact_number || '',
+          email: row.email || user.email || '',
+        })
         setPrefs({ ...staffPreferenceDefaults, ...row.notification_preferences?.staff })
-      }
-    })
+      }).catch(() => {})
+    }
 
     loadAssignedReports()
       .then((rows) => {
@@ -161,8 +180,18 @@ export default function StaffProfile() {
 
   const handleSignOut = async () => {
     await stopStaffLiveSharing()
-    if (supabase) await supabase.auth.signOut()
-    window.location.href = '/login'
+    clearRememberedOfflineAccount()
+    markExplicitSignOutPending(true)
+    try {
+      if (supabase) {
+        await supabase.auth
+          .signOut({ scope: isOnlineStatus() ? 'global' : 'local' })
+          .catch(() => supabase.auth.signOut({ scope: 'local' }).catch(() => {}))
+      }
+    } finally {
+      markExplicitSignOutPending(false)
+    }
+    navigateTo('/login', { replace: true })
   }
 
   return (

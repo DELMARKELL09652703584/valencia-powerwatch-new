@@ -5,6 +5,9 @@ import 'leaflet/dist/leaflet.css'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import { VALENCIA_CENTER, barangayCenters } from '../../lib/geo'
 import { useLanguage } from '../../lib/i18n'
+import { useOfflineQueue } from '../../hooks/useOfflineQueue'
+import { OFFLINE_SYNC_COMPLETE_EVENT, toOfflinePendingReport } from '../../lib/offlineQueue'
+import { OfflineSyncBanner } from '../../components/common/OfflineSyncBanner'
 import { isActiveReportStage, isVerifiedWorkflowStage, loadPublicOutages } from '../../lib/reports'
 import { loadActiveSchedules } from '../../lib/schedules'
 import { icons } from '../../components/resident/mapData'
@@ -41,6 +44,7 @@ export default function ResidentMap() {
   const [showLayerMenu, setShowLayerMenu] = useState(false)
   const [basemap, setBasemap] = useState('street')
   const [reloadKey, setReloadKey] = useState(0)
+  const offlineQueue = useOfflineQueue()
 
   const mapRef = useRef(null)
   const layerMenuRef = useRef(null)
@@ -94,6 +98,12 @@ export default function ResidentMap() {
     }
   }, [reloadKey])
 
+  useEffect(() => {
+    const refresh = () => setReloadKey((value) => value + 1)
+    window.addEventListener(OFFLINE_SYNC_COMPLETE_EVENT, refresh)
+    return () => window.removeEventListener(OFFLINE_SYNC_COMPLETE_EVENT, refresh)
+  }, [])
+
   const retryLoad = () => {
     setLoadError('')
     setIsLoading(true)
@@ -112,7 +122,14 @@ export default function ResidentMap() {
   const items = useMemo(() => {
     const list = []
 
-    outages.forEach((outage) => {
+    const mergedOutages = [
+      ...(offlineQueue.items ?? [])
+        .filter((item) => item.kind === 'resident_report')
+        .map(toOfflinePendingReport),
+      ...outages,
+    ]
+
+    mergedOutages.forEach((outage) => {
       const position = outage.coordinates
         ? [outage.coordinates.latitude, outage.coordinates.longitude]
         : centerByBarangay[normalizeName(outage.barangay)]
@@ -154,7 +171,7 @@ export default function ResidentMap() {
     })
 
     return list
-  }, [outages, schedules, centerByBarangay, t])
+  }, [outages, offlineQueue.items, schedules, centerByBarangay, t])
 
   const visibleItems = useMemo(() => {
     const query = searchQuery.trim().toLowerCase()
@@ -348,6 +365,7 @@ export default function ResidentMap() {
               <span>{t('Resolved {count}', { count: resolvedCount })}</span>
             </button>
           </div>
+          <OfflineSyncBanner compact />
         </div>
       </header>
 

@@ -6,7 +6,7 @@
   "shortcuts": [
     {
       "name": "Report an outage",
-      "url": "/community/submit-report",
+      "url": "/community/reports/new",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {

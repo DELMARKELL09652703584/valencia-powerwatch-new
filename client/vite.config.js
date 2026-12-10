@@ -43,9 +43,33 @@ export default defineConfig({
       workbox: {
         importScripts: ["/push-sw.js"],
         globPatterns: ["**/*.{js,css,html,svg,png,jpg,json,webmanifest}"],
+        clientsClaim: true,
         navigateFallback: "/index.html",
         navigateFallbackAllowlist: [/^\/.*$/],
         cleanupOutdatedCaches: true,
+        runtimeCaching: [
+          {
+            urlPattern: ({ sameOrigin, url }) =>
+              sameOrigin &&
+              (/\.(?:png|jpg|jpeg|svg|webp|woff2?)$/i.test(url.pathname) ||
+                url.pathname.startsWith("/assets/") ||
+                url.pathname.startsWith("/icons/")),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "powerwatch-static-assets",
+              expiration: { maxEntries: 160, maxAgeSeconds: 30 * 24 * 60 * 60 },
+            },
+          },
+          {
+            urlPattern: ({ url }) => /^[abc]\.tile\.openstreetmap\.org$/.test(url.hostname),
+            handler: "StaleWhileRevalidate",
+            options: {
+              cacheName: "powerwatch-osm-tiles",
+              expiration: { maxEntries: 300, maxAgeSeconds: 14 * 24 * 60 * 60 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
       },
     }),
   ],

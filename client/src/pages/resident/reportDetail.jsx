@@ -1,9 +1,19 @@
 import { ChevronLeft, Copy, Image as ImageIcon, MapPin, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { OfflineSyncBanner } from '../../components/common/OfflineSyncBanner'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import { useLanguage } from '../../lib/i18n'
+import { OFFLINE_SYNC_COMPLETE_EVENT } from '../../lib/offlineQueue'
+import { navigateTo } from '../../lib/offlineSession'
 import { getReportStageMeta, isVerifiedWorkflowStage, loadReport } from '../../lib/reports'
-import { ReportDemoBadge, ReportDuplicateBadge, ReportPriorityBadge, ReportStatusBadge, ReportTimeline } from '../../components/resident/reportView'
+import {
+  OfflinePendingBadge,
+  ReportDemoBadge,
+  ReportDuplicateBadge,
+  ReportPriorityBadge,
+  ReportStatusBadge,
+  ReportTimeline,
+} from '../../components/resident/reportView'
 import StaffTrackingMap from '../../components/resident/StaffTrackingMap'
 
 function submittedAt(report, locale, t) {
@@ -55,6 +65,19 @@ export default function ResidentReportDetail({ reportId }) {
     }
   }, [reportId, reloadKey])
 
+  useEffect(() => {
+    const onSynced = (event) => {
+      const synced = event?.detail?.syncedItems?.find(
+        (entry) => entry.kind === 'resident_report' && entry.offlineReference === reportId && entry.reference,
+      )
+      if (synced?.reference) {
+        navigateTo(`/community/reports/${synced.reference}`, { replace: true })
+      }
+    }
+    window.addEventListener(OFFLINE_SYNC_COMPLETE_EVENT, onSynced)
+    return () => window.removeEventListener(OFFLINE_SYNC_COMPLETE_EVENT, onSynced)
+  }, [reportId])
+
   const retryLoad = () => {
     setLoadError('')
     setIsLoading(true)
@@ -78,6 +101,7 @@ export default function ResidentReportDetail({ reportId }) {
       </header>
 
       <main className="mx-auto max-w-3xl px-3 pb-32 pt-5 sm:px-5 sm:pt-8 md:pb-10">
+        <OfflineSyncBanner compact className="mb-3" />
         {isLoading && <div className="rounded-2xl border border-brand-line bg-white px-5 py-10 text-center text-sm font-semibold text-brand-muted">{t('Loading report…')}</div>}
 
         {!isLoading && !report && (
@@ -108,6 +132,7 @@ export default function ResidentReportDetail({ reportId }) {
                   </div>
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                  {report.isOfflinePending && <OfflinePendingBadge status={report.offlineStatus} />}
                   <ReportPriorityBadge priority={report.priority} />
                   {report.isDemo && <ReportDemoBadge />}
                   {report.isDuplicate && <ReportDuplicateBadge />}

@@ -1,5 +1,6 @@
-import { ArrowRight, Check, CloudOff, X } from 'lucide-react'
+import { ArrowRight, Check, CloudOff, RefreshCw, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useOfflineQueue } from '../../hooks/useOfflineQueue'
 import { useLanguage } from '../../lib/i18n'
 import { OFFLINE_SYNC_COMPLETE_EVENT } from '../../lib/offlineQueue'
 import { OfflineSyncBanner } from '../common/OfflineSyncBanner'
@@ -7,6 +8,11 @@ import { OfflineSyncBanner } from '../common/OfflineSyncBanner'
 export function SubmitReportSuccess({ reportReference, outageType, barangay, isOfflineQueued = false }) {
   const { t } = useLanguage()
   const [liveReference, setLiveReference] = useState(null)
+  const { items, isSyncing } = useOfflineQueue()
+
+  const queuedItem = items.find((item) => item.offlineReference === reportReference || item.id === reportReference)
+  const isActivelySyncing = Boolean(isOfflineQueued && !liveReference && (queuedItem?.status === 'syncing' || isSyncing))
+  const isSyncFailed = Boolean(isOfflineQueued && !liveReference && queuedItem?.status === 'failed')
 
   useEffect(() => {
     if (!isOfflineQueued) return undefined
@@ -30,7 +36,7 @@ export function SubmitReportSuccess({ reportReference, outageType, barangay, isO
       <header className="sticky top-0 z-20 border-b border-brand-line bg-white px-4 py-3.5">
         <div className="mx-auto flex max-w-md items-center justify-between">
           <span className="text-sm font-extrabold text-brand-navy">
-            {stillPendingOffline ? t('Saved Offline') : t('Report Submitted')}
+            {isActivelySyncing ? t('Syncing Report…') : stillPendingOffline ? t('Saved Offline') : t('Report Submitted')}
           </span>
           <a href="/community" className="text-brand-muted hover:text-brand-muted" aria-label={t('Close')}>
             <X className="size-5" />
@@ -43,10 +49,20 @@ export function SubmitReportSuccess({ reportReference, outageType, barangay, isO
 
         <div
           className={`relative mb-4 flex size-20 items-center justify-center rounded-full shadow-sm ${
-            stillPendingOffline ? 'bg-amber-100 text-amber-800' : 'bg-[#dcfce7] text-[#15803d]'
+            isActivelySyncing
+              ? 'bg-[#eef3ff] text-brand-blue'
+              : stillPendingOffline
+                ? 'bg-amber-100 text-amber-800'
+                : 'bg-[#dcfce7] text-[#15803d]'
           }`}
         >
-          {stillPendingOffline ? <CloudOff className="size-9 stroke-[2.5]" /> : <Check className="size-10 stroke-[3]" />}
+          {isActivelySyncing ? (
+            <RefreshCw className="size-9 animate-spin stroke-[2.5]" />
+          ) : stillPendingOffline ? (
+            <CloudOff className="size-9 stroke-[2.5]" />
+          ) : (
+            <Check className="size-10 stroke-[3]" />
+          )}
         </div>
 
         <span
@@ -96,11 +112,15 @@ export function SubmitReportSuccess({ reportReference, outageType, barangay, isO
                     : 'text-amber-700 bg-amber-50'
               }`}
             >
-              {stillPendingOffline
-                ? t('Queued offline · Auto-sync')
-                : liveReference
-                  ? t('Synced · Submitted')
-                  : t('Pending Verification')}
+              {isActivelySyncing
+                ? t('Syncing…')
+                : isSyncFailed
+                  ? t('Sync failed')
+                  : stillPendingOffline
+                    ? t('Pending sync · Auto-retry')
+                    : liveReference
+                      ? t('Synced · Submitted')
+                      : t('Pending Verification')}
             </span>
           </div>
         </div>

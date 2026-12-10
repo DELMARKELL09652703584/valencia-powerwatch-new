@@ -1,6 +1,14 @@
 import { supabase } from './supabase'
 import { loadAnnouncements } from './announcements'
-import { getOfflineQueueState, getOutboxItems } from './offlineQueue'
+import {
+  getOfflineQueueState,
+  getOutboxItems,
+  isOfflineNetworkError,
+  isOnlineStatus,
+  readCachedPortalItems,
+  writeCachedPortalItems,
+} from './offlineQueue'
+import { getResilientUserId } from './offlineSession'
 import { dispatchExternalAlertNotice } from './pushAlerts'
 
 // When the resident last opened the notifications page — new advisories
@@ -22,8 +30,7 @@ function emitNotificationsUpdated() {
 
 async function currentUserId() {
   if (!supabase) return null
-  const { data } = await supabase.auth.getSession()
-  return data.session?.user?.id ?? null
+  return getResilientUserId(supabase)
 }
 
 function toNotification(row) {
@@ -43,15 +50,31 @@ export async function loadNotifications(limit = 50) {
   const userId = await currentUserId()
   if (!userId) return []
 
-  const { data, error } = await supabase
-    .from('notifications')
-    .select('id, type, title, body, report_reference, read_at, created_at')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false })
-    .limit(limit)
+  const cacheKey = `resident_notifications:${userId}`
+  if (!isOnlineStatus()) {
+    const cached = await readCachedPortalItems(cacheKey)
+    return cached ?? []
+  }
 
-  if (error) throw error
-  return (data ?? []).map(toNotification)
+  try {
+    const { data, error } = await supabase
+      .from('notifications')
+      .select('id, type, title, body, report_reference, read_at, created_at')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(limit)
+
+    if (error) throw error
+    const mapped = (data ?? []).map(toNotification)
+    await writeCachedPortalItems(cacheKey, mapped)
+    return mapped
+  } catch (error) {
+    if (isOfflineNetworkError(error)) {
+      const cached = await readCachedPortalItems(cacheKey)
+      return cached ?? []
+    }
+    throw error
+  }
 }
 
 export async function markAllNotificationsRead(minAnnouncementTimestamp = 0) {
@@ -112,12 +135,22 @@ export async function countUnreadNotifications() {
     if (userId) {
       const queuedItems = await getOutboxItems(userId).catch(() => getOfflineQueueState().items ?? [])
       count += queuedItems.filter((item) => item.kind === 'resident_report').length
-      const { count: stored } = await supabase
-        .from('notifications')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', userId)
-        .is('read_at', null)
-      count += stored ?? 0
+      if (isOnlineStatus()) {
+        try {
+          const { count: stored } = await supabase
+            .from('notifications')
+            .select('id', { count: 'exact', head: true })
+            .eq('user_id', userId)
+            .is('read_at', null)
+          count += stored ?? 0
+        } catch {
+          const cached = await readCachedPortalItems(`resident_notifications:${userId}`)
+          count += (cached ?? []).filter((row) => !row.readAt).length
+        }
+      } else {
+        const cached = await readCachedPortalItems(`resident_notifications:${userId}`)
+        count += (cached ?? []).filter((row) => !row.readAt).length
+      }
     }
   } else {
     const queue = getOfflineQueueState()
@@ -149,14 +182,28 @@ export async function loadNotificationPreferences() {
   const userId = await currentUserId()
   if (!userId) return defaultNotificationPreferences
 
-  const { data } = await supabase
-    .from('users')
-    .select('notification_preferences')
-    .eq('id', userId)
-    .maybeSingle()
+  const cacheKey = `notification_preferences:${userId}`
+  if (!isOnlineStatus()) {
+    const cached = await readCachedPortalItems(cacheKey)
+    return cached?.[0] ?? defaultNotificationPreferences
+  }
 
-  const saved = data?.notification_preferences ?? {}
-  return { ...defaultNotificationPreferences, ...saved }
+  try {
+    const { data, error } = await supabase
+      .from('users')
+      .select('notification_preferences')
+      .eq('id', userId)
+      .maybeSingle()
+
+    if (error) throw error
+    const saved = data?.notification_preferences ?? {}
+    const merged = { ...defaultNotificationPreferences, ...saved }
+    await writeCachedPortalItems(cacheKey, [merged])
+    return merged
+  } catch {
+    const cached = await readCachedPortalItems(cacheKey)
+    return cached?.[0] ?? defaultNotificationPreferences
+  }
 }
 
 export async function saveNotificationPreferences(preferences) {

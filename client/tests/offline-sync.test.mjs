@@ -11,6 +11,13 @@ import {
   syncOfflineOutbox,
   toOfflinePendingReport,
 } from '../src/lib/offlineQueue.js'
+import {
+  clearRememberedOfflineAccount,
+  ensureOnlineSessionForSync,
+  getResilientSession,
+  readCachedSupabaseSession,
+  saveRememberedOfflineAccount,
+} from '../src/lib/offlineSession.js'
 
 test('offline queue preserves full report details, photo attachments, user isolation, and timestamp', async () => {
   const storage = createOfflineStorage({ useMemory: true })
@@ -258,5 +265,103 @@ test('SQL offline sync migration preserves original timestamp, enforces idempote
     assert.ok(Number(clamped.rows[0].skew_seconds) <= 5, 'Future timestamps must be clamped safely to server now()')
   } finally {
     await db.close()
+  }
+})
+
+test('offline session recovery preserves mobile resident access on expired JWT while blocking admin bypass', async () => {
+  const prevWindow = globalThis.window
+  const prevNavigator = globalThis.navigator
+  const store = new Map()
+  const storageApi = {
+    get length() { return store.size },
+    key: (i) => Array.from(store.keys())[i] ?? null,
+    getItem: (k) => store.get(k) ?? null,
+    setItem: (k, v) => { store.set(k, String(v)) },
+    removeItem: (k) => { store.delete(k) },
+  }
+
+  let online = false
+  globalThis.window = { localStorage: storageApi }
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: { get onLine() { return online } },
+  })
+
+  try {
+    const expiredResidentSession = {
+      access_token: 'expired-jwt',
+      refresh_token: 'ref-res-1',
+      expires_at: Math.floor(Date.now() / 1000) - 3600,
+      user: {
+        id: 'res-uuid-1',
+        email: 'resident@valencia.test',
+        user_metadata: { role: 'resident', full_name: 'Maria Santos' },
+      },
+    }
+    storageApi.setItem('sb-testref-auth-token', JSON.stringify(expiredResidentSession))
+
+    const slowFailingClient = {
+      auth: {
+        async getSession() {
+          throw new TypeError('Failed to fetch')
+        },
+        async refreshSession() {
+          return {
+            data: {
+              session: {
+                ...expiredResidentSession,
+                access_token: 'fresh-jwt',
+                expires_at: Math.floor(Date.now() / 1000) + 3600,
+              },
+            },
+            error: null,
+          }
+        },
+      },
+    }
+
+    // 1. Offline with expired JWT recovers instantaneously
+    const offlineResult = await getResilientSession(slowFailingClient)
+    assert.equal(offlineResult.fromOfflineCache, true)
+    assert.equal(offlineResult.session?.user?.id, 'res-uuid-1')
+    assert.equal(offlineResult.session?.isOfflineSession, true)
+
+    // 2. Dead 4G (navigator.onLine true, getSession hangs > timeout) recovers without 26s stall
+    online = true
+    const hangingClient = {
+      auth: {
+        getSession: () => new Promise(() => {}),
+      },
+    }
+    const deadDataResult = await getResilientSession(hangingClient, { timeoutMs: 40 })
+    assert.equal(deadDataResult.fromOfflineCache, true)
+    assert.equal(deadDataResult.session?.user?.id, 'res-uuid-1')
+
+    // 3. Online sync preflight refreshes expired JWT using cached refresh_token
+    const syncedSession = await ensureOnlineSessionForSync(slowFailingClient)
+    assert.equal(syncedSession?.access_token, 'fresh-jwt')
+
+    // 4. Admin session/account must NEVER unlock offline fallback
+    clearRememberedOfflineAccount()
+    const adminSession = {
+      access_token: 'expired-admin',
+      refresh_token: 'ref-admin',
+      expires_at: Math.floor(Date.now() / 1000) - 3600,
+      user: {
+        id: 'adm-uuid-1',
+        email: 'admin@valencia.test',
+        user_metadata: { role: 'admin', full_name: 'Admin Elena' },
+      },
+    }
+    storageApi.setItem('sb-testref-auth-token', JSON.stringify(adminSession))
+    assert.equal(readCachedSupabaseSession(), null)
+    assert.equal(saveRememberedOfflineAccount({ user: adminSession.user, role: 'admin' }), null)
+    online = false
+    const adminOffline = await getResilientSession(slowFailingClient)
+    assert.equal(adminOffline.session, null)
+  } finally {
+    globalThis.window = prevWindow
+    if (prevNavigator === undefined) delete globalThis.navigator
+    else Object.defineProperty(globalThis, 'navigator', { configurable: true, value: prevNavigator })
   }
 })
