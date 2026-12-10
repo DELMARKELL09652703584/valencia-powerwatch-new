@@ -281,7 +281,88 @@ export async function getResilientUserId(client, lastKnownUserId = null) {
   return session?.user?.id ?? fallbackId ?? null
 }
 
-export async function ensureOnlineSessionForSync(client) {
+function resolveAuthEndpointConfig(client, options = {}) {
+  const envUrl = import.meta.env ? import.meta.env.VITE_SUPABASE_URL : ''
+  const envKey = import.meta.env ? import.meta.env.VITE_SUPABASE_ANON_KEY : ''
+  const rawBaseUrl = String(options.authUrl || client?.supabaseUrl || envUrl || '')
+    .trim()
+    .replace(/\/+$/, '')
+  const tokenEndpoint = rawBaseUrl
+    ? rawBaseUrl.endsWith('/auth/v1')
+      ? `${rawBaseUrl}/token?grant_type=refresh_token`
+      : `${rawBaseUrl}/auth/v1/token?grant_type=refresh_token`
+    : ''
+  const anonKey = String(options.anonKey || client?.supabaseKey || envKey || '').trim()
+  return { tokenEndpoint, anonKey }
+}
+
+async function tryDirectTokenRefresh(client, refreshToken, options = {}) {
+  const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine !== false
+  if (!isOnline || !refreshToken) return null
+
+  const { tokenEndpoint, anonKey } = resolveAuthEndpointConfig(client, options)
+  const fetchImpl = options.fetchImpl || (typeof fetch === 'function' ? fetch : null)
+  if (!tokenEndpoint || !anonKey || typeof fetchImpl !== 'function') return null
+
+  let response
+  try {
+    response = await fetchImpl(tokenEndpoint, {
+      method: 'POST',
+      headers: {
+        apikey: anonKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    })
+  } catch {
+    return null
+  }
+
+  if (!response?.ok) {
+    if (response?.status === 400 || response?.status === 401 || response?.status === 403) {
+      throw new Error('Your session expired. Sign in again to finish syncing queued offline reports.')
+    }
+    return null
+  }
+
+  const payload = await response.json().catch(() => null)
+  if (!payload?.access_token) return null
+
+  const nextRefreshToken = payload.refresh_token || refreshToken
+  if (typeof client?.auth?.setSession === 'function') {
+    const applied = await client.auth.setSession({
+      access_token: payload.access_token,
+      refresh_token: nextRefreshToken,
+    })
+    if (applied?.error) {
+      if (isOfflineNetworkError(applied.error)) return null
+      throw new Error('Your session expired. Sign in again to finish syncing queued offline reports.')
+    }
+    if (applied?.data?.session) {
+      saveRememberedOfflineAccount({ user: applied.data.session.user })
+      clearOfflineUnlock()
+      return applied.data.session
+    }
+  }
+
+  if (payload.user) {
+    const session = {
+      access_token: payload.access_token,
+      refresh_token: nextRefreshToken,
+      user: payload.user,
+      token_type: payload.token_type || 'bearer',
+      expires_in: payload.expires_in,
+      expires_at: payload.expires_at,
+    }
+    saveRememberedOfflineAccount({ user: session.user })
+    clearOfflineUnlock()
+    return session
+  }
+
+  return null
+}
+
+export async function ensureOnlineSessionForSync(client, options = {}) {
   if (!client?.auth) return null
   const cached = readCachedSupabaseSession()
   let activeSession = null
@@ -306,14 +387,24 @@ export async function ensureOnlineSessionForSync(client) {
 
   const refreshToken = activeSession?.refresh_token || cached?.refresh_token
   if (refreshToken && typeof client.auth.refreshSession === 'function') {
-    const refreshed = activeSession
-      ? await client.auth.refreshSession()
-      : await client.auth.refreshSession({ refresh_token: refreshToken })
-    if (refreshed.error) {
-      if (isOfflineNetworkError(refreshed.error)) throw refreshed.error
+    let refreshed
+    try {
+      refreshed = activeSession
+        ? await client.auth.refreshSession()
+        : await client.auth.refreshSession({ refresh_token: refreshToken })
+    } catch (err) {
+      refreshed = { data: null, error: err }
+    }
+    if (refreshed?.error) {
+      if (isOfflineNetworkError(refreshed.error)) {
+        // GoTrueClient caches refresh failures for 60s; recover via direct token refresh once back online.
+        const directSession = await tryDirectTokenRefresh(client, refreshToken, options)
+        if (directSession) return directSession
+        throw refreshed.error
+      }
       if (!activeSession) throw new Error('Your session expired. Sign in again to finish syncing queued offline reports.')
     }
-    if (refreshed.data?.session) {
+    if (refreshed?.data?.session) {
       saveRememberedOfflineAccount({ user: refreshed.data.session.user })
       clearOfflineUnlock()
       return refreshed.data.session

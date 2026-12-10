@@ -1,5 +1,7 @@
 import { supabase } from './supabase'
 import { NOTIFICATIONS_UPDATED_EVENT } from './notifications'
+import { isOfflineNetworkError, isOnlineStatus, readCachedPortalItems, writeCachedPortalItems } from './offlineQueue'
+import { getResilientUserId } from './offlineSession'
 
 export const staffPreferenceDefaults = {
   onDuty: true,
@@ -10,22 +12,51 @@ export const staffPreferenceDefaults = {
 
 export async function loadStaffAlertSettings() {
   if (!supabase) return { preferences: staffPreferenceDefaults, seenAssignmentsAt: 0 }
-  const { data: auth } = await supabase.auth.getUser()
-  if (!auth?.user) return { preferences: staffPreferenceDefaults, seenAssignmentsAt: 0 }
+  const id = await getResilientUserId(supabase)
+  if (!id) return { preferences: staffPreferenceDefaults, seenAssignmentsAt: 0 }
 
-  const { id } = auth.user
-  const { data, error } = await supabase
-    .from('users')
-    .select('notification_preferences')
-    .eq('id', id)
-    .single()
-  if (error) throw error
+  let seenAssignmentsAt = 0
+  try {
+    seenAssignmentsAt = Number(localStorage.getItem(`pw:staff-assignments-seen:${id}`)) || 0
+  } catch {
+    seenAssignmentsAt = 0
+  }
 
-  const seenAssignmentsAt = Number(localStorage.getItem(`pw:staff-assignments-seen:${id}`)) || 0
-  return {
-    userId: id,
-    preferences: { ...staffPreferenceDefaults, ...data?.notification_preferences?.staff },
-    seenAssignmentsAt,
+  const cacheKey = `staff_alert_settings:${id}`
+  if (!isOnlineStatus()) {
+    const cached = await readCachedPortalItems(cacheKey)
+    return {
+      userId: id,
+      preferences: { ...staffPreferenceDefaults, ...(cached?.[0] ?? {}) },
+      seenAssignmentsAt,
+    }
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from('users')
+      .select('notification_preferences')
+      .eq('id', id)
+      .single()
+    if (error) throw error
+
+    const prefs = { ...staffPreferenceDefaults, ...data?.notification_preferences?.staff }
+    await writeCachedPortalItems(cacheKey, [prefs])
+    return {
+      userId: id,
+      preferences: prefs,
+      seenAssignmentsAt,
+    }
+  } catch (error) {
+    if (isOfflineNetworkError(error)) {
+      const cached = await readCachedPortalItems(cacheKey)
+      return {
+        userId: id,
+        preferences: { ...staffPreferenceDefaults, ...(cached?.[0] ?? {}) },
+        seenAssignmentsAt,
+      }
+    }
+    throw error
   }
 }
 

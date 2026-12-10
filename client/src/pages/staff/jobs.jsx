@@ -19,6 +19,8 @@ import {
   updateReportStatusOrQueue,
 } from '../../lib/reports'
 import { formatErrorMessage } from '../../lib/errors'
+import { isOnlineStatus } from '../../lib/offlineQueue'
+import { getResilientSession, readRememberedOfflineAccount } from '../../lib/offlineSession'
 import { supabase } from '../../lib/supabase'
 import { useLanguage } from '../../lib/i18n'
 import { ResolutionEvidenceInput } from '../../components/staff/evidenceInput'
@@ -52,7 +54,12 @@ export default function StaffJobs() {
   const [selectedStatus, setSelectedStatus] = useState('verified')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [toastMessage, setToastMessage] = useState('')
-  const [userProfile, setUserProfile] = useState(null)
+  const [userProfile, setUserProfile] = useState(() => {
+    const remembered = readRememberedOfflineAccount()
+    return remembered?.id
+      ? { id: remembered.id, fullName: remembered.fullName || '', teamId: null, teamName: '' }
+      : null
+  })
 
   const showToast = (msg) => {
     setToastMessage(msg)
@@ -91,10 +98,11 @@ export default function StaffJobs() {
     if (!supabase) return undefined
     let active = true
 
-    supabase.auth.getUser().then(async ({ data: authData }) => {
-      const user = authData?.user
+    getResilientSession(supabase).then(async ({ session }) => {
+      const user = session?.user
       if (!user || !active) return
       const metaName = user.user_metadata?.full_name || ''
+      if (!isOnlineStatus() || session?.isOfflineSession) return
       const { data } = await supabase
         .from('users')
         .select('id, full_name, team_id, teams:team_id(id, name)')
@@ -109,7 +117,7 @@ export default function StaffJobs() {
           teamName: data.teams?.name || '',
         })
       }
-    })
+    }).catch(() => {})
 
     return () => {
       active = false

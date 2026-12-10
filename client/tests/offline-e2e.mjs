@@ -541,10 +541,32 @@ try {
 
   const staffPage = await staffContext.newPage()
   staffPage.on('pageerror', (err) => errors.push(err.message))
-  await staffPage.goto(`${base}/staff/jobs`)
+  await staffPage.goto(`${base}/staff`)
   await staffPage.getByText('PW-2026-0010').waitFor({ timeout: 20000 })
+  await staffPage.evaluate(() => navigator.serviceWorker.ready)
+  await staffPage.reload()
+  await staffPage.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 20000 })
 
+  // Verify Staff offline cold launch with expired JWT -> auto-enters /staff & navigates all staff screens offline
+  simulateNetworkDown = true
   await staffContext.setOffline(true)
+  await staffPage.evaluate(() => {
+    const raw = localStorage.getItem('sb-stub-auth-token')
+    const parsed = JSON.parse(raw)
+    parsed.expires_at = Math.floor(Date.now() / 1000) - 7200
+    localStorage.setItem('sb-stub-auth-token', JSON.stringify(parsed))
+  })
+  await staffPage.goto(`${base}/login`)
+  await staffPage.getByText('PW-2026-0010').waitFor({ timeout: 10000 })
+  await staffPage.getByRole('link', { name: 'Map', exact: true }).click()
+  await staffPage.getByRole('button', { name: /My jobs/i }).waitFor({ timeout: 10000 })
+  await staffPage.goto(`${base}/staff/notifications`)
+  await staffPage.getByText('Notifications', { exact: true }).first().waitFor({ timeout: 10000 })
+  await staffPage.goto(`${base}/staff/profile`)
+  await staffPage.getByText('Lineman Carlo').waitFor({ timeout: 10000 })
+  await staffPage.getByRole('link', { name: 'Jobs', exact: true }).click()
+  await staffPage.getByText('PW-2026-0010').waitFor({ timeout: 10000 })
+
   await staffPage.getByRole('button', { name: 'Update status', exact: true }).first().click()
   const staffModal = staffPage.getByRole('dialog')
   await staffModal.locator('textarea').fill('Fuse link replaced in field while offline')
@@ -554,6 +576,7 @@ try {
   await staffPage.getByText(/1 update saved on this device/).waitFor({ timeout: 10000 })
   await staffPage.getByRole('button', { name: /Resolved\s*1/ }).click()
   await staffPage.getByText('Pending sync', { exact: true }).waitFor({ timeout: 10000 })
+  simulateNetworkDown = false
   await staffContext.setOffline(false)
   await staffPage.getByText('Offline updates synced', { exact: true }).waitFor({ timeout: 20000 })
   const updatedJob = reportsDb.find((r) => r.reference === 'PW-2026-0010')

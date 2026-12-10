@@ -26,6 +26,8 @@ import {
   updateReportStatusOrQueue,
 } from '../../lib/reports'
 import { formatErrorMessage, formatLocationError } from '../../lib/errors'
+import { isOnlineStatus } from '../../lib/offlineQueue'
+import { getResilientSession, readRememberedOfflineAccount } from '../../lib/offlineSession'
 import { GpsStatusBanner } from '../../components/common/GpsStatusBanner'
 import { OfflineSyncBanner } from '../../components/common/OfflineSyncBanner'
 import { updateTeamLocation } from '../../lib/teams'
@@ -134,7 +136,18 @@ export default function StaffMap() {
   const [targetZoom, setTargetZoom] = useState(13)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [evidence, setEvidence] = useState(null) // { jobId, file }
-  const [userProfile, setUserProfile] = useState(null)
+  const [userProfile, setUserProfile] = useState(() => {
+    const remembered = readRememberedOfflineAccount()
+    return remembered?.id
+      ? {
+          id: remembered.id,
+          fullName: remembered.fullName || '',
+          teamId: null,
+          teamName: '',
+          shareLocation: staffPreferenceDefaults.shareLocation,
+        }
+      : null
+  })
   const [navTarget, setNavTarget] = useState(null)
   const [navRoute, setNavRoute] = useState(null)
   const [navPosition, setNavPosition] = useState(null)
@@ -256,9 +269,9 @@ export default function StaffMap() {
     if (!supabase) return undefined
     let active = true
 
-    supabase.auth.getUser().then(async ({ data: authData }) => {
-      const user = authData?.user
-      if (!user || !active) return
+    getResilientSession(supabase).then(async ({ session }) => {
+      const user = session?.user
+      if (!user || !active || !isOnlineStatus() || session?.isOfflineSession) return
       const { data } = await supabase
         .from('users')
         .select('id, full_name, team_id, teams:team_id(id, name), notification_preferences')
@@ -274,7 +287,7 @@ export default function StaffMap() {
           shareLocation: data.notification_preferences?.staff?.shareLocation ?? staffPreferenceDefaults.shareLocation,
         })
       }
-    })
+    }).catch(() => {})
 
     return () => {
       active = false

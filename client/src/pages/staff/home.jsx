@@ -17,6 +17,8 @@ import {
   updateReportStatusOrQueue,
 } from '../../lib/reports'
 import { formatErrorMessage } from '../../lib/errors'
+import { isOnlineStatus } from '../../lib/offlineQueue'
+import { getResilientSession, readRememberedOfflineAccount } from '../../lib/offlineSession'
 import { supabase } from '../../lib/supabase'
 import { useLanguage } from '../../lib/i18n'
 import { OfflinePendingBadge, ReportDemoBadge, ReportPriorityBadge, ReportStatusBadge, ReportTimeline } from '../../components/resident/reportView'
@@ -40,8 +42,13 @@ export default function StaffHome() {
   const [loadError, setLoadError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
   useAssignedReportRefresh(setReloadKey)
-  const [staffName, setStaffName] = useState('')
-  const [userProfile, setUserProfile] = useState(null)
+  const [staffName, setStaffName] = useState(() => readRememberedOfflineAccount()?.fullName || '')
+  const [userProfile, setUserProfile] = useState(() => {
+    const remembered = readRememberedOfflineAccount()
+    return remembered?.id
+      ? { id: remembered.id, fullName: remembered.fullName || '', teamId: null, teamName: '' }
+      : null
+  })
   const [isOnDuty, setIsOnDuty] = useState(null)
   const [isSavingDuty, setIsSavingDuty] = useState(false)
   const [showStatusModal, setShowStatusModal] = useState(false)
@@ -81,11 +88,12 @@ export default function StaffHome() {
       })
 
     if (supabase) {
-      supabase.auth.getUser().then(async ({ data: authData }) => {
-        const user = authData?.user
+      getResilientSession(supabase).then(async ({ session }) => {
+        const user = session?.user
         if (!user || !active) return
         const metaName = user.user_metadata?.full_name || ''
-        setStaffName(metaName)
+        if (metaName) setStaffName(metaName)
+        if (!isOnlineStatus() || session?.isOfflineSession) return
         const { data } = await supabase
           .from('users')
           .select('id, full_name, team_id, teams:team_id(id, name), notification_preferences')
@@ -102,7 +110,7 @@ export default function StaffHome() {
             teamName: data.teams?.name || '',
           })
         }
-      })
+      }).catch(() => {})
     }
 
     return () => {

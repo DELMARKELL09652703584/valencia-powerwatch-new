@@ -419,9 +419,7 @@ export async function loadAssignedReports() {
 
   if (!isOnlineStatus()) {
     const cached = await readCachedPortalItems(cacheKey)
-    if (cached !== null) {
-      return mergeStaffOfflineState(cached, queuedItems)
-    }
+    return mergeStaffOfflineState(cached ?? [], queuedItems)
   }
 
   try {
@@ -457,9 +455,7 @@ export async function loadAssignedReports() {
   } catch (error) {
     if (isOfflineNetworkError(error)) {
       const cached = await readCachedPortalItems(cacheKey)
-      if (cached !== null) {
-        return mergeStaffOfflineState(cached, queuedItems)
-      }
+      return mergeStaffOfflineState(cached ?? [], queuedItems)
     }
     throw error
   }
