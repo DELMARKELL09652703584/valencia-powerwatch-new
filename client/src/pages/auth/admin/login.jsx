@@ -63,21 +63,21 @@ function AdminLogin() {
 
   return (
     <AdminAuthLayout>
-      <div className="w-full rounded-lg sm:rounded-xl border border-brand-line bg-white p-6 sm:p-8 md:p-10  transition-all">
+      <div className="w-full rounded-2xl border border-brand-line bg-white p-6 shadow-[0_12px_36px_-8px_rgba(20,38,92,0.12)] sm:p-8">
         {/* Brand Header */}
-        <div className="mb-5 sm:mb-6 flex items-center justify-center gap-2.5 select-none">
-          <img src={powerWatchLogo} alt="Valencia PowerWatch" className="size-8 sm:size-9 rounded-xl object-contain" />
-          <span className="text-lg sm:text-xl font-bold tracking-tight text-brand-navy">
+        <div className="mb-5 flex items-center justify-center gap-2.5 select-none">
+          <img src={powerWatchLogo} alt="Valencia PowerWatch" className="size-9 rounded-xl object-contain shadow-xs ring-1 ring-black/5" />
+          <span className="text-lg font-bold tracking-tight text-brand-navy">
             PowerWatch
           </span>
         </div>
 
         {/* Title & Subtitle */}
-        <div className="mb-6 sm:mb-7 text-center">
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-brand-navy">
+        <div className="mb-6 text-center">
+          <h1 className="text-2xl font-bold tracking-[-0.025em] text-brand-navy sm:text-[26px]">
             Admin Login
           </h1>
-          <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm leading-relaxed text-brand-muted">
+          <p className="mt-1.5 text-xs leading-relaxed text-brand-muted sm:text-sm">
             Sign in with your administrator or utility credentials
           </p>
         </div>

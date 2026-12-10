@@ -45,19 +45,19 @@ const statusChartConfig = {
   },
   verified: {
     label: 'Verified',
-    color: '#2563eb',
+    color: '#0284c7',
   },
   dispatched: {
     label: 'Dispatched',
-    color: '#1d4ed8',
+    color: '#4f46e5',
   },
   arrived: {
     label: 'Arrived',
-    color: '#0f766e',
+    color: '#0d9488',
   },
   resolved: {
     label: 'Resolved',
-    color: '#10b981',
+    color: '#16a34a',
   },
   rejected: {
     label: 'Rejected',
@@ -100,10 +100,10 @@ export default function DashboardCharts({ overview }) {
     }
     return [
       { status: 'submitted', label: 'Submitted', count: overview?.pendingReports ?? 0, fill: '#d97706' },
-      { status: 'verified', label: 'Verified', count: overview?.verifiedReports ?? 0, fill: '#2563eb' },
-      { status: 'dispatched', label: 'Dispatched', count: overview?.dispatchedReports ?? 0, fill: '#1d4ed8' },
-      { status: 'arrived', label: 'Arrived', count: overview?.arrivedReports ?? 0, fill: '#0f766e' },
-      { status: 'resolved', label: 'Resolved', count: overview?.resolvedReports ?? 0, fill: '#10b981' },
+      { status: 'verified', label: 'Verified', count: overview?.verifiedReports ?? 0, fill: '#0284c7' },
+      { status: 'dispatched', label: 'Dispatched', count: overview?.dispatchedReports ?? 0, fill: '#4f46e5' },
+      { status: 'arrived', label: 'Arrived', count: overview?.arrivedReports ?? 0, fill: '#0d9488' },
+      { status: 'resolved', label: 'Resolved', count: overview?.resolvedReports ?? 0, fill: '#16a34a' },
       { status: 'rejected', label: 'Rejected', count: overview?.rejectedReports ?? 0, fill: '#94a3b8' },
     ]
   }, [overview])
@@ -140,8 +140,8 @@ export default function DashboardCharts({ overview }) {
       {/* Primary Row: Incident Timeline & Root Cause Analysis */}
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Main Incident Activity vs Restoration Trends (2 Columns) */}
-        <section className="rounded-2xl border border-brand-line bg-white p-5 shadow-xs lg:col-span-2">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-line pb-4">
+        <section className="pw-card p-5 lg:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-line/80 pb-4">
             <div>
               <div className="flex items-center gap-2">
                 <BarChart3 className="size-4 text-brand-blue" />
@@ -153,7 +153,7 @@ export default function DashboardCharts({ overview }) {
             </div>
 
             {/* Time range segmented switcher */}
-            <div className="flex items-center rounded-xl border border-brand-line/80 bg-brand-paper p-0.5">
+            <div className="flex items-center rounded-xl border border-brand-line bg-brand-paper p-0.5">
               {[
                 ['7d', '7D'],
                 ['14d', '14D'],
@@ -226,7 +226,7 @@ export default function DashboardCharts({ overview }) {
         </section>
 
         {/* Primary Root Causes & Equipment Distribution (1 Column) */}
-        <section className="flex flex-col justify-between rounded-2xl border border-brand-line bg-white p-5 shadow-xs">
+        <section className="pw-card flex flex-col justify-between p-5">
           <div>
             <div className="flex items-center justify-between border-b border-brand-line pb-4">
               <div>
@@ -285,8 +285,8 @@ export default function DashboardCharts({ overview }) {
       {/* Secondary Row: Grid Hotspots & Workflow Status Health */}
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Valencia City Hotspots by Barangay */}
-        <section className="rounded-2xl border border-brand-line bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between border-b border-brand-line pb-4">
+        <section className="pw-card p-5">
+          <div className="flex items-center justify-between border-b border-brand-line/80 pb-4">
             <div>
               <div className="flex items-center gap-2">
                 <Wrench className="size-4 text-brand-blue" />
@@ -331,7 +331,8 @@ export default function DashboardCharts({ overview }) {
                   <Bar
                     dataKey="count"
                     fill="#24449a"
-                    radius={[0, 4, 4, 0]}
+                    radius={[0, 8, 8, 0]}
+                    barSize={24}
                   />
                 </BarChart>
               </ChartContainer>
@@ -342,8 +343,8 @@ export default function DashboardCharts({ overview }) {
         </section>
 
         {/* Workflow Status Health */}
-        <section className="rounded-2xl border border-brand-line bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between border-b border-brand-line pb-4">
+        <section className="pw-card p-5">
+          <div className="flex items-center justify-between border-b border-brand-line/80 pb-4">
             <div>
               <div className="flex items-center gap-2">
                 <PieIcon className="size-4 text-brand-blue" />

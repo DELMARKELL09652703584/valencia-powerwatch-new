@@ -15,6 +15,7 @@ import AdminSidebar from '../../components/admin/sidebar'
 import PageHeader from '../../components/common/pageHeader'
 import { Button } from '../../components/ui/button'
 import { SidebarInset, SidebarProvider } from '../../components/ui/sidebar'
+import { Skeleton } from '../../components/ui/skeleton'
 import { loadAnalyticsOverview } from '../../lib/analytics'
 import { loadAllReports } from '../../lib/reports'
 import { generateExecutiveBriefing } from '../../lib/adminAiAssistant'
@@ -185,7 +186,7 @@ export default function AdminDashboard() {
 
                   <a
                     href="/admin/announcements"
-                    className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand-blue hover:bg-brand-navy px-4 font-semibold text-white shadow-xs transition-colors cursor-pointer"
+                    className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand-blue hover:bg-brand-navy px-4 text-xs font-semibold text-white shadow-xs transition-all cursor-pointer"
                   >
                     <Radio className="size-4" />
                     <span>Post an advisory</span>
@@ -306,21 +307,30 @@ export default function AdminDashboard() {
               </section>
             )}
 
-            {/* Preserved KPI Cards Design */}
+            {/* KPI Cards */}
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               {metrics.map(({ label, value, detail, icon: Icon }) => (
                 <section
                   key={label}
-                  className="rounded-xl border border-brand-line bg-white p-5 shadow-sm shadow-slate-200/40"
+                  className="pw-card p-5 transition-colors hover:border-brand-blue/30"
                 >
-                  <div className="mb-5 flex items-center justify-between">
-                    <p className="text-sm font-medium text-brand-muted">{label}</p>
-                    <span className="grid size-9 place-items-center rounded-full bg-[#e5e9f6] text-brand-blue">
+                  <div className="mb-4 flex items-center justify-between gap-2">
+                    <p className="text-[13px] font-semibold text-brand-muted">{label}</p>
+                    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-tint text-brand-blue">
                       <Icon className="size-4" />
                     </span>
                   </div>
-                  <p className="text-3xl font-bold tracking-tight text-brand-ink">{value}</p>
-                  <p className="mt-1 text-xs text-brand-muted">{detail}</p>
+                  {isLoading && !overview ? (
+                    <div className="space-y-2">
+                      <Skeleton className="h-9 w-16 bg-slate-200/80" />
+                      <Skeleton className="h-3.5 w-28 bg-slate-100" />
+                    </div>
+                  ) : (
+                    <>
+                      <p className="text-3xl font-bold tracking-tight tabular-nums text-brand-navy">{value}</p>
+                      <p className="mt-1 text-xs font-medium text-brand-muted">{detail}</p>
+                    </>
+                  )}
                 </section>
               ))}
             </div>
@@ -328,9 +338,9 @@ export default function AdminDashboard() {
             {/* Primary Visualizations */}
             <DashboardCharts overview={overview} />
 
-            {/* Operational Event Ledger (High density, real data, clickable) */}
-            <section className="rounded-2xl border border-brand-line bg-white p-5 shadow-xs">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-line pb-4">
+            {/* Operational Event Ledger */}
+            <section className="pw-card p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-line/80 pb-4">
                 <div>
                   <h2 className="text-sm font-bold text-brand-navy">Recent activity</h2>
                   <p className="mt-0.5 text-xs text-brand-muted">
@@ -339,14 +349,14 @@ export default function AdminDashboard() {
                 </div>
                 <a
                   href="/admin/reports"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-brand-blue hover:underline"
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-brand-blue hover:bg-brand-tint/60 transition-colors"
                 >
                   <span>View all incident reports</span>
-                  <ArrowUpRight className="size-3" />
+                  <ArrowUpRight className="size-3.5" />
                 </a>
               </div>
 
-              <div className="mt-3 divide-y divide-brand-line">
+              <div className="mt-2 divide-y divide-brand-line/70">
                 {overview?.recent?.length > 0 ? (
                   overview.recent.slice(0, 7).map((item, index) => {
                     const isReport = item.type === 'Report'
@@ -360,15 +370,15 @@ export default function AdminDashboard() {
                     return (
                       <div
                         key={`${item.type}-${index}`}
-                        className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs transition-colors hover:bg-brand-paper/60 px-1 rounded-lg"
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl px-2 py-3 text-xs transition-colors hover:bg-brand-paper/70"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <span
-                            className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                            className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
                               isReport
-                                ? 'bg-[#e5e9f6] text-brand-blue'
+                                ? 'bg-brand-tint text-brand-blue'
                                 : isAnnouncement
-                                  ? 'bg-amber-100 text-amber-800'
+                                  ? 'bg-amber-100 text-amber-900'
                                   : 'bg-emerald-100 text-emerald-800'
                             }`}
                           >
@@ -377,7 +387,7 @@ export default function AdminDashboard() {
                           <div className="min-w-0">
                             <a
                               href={targetLink}
-                              className="font-bold text-brand-navy hover:text-brand-blue hover:underline truncate block max-w-[320px] sm:max-w-md lg:max-w-xl"
+                              className="font-semibold text-brand-navy hover:text-brand-blue hover:underline truncate block max-w-[320px] sm:max-w-md lg:max-w-xl"
                             >
                               {item.title}
                             </a>
@@ -386,7 +396,7 @@ export default function AdminDashboard() {
                         </div>
 
                         <div className="flex items-center gap-3 shrink-0 ml-auto">
-                          <span className="font-mono text-[11px] text-brand-muted">
+                          <span className="font-mono text-[11px] tabular-nums text-brand-muted">
                             {formatTimeAgo(item.when)}
                           </span>
                         </div>

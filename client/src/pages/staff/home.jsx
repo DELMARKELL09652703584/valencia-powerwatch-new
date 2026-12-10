@@ -210,14 +210,14 @@ export default function StaffHome() {
       <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-xl flex-1 px-4 pb-32 pt-5 md:pb-10">
         {/* USER GREETING */}
         <section className="mb-4">
-          <h1 className="portal-title">
+          <h1 className="text-[clamp(1.35rem,4.8vw,1.75rem)] font-bold leading-tight tracking-[-0.02em] text-brand-navy">
             {t('Hello, {name}', { name: staffName || t('Crew') })}
           </h1>
-          <p className="text-xs font-semibold text-brand-muted mt-0.5">Valencia City</p>
+          <p className="mt-0.5 text-xs font-medium text-brand-muted">Valencia City</p>
         </section>
 
         {/* ON DUTY STATUS CARD */}
-        <section className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-brand-line bg-white p-3.5">
+        <section className="pw-card mb-5 flex items-center justify-between gap-3 p-3.5">
           <div>
             <div className="flex items-center gap-2">
               <span
@@ -273,20 +273,20 @@ export default function StaffHome() {
         )}
 
         {!isLoading && !loadError && currentJob && (
-          <section className="relative mb-6 overflow-hidden rounded-3xl bg-brand-blue p-5 text-white shadow-[0_10px_25px_rgba(27,61,143,0.25)]">
+          <section className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-blue to-brand-navy p-5 text-white shadow-[0_12px_28px_-6px_rgba(20,38,92,0.34)]">
             {/* Top Badge & Reference Code */}
             <div className="relative z-10 flex items-center justify-between">
-              <span className="inline-flex items-center gap-1 rounded-full bg-brand-yellow px-2.5 py-1 text-xs font-black text-brand-navy shadow-xs">
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand-yellow px-2.5 py-1 text-xs font-bold text-brand-navy shadow-xs">
                 <Zap className="size-3 fill-current" />
                 <span>{t('Current job')}</span>
               </span>
-              <span className="font-mono text-xs font-bold text-brand-line tracking-wide">
+              <span className="font-mono text-xs font-semibold tabular-nums text-white/85 tracking-wide">
                 {currentJob.id}
               </span>
             </div>
 
             {/* Job Title */}
-            <h2 className="relative z-10 mt-3 text-xl font-black leading-snug tracking-tight text-white max-w-[20ch]">
+            <h2 className="relative z-10 mt-3 text-xl font-bold leading-snug tracking-tight text-white max-w-[22ch]">
               {currentJob.outageType}
             </h2>
 
@@ -332,7 +332,7 @@ export default function StaffHome() {
                   setSelectedStatus(currentJob.tone === 'resolved' ? 'resolved' : 'verified')
                   setShowStatusModal(true)
                 }}
-                className="flex h-11 items-center justify-center gap-1.5 rounded-2xl bg-brand-yellow text-xs sm:text-sm font-black text-brand-navy shadow-xs hover:bg-brand-yellow active:scale-[0.98] transition-all cursor-pointer"
+                className="flex h-11 items-center justify-center gap-1.5 rounded-2xl bg-brand-yellow text-xs sm:text-sm font-bold text-brand-navy shadow-xs hover:bg-[#f5cb00] active:scale-[0.98] transition-all cursor-pointer"
               >
                 <span>{t('Update status')}</span>
               </button>
@@ -341,7 +341,7 @@ export default function StaffHome() {
         )}
 
         {!isLoading && !loadError && !currentJob && (
-          <section className="mb-6 rounded-3xl border border-dashed border-brand-line bg-white p-8 text-center">
+          <section className="pw-card mb-6 border-dashed p-8 text-center">
             <p className="text-sm font-bold text-brand-navy">{t('No active job right now')}</p>
             <p className="mt-1 text-xs text-brand-muted">
               {t('Assignments appear here the moment an administrator assigns a report to you.')}
@@ -352,36 +352,35 @@ export default function StaffHome() {
         {/* ASSIGNED TO YOU SECTION */}
         <section>
           <div className="mb-2.5 flex items-center justify-between px-1">
-            <h2 className="text-base font-black text-brand-navy">{t('Assigned to you')}</h2>
-            <span className="text-xs font-bold text-brand-muted">{t('{count} jobs', { count: reports.length })}</span>
+            <h2 className="text-base font-bold text-brand-navy">{t('Assigned to you')}</h2>
+            <span className="text-xs font-semibold tabular-nums text-brand-muted">{t('{count} jobs', { count: reports.length })}</span>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {otherJobs.map((report) => (
               <a
                 key={report.id}
                 href="/staff/jobs"
-                className="flex items-center justify-between rounded-2xl border border-brand-line bg-white p-3.5 shadow-xs hover:border-brand-line active:scale-[0.99] transition-all no-underline"
+                className="pw-card flex items-start gap-3 p-3.5 transition-all hover:border-brand-blue/35 active:scale-[0.99] no-underline"
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#e5e9f6] text-brand-blue">
-                    <ClipboardList className="size-5" />
-                  </span>
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-extrabold text-brand-navy truncate leading-tight">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-tint text-brand-blue">
+                  <ClipboardList className="size-5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="text-sm font-bold leading-snug text-brand-navy break-words">
                       {report.outageType}
                     </h3>
-                    <p className="text-xs text-brand-muted font-medium truncate mt-0.5">
-                      {report.barangay ? t('Brgy. {barangay}', { barangay: report.barangay }) : report.location} · {t('Noticed {time}', { time: report.startedTime || report.date })}
-                    </p>
+                    <ReportStatusBadge tone={report.tone} status={report.status} />
                   </div>
-                </div>
-
-                <div className="ml-2 flex shrink-0 flex-wrap items-center justify-end gap-1.5">
-                  {report.hasPendingOfflineSync && <OfflinePendingBadge label="Pending sync" />}
-                  {report.isDemo && <ReportDemoBadge />}
-                  <ReportPriorityBadge priority={report.priority} />
-                  <ReportStatusBadge tone={report.tone} status={report.status} />
+                  <p className="mt-0.5 text-xs font-medium text-brand-muted truncate">
+                    {report.barangay ? t('Brgy. {barangay}', { barangay: report.barangay }) : report.location} · {t('Noticed {time}', { time: report.startedTime || report.date })}
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    {report.hasPendingOfflineSync && <OfflinePendingBadge label="Pending sync" />}
+                    {report.isDemo && <ReportDemoBadge />}
+                    <ReportPriorityBadge priority={report.priority} />
+                  </div>
                 </div>
               </a>
             ))}

@@ -142,15 +142,15 @@ function PortalLogin() {
 
   return (
     <PortalAuthLayout>
-      <div className="w-full rounded-2xl border border-brand-line bg-white p-6 shadow-[0_12px_30px_rgba(27,48,119,0.06)] sm:p-8 md:p-10">
-        <div className="mb-5 flex items-center justify-center gap-2.5 select-none sm:mb-6">
-          <img src={powerWatchLogo} alt="Valencia PowerWatch" className="size-8 rounded-xl object-contain sm:size-9" />
-          <span className="text-lg font-bold tracking-tight text-brand-navy sm:text-xl">PowerWatch</span>
+      <div className="w-full rounded-2xl border border-brand-line bg-white p-6 shadow-[0_12px_36px_-8px_rgba(20,38,92,0.12)] sm:p-8">
+        <div className="mb-4 flex items-center justify-center gap-2.5 select-none">
+          <img src={powerWatchLogo} alt="Valencia PowerWatch" className="size-9 rounded-xl object-contain shadow-xs ring-1 ring-black/5" />
+          <span className="text-lg font-bold tracking-tight text-brand-navy">PowerWatch</span>
         </div>
 
-        <div className="mb-6 text-center sm:mb-7">
-          <h1 className="text-2xl font-extrabold tracking-tight text-brand-navy sm:text-3xl">Sign in to PowerWatch</h1>
-          <p className="mt-1.5 text-xs leading-relaxed text-brand-muted sm:mt-2 sm:text-sm">
+        <div className="mb-5 text-center sm:mb-6">
+          <h1 className="text-2xl font-bold tracking-[-0.025em] text-brand-navy sm:text-[26px]">Sign in to PowerWatch</h1>
+          <p className="mt-1.5 text-xs leading-relaxed text-brand-muted sm:text-sm">
             Enter your email and password to access your account.
           </p>
         </div>

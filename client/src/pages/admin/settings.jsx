@@ -16,12 +16,12 @@ import { formatErrorMessage } from '../../lib/errors'
 
 const roleLabels = { admin: 'Administrator', staff: 'Staff', resident: 'Resident' }
 const builtInStatuses = [
-  { value: 'submitted', label: 'Submitted', note: 'Submitted by a resident and waiting for verification.' },
-  { value: 'verified', label: 'Verified', note: 'Verified and ready for field dispatch.' },
-  { value: 'dispatched', label: 'Dispatched', note: 'Assigned to a field crew or lineman.' },
-  { value: 'arrived', label: 'Arrived', note: 'Field crew confirmed arrival on site.' },
-  { value: 'resolved', label: 'Resolved', note: 'Service restored and report closed.' },
-  { value: 'rejected', label: 'Rejected', note: 'Terminal admin decision.' },
+  { value: 'submitted', label: 'Submitted', dot: 'bg-amber-500', note: 'Submitted by a resident and waiting for verification.' },
+  { value: 'verified', label: 'Verified', dot: 'bg-sky-600', note: 'Verified and ready for field dispatch.' },
+  { value: 'dispatched', label: 'Dispatched', dot: 'bg-indigo-600', note: 'Assigned to a field crew or lineman.' },
+  { value: 'arrived', label: 'Arrived', dot: 'bg-teal-600', note: 'Field crew confirmed arrival on site.' },
+  { value: 'resolved', label: 'Resolved', dot: 'bg-emerald-600', note: 'Service restored and report closed.' },
+  { value: 'rejected', label: 'Rejected', dot: 'bg-rose-500', note: 'Terminal admin decision.' },
 ]
 
 export default function AdminSettings() {
@@ -149,9 +149,9 @@ export default function AdminSettings() {
               <p className="rounded-2xl border border-[#f3c7c3] bg-white p-10 text-center text-sm font-bold text-[#b42318]">{loadError}</p>
             ) : (
               <div className="grid gap-6 xl:grid-cols-2">
-                <section className="rounded-2xl border border-brand-line bg-white p-5 shadow-xs">
+                <section className="pw-card p-5">
                   <div className="flex items-center gap-3">
-                    <span className="grid size-10 place-items-center rounded-xl bg-[#e5e9f6] text-brand-blue"><Settings2 className="size-5" /></span>
+                    <span className="grid size-10 place-items-center rounded-xl bg-brand-tint text-brand-blue"><Settings2 className="size-5" /></span>
                     <div>
                       <h2 className="font-bold text-brand-navy">Application settings</h2>
                       <p className="text-xs text-brand-muted">Public and operational values saved in Supabase.</p>
@@ -159,17 +159,17 @@ export default function AdminSettings() {
                   </div>
                   <div className="mt-5 space-y-4">
                     {settings.map((setting) => (
-                      <div key={setting.key} className="flex flex-col gap-2 border-b border-brand-line pb-4 last:border-0 last:pb-0 sm:flex-row sm:items-end">
+                      <div key={setting.key} className="flex flex-col gap-2 border-b border-brand-line/70 pb-4 last:border-0 last:pb-0 sm:flex-row sm:items-end">
                         <label className="min-w-0 flex-1 space-y-1.5 text-xs font-semibold text-brand-muted">
-                          {setting.key.replaceAll('_', ' ')}
+                          <span className="capitalize">{setting.key.replaceAll('_', ' ')}</span>
                           {setting.description && <span className="block font-normal normal-case text-brand-muted">{setting.description}</span>}
                           <input
                             value={setting.value}
                             onChange={(event) => setSettings((current) => current.map((row) => (row.key === setting.key ? { ...row, value: event.target.value } : row)))}
-                            className="h-10 w-full rounded-lg border border-brand-line bg-white px-3 text-sm font-normal text-brand-ink outline-none focus:border-brand-blue"
+                            className="h-10 w-full rounded-xl border border-brand-line bg-white px-3 text-sm font-normal text-brand-ink outline-none transition-all focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/15"
                           />
                         </label>
-                        <button type="button" onClick={() => saveSetting(setting)} disabled={isSaving} className="h-10 shrink-0 rounded-lg bg-brand-blue px-4 text-xs font-semibold text-white hover:bg-brand-navy disabled:opacity-60">
+                        <button type="button" onClick={() => saveSetting(setting)} disabled={isSaving} className="h-10 shrink-0 rounded-xl bg-brand-blue px-4 text-xs font-semibold text-white transition-colors hover:bg-brand-navy disabled:opacity-60 cursor-pointer">
                           {isSaving ? 'Saving…' : 'Save'}
                         </button>
                       </div>
@@ -177,36 +177,39 @@ export default function AdminSettings() {
                   </div>
                 </section>
 
-                <section className="rounded-2xl border border-brand-line bg-white p-5 shadow-xs">
+                <section className="pw-card p-5">
                   <h2 className="font-bold text-brand-navy">Built-in report statuses</h2>
                   <p className="mt-1 text-xs text-brand-muted">Statuses are fixed by the Supabase constraint so resident, staff and admin views stay aligned.</p>
-                  <div className="mt-4 space-y-3">
+                  <div className="mt-4 space-y-2.5">
                     {builtInStatuses.map((status) => (
-                      <div key={status.value} className="rounded-xl bg-brand-paper p-3">
-                        <p className="text-sm font-bold text-brand-navy">{status.label}</p>
-                        <p className="text-xs text-brand-muted">{status.note}</p>
+                      <div key={status.value} className="flex items-start gap-2.5 rounded-xl border border-brand-line/70 bg-brand-paper/75 p-3">
+                        <span className={`mt-1.5 size-2.5 shrink-0 rounded-full ${status.dot}`} aria-hidden="true" />
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-brand-navy">{status.label}</p>
+                          <p className="text-xs text-brand-muted">{status.note}</p>
+                        </div>
                       </div>
                     ))}
                   </div>
                 </section>
 
-                <section className="rounded-2xl border border-brand-line bg-white p-5 shadow-xs xl:col-span-2">
+                <section className="pw-card p-5 xl:col-span-2">
                   <h2 className="font-bold text-brand-navy">Roles and permissions</h2>
                   <p className="mt-1 text-xs text-brand-muted">Toggle what each role may do. RLS and route guards still enforce the three core roles.</p>
-                  <div className="mt-5 grid gap-5 lg:grid-cols-3">
+                  <div className="mt-5 grid gap-4 lg:grid-cols-3">
                     {Object.entries(permissionByRole).map(([role, rows]) => (
-                      <div key={role} className="rounded-xl border border-brand-line p-4">
+                      <div key={role} className="rounded-xl border border-brand-line bg-brand-paper/40 p-4">
                         <h3 className="font-bold text-brand-navy">{roleLabels[role] ?? role}</h3>
                         <div className="mt-3 space-y-2">
                           {rows.map((row) => (
-                            <label key={row.id} className="flex items-center justify-between gap-3 rounded-lg bg-brand-paper px-3 py-2 text-xs font-semibold text-brand-ink">
+                            <label key={row.id} className="flex items-center justify-between gap-3 rounded-xl border border-brand-line/70 bg-white px-3 py-2 text-xs font-semibold text-brand-ink cursor-pointer">
                               <span>{row.permission.replaceAll('_', ' ')}</span>
                               <input
                                 type="checkbox"
                                 checked={row.enabled}
                                 disabled={isSaving}
                                 onChange={() => togglePermission(row)}
-                                className="size-4 rounded border-brand-line accent-brand-blue"
+                                className="size-4 rounded border-brand-line accent-brand-blue cursor-pointer"
                               />
                             </label>
                           ))}
@@ -216,30 +219,30 @@ export default function AdminSettings() {
                   </div>
                 </section>
 
-                <section className="rounded-2xl border border-brand-line bg-white p-5 shadow-xs xl:col-span-2">
+                <section className="pw-card p-5 xl:col-span-2">
                   <h2 className="font-bold text-brand-navy">Report categories</h2>
                   <p className="mt-1 text-xs text-brand-muted">Rename, reorder or hide the outage categories used by the report form.</p>
-                  <div className="mt-5 space-y-3">
+                  <div className="mt-5 space-y-2.5">
                     {categories.map((category) => (
-                      <div key={category.id} className="grid gap-3 rounded-xl bg-brand-paper p-3 md:grid-cols-[160px_1fr_110px_auto]">
+                      <div key={category.id} className="grid gap-3 rounded-xl border border-brand-line/80 bg-brand-paper/65 p-3.5 md:grid-cols-[175px_1fr_96px_auto] md:items-end">
                         <div>
                           <p className="text-[10px] font-bold uppercase tracking-wider text-brand-muted">Value</p>
-                          <p className="text-sm font-bold text-brand-navy">{category.value}</p>
+                          <p className="font-mono text-xs font-semibold text-brand-navy">{category.value}</p>
                         </div>
                         <label className="space-y-1 text-xs font-semibold text-brand-muted">
                           Label
-                          <input value={category.label} onChange={(event) => setCategories((current) => current.map((row) => (row.id === category.id ? { ...row, label: event.target.value } : row)))} className="h-9 w-full rounded-lg border border-brand-line bg-white px-3 text-sm font-normal text-brand-ink outline-none focus:border-brand-blue" />
+                          <input value={category.label} onChange={(event) => setCategories((current) => current.map((row) => (row.id === category.id ? { ...row, label: event.target.value } : row)))} className="h-9 w-full rounded-xl border border-brand-line bg-white px-3 text-sm font-normal text-brand-ink outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/15" />
                         </label>
                         <label className="space-y-1 text-xs font-semibold text-brand-muted">
                           Sort
-                          <input value={category.sortOrder} onChange={(event) => setCategories((current) => current.map((row) => (row.id === category.id ? { ...row, sortOrder: event.target.value } : row)))} type="number" className="h-9 w-full rounded-lg border border-brand-line bg-white px-3 text-sm font-normal text-brand-ink outline-none focus:border-brand-blue" />
+                          <input value={category.sortOrder} onChange={(event) => setCategories((current) => current.map((row) => (row.id === category.id ? { ...row, sortOrder: event.target.value } : row)))} type="number" className="h-9 w-full rounded-xl border border-brand-line bg-white px-3 text-sm font-normal tabular-nums text-brand-ink outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/15" />
                         </label>
-                        <div className="flex items-center gap-2">
-                          <label className="flex items-center gap-2 text-xs font-semibold text-brand-navy">
-                            <input type="checkbox" checked={category.isActive} onChange={(event) => setCategories((current) => current.map((row) => (row.id === category.id ? { ...row, isActive: event.target.checked } : row)))} className="size-4 rounded border-brand-line accent-brand-blue" />
+                        <div className="flex h-9 items-center gap-3">
+                          <label className="flex items-center gap-2 text-xs font-semibold text-brand-navy cursor-pointer">
+                            <input type="checkbox" checked={category.isActive} onChange={(event) => setCategories((current) => current.map((row) => (row.id === category.id ? { ...row, isActive: event.target.checked } : row)))} className="size-4 rounded border-brand-line accent-brand-blue cursor-pointer" />
                             Active
                           </label>
-                          <button type="button" onClick={() => saveCategory(category)} disabled={isSaving} className="h-9 rounded-lg bg-brand-blue px-3 text-xs font-semibold text-white hover:bg-brand-navy disabled:opacity-60">
+                          <button type="button" onClick={() => saveCategory(category)} disabled={isSaving} className="h-9 rounded-xl bg-brand-blue px-3.5 text-xs font-semibold text-white transition-colors hover:bg-brand-navy disabled:opacity-60 cursor-pointer">
                             Save
                           </button>
                         </div>

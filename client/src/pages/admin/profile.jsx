@@ -198,79 +198,79 @@ export default function AdminProfile() {
               </div>
             ) : (
               <div className="space-y-5">
-                <section className="rounded-2xl border border-brand-line bg-white p-5 shadow-sm">
+                <section className="pw-card p-5">
                   <div className="flex items-start gap-4">
-                    <span className="grid size-14 shrink-0 place-items-center rounded-full bg-brand-blue text-lg font-black text-white ring-4 ring-brand-yellow">
+                    <span className="grid size-14 shrink-0 place-items-center rounded-full bg-brand-blue text-lg font-bold text-white ring-4 ring-brand-yellow shadow-xs">
                       <UserRound className="size-7" />
                     </span>
                     <div className="min-w-0">
                       <h2 className="text-lg font-bold text-brand-navy">{profile.name || 'Administrator'}</h2>
                       <p className="truncate text-sm text-brand-muted">{profile.email}</p>
                       <div className="mt-2 flex flex-wrap gap-2">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e5e9f6] px-2.5 py-1 text-xs font-bold text-brand-blue">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-tint px-2.5 py-1 text-xs font-bold text-brand-blue">
                           <ShieldCheck className="size-3.5" />
                           {profile.role || 'admin'}
                         </span>
                         <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${profile.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>
                           {profile.isActive ? 'Active' : 'Deactivated'}
                         </span>
-                        {profile.position && <span className="rounded-full bg-brand-paper px-2.5 py-1 text-xs font-bold text-brand-muted">{profile.position}</span>}
+                        {profile.position && <span className="rounded-full bg-brand-paper px-2.5 py-1 text-xs font-semibold text-brand-muted">{profile.position}</span>}
                       </div>
                     </div>
                   </div>
                 </section>
 
-                {formError && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-[#b42318]">{formError}</p>}
+                {formError && <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-[#b42318]">{formError}</p>}
 
-                <form onSubmit={saveProfile} className="rounded-2xl border border-brand-line bg-white p-5 shadow-sm">
+                <form onSubmit={saveProfile} className="pw-card p-5">
                   <h2 className="font-bold text-brand-navy">Profile details</h2>
                   <div className="mt-4 grid gap-4 sm:grid-cols-2">
                     <label className="space-y-1.5 text-xs font-semibold text-brand-muted">
                       Full name
-                      <input value={profile.name} onChange={(event) => setProfile((current) => ({ ...current, name: event.target.value }))} className="h-10 w-full rounded-lg border border-brand-line bg-white px-3 text-sm text-brand-ink outline-none focus:border-brand-blue" />
+                      <input value={profile.name} onChange={(event) => setProfile((current) => ({ ...current, name: event.target.value }))} className="h-10 w-full rounded-xl border border-brand-line bg-white px-3 text-sm text-brand-ink outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/15" />
                     </label>
                     <label className="space-y-1.5 text-xs font-semibold text-brand-muted">
                       Contact number
-                      <input value={profile.contactNumber} onChange={(event) => setProfile((current) => ({ ...current, contactNumber: event.target.value }))} className="h-10 w-full rounded-lg border border-brand-line bg-white px-3 text-sm text-brand-ink outline-none focus:border-brand-blue" />
+                      <input value={profile.contactNumber} onChange={(event) => setProfile((current) => ({ ...current, contactNumber: event.target.value }))} className="h-10 w-full rounded-xl border border-brand-line bg-white px-3 text-sm text-brand-ink outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/15" />
                     </label>
                     <label className="space-y-1.5 text-xs font-semibold text-brand-muted">
                       ID number
-                      <input value={profile.idNumber} onChange={(event) => setProfile((current) => ({ ...current, idNumber: event.target.value }))} className="h-10 w-full rounded-lg border border-brand-line bg-white px-3 text-sm text-brand-ink outline-none focus:border-brand-blue" />
+                      <input value={profile.idNumber} onChange={(event) => setProfile((current) => ({ ...current, idNumber: event.target.value }))} className="h-10 w-full rounded-xl border border-brand-line bg-white px-3 text-sm text-brand-ink outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/15" />
                     </label>
                     <label className="space-y-1.5 text-xs font-semibold text-brand-muted">
                       Position
-                      <input value={profile.position} onChange={(event) => setProfile((current) => ({ ...current, position: event.target.value }))} className="h-10 w-full rounded-lg border border-brand-line bg-white px-3 text-sm text-brand-ink outline-none focus:border-brand-blue" />
+                      <input value={profile.position} onChange={(event) => setProfile((current) => ({ ...current, position: event.target.value }))} className="h-10 w-full rounded-xl border border-brand-line bg-white px-3 text-sm text-brand-ink outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/15" />
                     </label>
                     <label className="space-y-1.5 text-xs font-semibold text-brand-muted sm:col-span-2">
                       Address
-                      <input value={profile.address} onChange={(event) => setProfile((current) => ({ ...current, address: event.target.value }))} className="h-10 w-full rounded-lg border border-brand-line bg-white px-3 text-sm text-brand-ink outline-none focus:border-brand-blue" />
+                      <input value={profile.address} onChange={(event) => setProfile((current) => ({ ...current, address: event.target.value }))} className="h-10 w-full rounded-xl border border-brand-line bg-white px-3 text-sm text-brand-ink outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/15" />
                     </label>
                   </div>
-                  <button type="submit" disabled={isSaving} className="mt-5 h-10 rounded-lg bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-navy disabled:opacity-60">
+                  <button type="submit" disabled={isSaving} className="mt-5 h-10 rounded-xl bg-brand-blue px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-navy disabled:opacity-60 cursor-pointer">
                     {isSaving ? 'Saving…' : 'Save profile'}
                   </button>
                 </form>
 
                 <section className="grid gap-5 md:grid-cols-2">
-                  <form onSubmit={changeEmail} className="rounded-2xl border border-brand-line bg-white p-5 shadow-sm">
+                  <form onSubmit={changeEmail} className="pw-card p-5">
                     <h2 className="flex items-center gap-2 font-bold text-brand-navy">
                       <Mail className="size-4 text-brand-blue" />
                       Change email
                     </h2>
-                    <input value={profile.email} onChange={(event) => setProfile((current) => ({ ...current, email: event.target.value }))} type="email" className="mt-4 h-10 w-full rounded-lg border border-brand-line bg-white px-3 text-sm text-brand-ink outline-none focus:border-brand-blue" />
-                    <button type="submit" disabled={isChangingEmail} className="mt-4 h-10 rounded-lg bg-brand-navy px-4 text-sm font-semibold text-white hover:bg-brand-blue disabled:opacity-60">
+                    <input value={profile.email} onChange={(event) => setProfile((current) => ({ ...current, email: event.target.value }))} type="email" className="mt-4 h-10 w-full rounded-xl border border-brand-line bg-white px-3 text-sm text-brand-ink outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/15" />
+                    <button type="submit" disabled={isChangingEmail} className="mt-4 h-10 rounded-xl bg-brand-navy px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-blue disabled:opacity-60 cursor-pointer">
                       {isChangingEmail ? 'Updating…' : 'Update email'}
                     </button>
                   </form>
 
-                  <form onSubmit={changePassword} className="rounded-2xl border border-brand-line bg-white p-5 shadow-sm">
+                  <form onSubmit={changePassword} className="pw-card p-5">
                     <h2 className="flex items-center gap-2 font-bold text-brand-navy">
                       <Lock className="size-4 text-brand-blue" />
                       Change password
                     </h2>
-                    <input value={password} onChange={(event) => setPassword(event.target.value)} type="password" autoComplete="new-password" placeholder="New password" className="mt-4 h-10 w-full rounded-lg border border-brand-line bg-white px-3 text-sm text-brand-ink outline-none focus:border-brand-blue" />
-                    <input value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} type="password" autoComplete="new-password" placeholder="Confirm password" className="mt-3 h-10 w-full rounded-lg border border-brand-line bg-white px-3 text-sm text-brand-ink outline-none focus:border-brand-blue" />
-                    <button type="submit" disabled={isChangingPassword} className="mt-4 h-10 rounded-lg bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-navy disabled:opacity-60">
+                    <input value={password} onChange={(event) => setPassword(event.target.value)} type="password" autoComplete="new-password" placeholder="New password" className="mt-4 h-10 w-full rounded-xl border border-brand-line bg-white px-3 text-sm text-brand-ink outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/15" />
+                    <input value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} type="password" autoComplete="new-password" placeholder="Confirm password" className="mt-3 h-10 w-full rounded-xl border border-brand-line bg-white px-3 text-sm text-brand-ink outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/15" />
+                    <button type="submit" disabled={isChangingPassword} className="mt-4 h-10 rounded-xl bg-brand-blue px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-navy disabled:opacity-60 cursor-pointer">
                       {isChangingPassword ? 'Changing…' : 'Change password'}
                     </button>
                   </form>

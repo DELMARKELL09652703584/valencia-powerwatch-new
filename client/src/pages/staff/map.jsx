@@ -993,11 +993,11 @@ export default function StaffMap() {
           className="absolute inset-x-0 bottom-(--portal-map-inset) z-[510] px-2.5 sm:px-4 pointer-events-none"
         >
           <div className="mx-auto w-full min-w-0 max-w-md pointer-events-auto">
-            <div className="max-h-[min(36dvh,18.5rem)] overflow-y-auto overflow-x-hidden overscroll-contain rounded-3xl border border-brand-line bg-white p-3.5 shadow-[0_8px_30px_rgba(23,43,104,0.16)] sm:p-4">
+            <div className="max-h-[min(34dvh,17rem)] overflow-y-auto overflow-x-hidden overscroll-contain rounded-2xl border border-brand-line bg-white/98 p-3 shadow-[0_12px_32px_rgba(20,38,92,0.16)] backdrop-blur-md sm:p-3.5">
 
               {/* Header: Title + Status Badge */}
               <div className="flex min-w-0 items-start justify-between gap-2">
-                <h2 className="min-w-0 flex-1 break-words text-sm font-black tracking-tight text-brand-navy leading-snug">
+                <h2 className="min-w-0 flex-1 break-words text-sm font-bold tracking-tight text-brand-navy leading-snug">
                   {cardJob.outageType}
                 </h2>
                 <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
@@ -1050,7 +1050,7 @@ export default function StaffMap() {
                       type="button"
                       onClick={handleMarkResolved}
                       disabled={isSubmitting}
-                      className="flex h-11 items-center justify-center rounded-2xl bg-brand-yellow px-3 text-xs font-black text-brand-navy shadow-xs hover:bg-brand-yellow active:scale-[0.98] transition-all disabled:opacity-60 cursor-pointer"
+                      className="flex h-11 items-center justify-center rounded-2xl bg-brand-yellow px-3 text-xs font-bold text-brand-navy shadow-xs hover:bg-[#f5cb00] active:scale-[0.98] transition-all disabled:opacity-60 cursor-pointer"
                     >
                       {t('Mark resolved')}
                     </button>

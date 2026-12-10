@@ -4,23 +4,29 @@ import { useLanguage } from '../../lib/i18n'
 import { getReportStageMeta, priorityLabels } from '../../lib/reports'
 
 const toneClasses = {
-  submitted: 'bg-[#fff1a8] text-brand-warning border-[#fde067]',
-  pending: 'bg-[#fff1a8] text-brand-warning border-[#fde067]',
-  verified: 'bg-[#e5e9f6] text-brand-blue border-brand-line',
-  dispatched: 'bg-blue-100 text-blue-800 border-blue-200',
-  arrived: 'bg-teal-100 text-teal-800 border-teal-200',
-  resolved: 'bg-[#d9f9e8] text-[#137a48] border-[#b6f0d1]',
-  rejected: 'bg-red-50 text-[#b42318] border-red-200',
+  submitted: 'bg-amber-100 text-amber-900 border-amber-300/80',
+  pending: 'bg-amber-100 text-amber-900 border-amber-300/80',
+  verified: 'bg-sky-50 text-sky-800 border-sky-200',
+  dispatched: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+  arrived: 'bg-teal-50 text-teal-800 border-teal-200',
+  resolved: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  rejected: 'bg-rose-50 text-rose-800 border-rose-200',
 }
 
 export function ReportOutageLink() {
   const { t } = useLanguage()
   return (
-    <a href="/community/reports/new" className="mb-4 flex min-h-14 items-center justify-between gap-3 rounded-xl bg-brand-yellow px-4 text-sm font-extrabold text-brand-navy no-underline sm:mb-5">
-      <span className="flex min-w-0 items-center gap-2">
-        <FilePlus2 className="size-5 shrink-0" aria-hidden="true" /> {t('Report an interruption')}
+    <a
+      href="/community/reports/new"
+      className="group mb-4 flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-brand-yellow px-4 text-sm font-bold text-brand-navy no-underline shadow-[0_6px_18px_-4px_rgba(234,179,8,0.45)] transition-all hover:bg-[#f7cd00] active:scale-[0.99] sm:mb-5"
+    >
+      <span className="flex min-w-0 items-center gap-2.5">
+        <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-brand-navy/10">
+          <FilePlus2 className="size-4.5" aria-hidden="true" />
+        </span>
+        <span>{t('Report an interruption')}</span>
       </span>
-      <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
+      <ChevronRight className="size-5 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
     </a>
   )
 }
@@ -93,9 +99,9 @@ export function OfflinePendingBadge({ status = 'pending', label } = {}) {
 }
 
 const priorityClasses = {
-  high: 'bg-red-50 text-[#b42318] border-red-200',
-  medium: 'bg-[#fff1a8] text-brand-warning border-[#fde067]',
-  low: 'bg-[#e5e9f6] text-brand-muted border-brand-line',
+  high: 'bg-rose-50 text-rose-800 border-rose-200',
+  medium: 'bg-amber-100 text-amber-900 border-amber-300/80',
+  low: 'bg-slate-100 text-slate-700 border-slate-200',
 }
 
 export function ReportPriorityBadge({ priority = 'medium' }) {
@@ -104,7 +110,7 @@ export function ReportPriorityBadge({ priority = 'medium' }) {
   return (
     <Badge
       variant="outline"
-      className={`h-auto shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${priorityClasses[key] ?? priorityClasses.medium}`}
+      className={`h-auto shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${priorityClasses[key] ?? priorityClasses.medium}`}
     >
       {t(priorityLabels[key] ?? key)}
     </Badge>

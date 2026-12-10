@@ -216,12 +216,12 @@ export default function StaffProfile() {
 
         {/* STAFF IDENTITY CARD */}
         <section
-          className="rounded-3xl border border-brand-line bg-white p-4 shadow-[0_4px_20px_rgba(23,43,104,0.04)] flex items-center gap-4"
+          className="pw-card flex items-center gap-4 p-4"
           aria-label={t('Staff identity card')}
         >
           {/* Avatar Circle with Yellow Accent Ring */}
-          <div className="relative flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-blue ring-[3.5px] ring-brand-yellow shadow-sm">
-            <span className="text-lg font-black text-white tracking-wider">{initialsOf(staff.name)}</span>
+          <div className="relative flex size-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-blue to-brand-navy ring-[3px] ring-brand-yellow shadow-sm">
+            <span className="text-base font-bold text-white tracking-wider">{initialsOf(staff.name)}</span>
           </div>
 
           {/* Staff Meta */}
@@ -245,15 +245,15 @@ export default function StaffProfile() {
           <h2 className="mb-2 px-1 text-xs font-bold uppercase tracking-wider text-brand-muted">
             {t('Work History')}
           </h2>
-          <div className="rounded-2xl border border-brand-line bg-white p-3.5 shadow-[0_4px_20px_rgba(23,43,104,0.04)]">
-            <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-xl bg-brand-paper p-3">
-                <span className="block text-[10px] font-bold uppercase text-brand-muted">{t('Completed')}</span>
-                <span className="text-xl font-black text-brand-navy">{history.completed}</span>
+          <div className="pw-card p-3.5">
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="rounded-xl border border-brand-line/60 bg-brand-paper p-3">
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-brand-muted">{t('Completed')}</span>
+                <span className="text-xl font-bold tabular-nums text-brand-navy">{history.completed}</span>
               </div>
-              <div className="rounded-xl bg-brand-paper p-3">
-                <span className="block text-[10px] font-bold uppercase text-brand-muted">{t('Active')}</span>
-                <span className="text-xl font-black text-brand-navy">{history.active}</span>
+              <div className="rounded-xl border border-brand-line/60 bg-brand-paper p-3">
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-brand-muted">{t('Active')}</span>
+                <span className="text-xl font-bold tabular-nums text-brand-navy">{history.active}</span>
               </div>
             </div>
             {history.recent.length > 0 && (
@@ -286,7 +286,7 @@ export default function StaffProfile() {
           <h2 className="mb-2 px-1 text-xs font-bold uppercase tracking-wider text-brand-muted">
             {t('Duty and Location')}
           </h2>
-          <div className="overflow-hidden rounded-2xl border border-brand-line bg-white shadow-[0_4px_20px_rgba(23,43,104,0.04)] divide-y divide-brand-paper">
+          <div className="pw-card overflow-hidden divide-y divide-brand-line/60">
             {/* On duty */}
             <div className="flex items-center justify-between p-3.5">
               <div className="flex items-center gap-3">
@@ -351,7 +351,7 @@ export default function StaffProfile() {
           <h2 className="mb-2 px-1 text-xs font-bold uppercase tracking-wider text-brand-muted">
             {t('Notifications')}
           </h2>
-          <div className="overflow-hidden rounded-2xl border border-brand-line bg-white shadow-[0_4px_20px_rgba(23,43,104,0.04)] divide-y divide-brand-paper">
+          <div className="pw-card overflow-hidden divide-y divide-brand-line/60">
             <PhonePushToggleRow userId={userId} role="staff" onNotify={showToast} />
             {/* New assignments */}
             <div className="flex items-center justify-between p-3.5">
@@ -414,7 +414,7 @@ export default function StaffProfile() {
           <h2 className="mb-2 px-1 text-xs font-bold uppercase tracking-wider text-brand-muted">
             {t('Account')}
           </h2>
-          <div className="overflow-hidden rounded-2xl border border-brand-line bg-white shadow-[0_4px_20px_rgba(23,43,104,0.04)] divide-y divide-brand-paper">
+          <div className="pw-card overflow-hidden divide-y divide-brand-line/60">
             <button
               type="button"
               onClick={() => setShowLanguageModal(true)}

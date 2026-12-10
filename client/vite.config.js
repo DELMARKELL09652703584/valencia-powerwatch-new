@@ -42,7 +42,7 @@ export default defineConfig({
       manifest: false,
       workbox: {
         importScripts: ["/push-sw.js"],
-        globPatterns: ["**/*.{js,css,html,svg,png,jpg,json,webmanifest}"],
+        globPatterns: ["**/*.{js,css,html,svg,png,jpg,woff2,json,webmanifest}"],
         clientsClaim: true,
         navigateFallback: "/index.html",
         navigateFallbackAllowlist: [/^\/.*$/],

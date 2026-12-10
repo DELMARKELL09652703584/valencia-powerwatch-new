@@ -791,7 +791,7 @@ export default function AdminMap() {
             <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">
               <div
                 ref={mapContainerRef}
-                className="relative min-h-[420px] flex-1 overflow-hidden rounded-2xl border border-brand-line bg-white shadow-xs lg:min-h-0"
+                className="pw-card relative min-h-[420px] flex-1 overflow-hidden lg:min-h-0"
               >
                 <MapContainer
                   ref={mapRef}
@@ -1006,7 +1006,7 @@ export default function AdminMap() {
               </div>
 
               {/* Sidebar Panel with Tabs: Reports & Field Teams */}
-              <aside className="flex max-h-[520px] w-full shrink-0 flex-col overflow-hidden rounded-2xl border border-brand-line bg-white shadow-xs lg:max-h-none lg:min-h-0 lg:w-[350px]">
+              <aside className="pw-card flex max-h-[520px] w-full shrink-0 flex-col overflow-hidden lg:max-h-none lg:min-h-0 lg:w-[350px]">
                 {/* Tab switcher */}
                 <div className="grid grid-cols-2 border-b border-brand-line bg-brand-paper/50 p-1.5 gap-1.5 shrink-0">
                   <button

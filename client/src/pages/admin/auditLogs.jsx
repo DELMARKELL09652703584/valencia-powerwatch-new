@@ -582,8 +582,8 @@ export default function AdminAuditLogs() {
                                   {log.entityType}
                                 </span>
                                 {log.entityId && (
-                                  <span className="font-mono text-xs text-brand-muted">
-                                    #{log.entityId.slice(0, 10)}
+                                  <span className="font-mono text-xs tabular-nums text-brand-muted">
+                                    #{log.entityId.length > 20 ? `${log.entityId.slice(0, 8)}…` : log.entityId}
                                   </span>
                                 )}
                               </div>

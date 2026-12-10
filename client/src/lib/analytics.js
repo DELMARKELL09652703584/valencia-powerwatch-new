@@ -87,10 +87,10 @@ export async function loadAnalyticsOverview({ includeDemo = false } = {}) {
 
   const statusDistribution = [
     { status: 'submitted', label: 'Submitted', count: byStatus.submitted ?? 0, fill: '#d97706' },
-    { status: 'verified', label: 'Verified', count: byStatus.verified ?? 0, fill: '#2563eb' },
-    { status: 'dispatched', label: 'Dispatched', count: byStatus.dispatched ?? 0, fill: '#1d4ed8' },
-    { status: 'arrived', label: 'Arrived', count: byStatus.arrived ?? 0, fill: '#0f766e' },
-    { status: 'resolved', label: 'Resolved', count: byStatus.resolved ?? 0, fill: '#10b981' },
+    { status: 'verified', label: 'Verified', count: byStatus.verified ?? 0, fill: '#0284c7' },
+    { status: 'dispatched', label: 'Dispatched', count: byStatus.dispatched ?? 0, fill: '#4f46e5' },
+    { status: 'arrived', label: 'Arrived', count: byStatus.arrived ?? 0, fill: '#0d9488' },
+    { status: 'resolved', label: 'Resolved', count: byStatus.resolved ?? 0, fill: '#16a34a' },
     { status: 'rejected', label: 'Rejected', count: byStatus.rejected ?? 0, fill: '#94a3b8' },
   ]
 

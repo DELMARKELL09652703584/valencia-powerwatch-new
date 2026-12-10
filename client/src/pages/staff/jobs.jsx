@@ -265,11 +265,11 @@ export default function StaffJobs() {
             return (
               <article
                 key={report.id}
-                className="min-w-0 rounded-3xl border border-brand-line bg-white p-4 sm:p-5 shadow-[0_4px_20px_rgba(23,43,104,0.04)]"
+                className="pw-card min-w-0 p-4 sm:p-5"
               >
                 {/* Header: Title + Priority + Status Badge */}
                 <div className="flex items-start justify-between gap-2">
-                  <h2 className="min-w-0 text-base font-extrabold leading-snug text-brand-navy break-words">
+                  <h2 className="min-w-0 text-base font-bold leading-snug text-brand-navy break-words">
                     {report.outageType}
                   </h2>
                   <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">

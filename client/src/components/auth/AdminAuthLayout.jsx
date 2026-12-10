@@ -2,29 +2,38 @@ import electricityIllustration from '../../assets/electricity.png'
 
 export function AdminAuthLayout({ children }) {
   return (
-    <main className="relative flex min-h-screen w-full items-center justify-center overflow-x-clip bg-brand-paper px-4 py-8 text-brand-navy selection:bg-brand-yellow selection:text-brand-navy sm:px-6 sm:py-10 lg:p-12">
+    <main className="relative flex min-h-screen w-full items-center justify-center overflow-x-clip bg-[radial-gradient(circle_at_15%_15%,rgba(36,68,154,0.08),transparent_45%),radial-gradient(circle_at_85%_85%,rgba(255,213,0,0.08),transparent_40%)] bg-brand-paper px-4 py-8 text-brand-navy selection:bg-brand-yellow selection:text-brand-navy sm:px-6 sm:py-10 lg:p-12">
       {/* Decorative Faint Orbital Circles */}
       <div
-        className="pointer-events-none absolute -left-44 -top-44 size-[640px] rounded-full border border-brand-line/80"
+        className="pointer-events-none absolute -left-44 -top-44 size-[640px] rounded-full border border-brand-line/70"
         aria-hidden="true"
       />
       <div
-        className="pointer-events-none absolute -bottom-72 -right-44 size-[720px] rounded-full border border-brand-line/80"
+        className="pointer-events-none absolute -bottom-72 -right-44 size-[720px] rounded-full border border-brand-line/70"
         aria-hidden="true"
       />
 
-      <div className="relative z-10 mx-auto flex w-full max-w-[1280px] flex-col items-center justify-center gap-2 sm:gap-4 md:flex-row md:justify-between md:gap-20 lg:gap-28 xl:gap-36">
-        {/* Illustration: Visible on mobile stacked on top, and left side on desktop */}
-        <div className="flex w-full max-w-[270px] sm:max-w-[320px] md:max-w-[440px] lg:max-w-[460px] flex-col items-center justify-center select-none -mb-2 sm:-mb-3 md:mb-0">
+      <div className="relative z-10 mx-auto flex w-full max-w-[1160px] flex-col items-center justify-center gap-4 sm:gap-6 md:flex-row md:justify-between md:gap-16 lg:gap-24">
+        {/* Illustration & Utility Identity */}
+        <div className="flex w-full max-w-[240px] sm:max-w-[300px] md:max-w-[440px] flex-col items-center justify-center select-none md:items-start">
           <img
             src={electricityIllustration}
             alt="Power transmission tower with a lightning bolt"
-            className="w-full max-h-[250px] sm:max-h-[290px] md:max-h-[440px] object-contain drop-shadow-sm transition-transform duration-300 hover:scale-[1.01]"
+            className="w-full max-h-[210px] sm:max-h-[260px] md:max-h-[400px] object-contain drop-shadow-sm"
           />
+          <div className="mt-4 hidden max-w-sm md:block">
+            <span className="inline-flex items-center gap-2 rounded-full border border-brand-line bg-white/85 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-brand-blue shadow-xs">
+              <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+              Valencia City Operations
+            </span>
+            <p className="mt-2.5 text-sm leading-6 text-brand-muted">
+              Centralized grid incident intake, crew dispatch coordination, and restoration tracking.
+            </p>
+          </div>
         </div>
 
-        {/* Login Card: Sized for both mobile and desktop screens */}
-        <div className="w-full max-w-[380px] sm:max-w-[430px] md:max-w-[450px] shrink-0">
+        {/* Login Card */}
+        <div className="w-full max-w-[390px] sm:max-w-[430px] shrink-0">
           {children}
         </div>
       </div>

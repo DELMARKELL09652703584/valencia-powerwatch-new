@@ -68,7 +68,7 @@ function TableRow({
     <tr
       data-slot="table-row"
       className={cn(
-        "border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted",
+        "border-b border-brand-line/70 transition-colors hover:bg-slate-50/80 has-aria-expanded:bg-slate-50/80 data-[state=selected]:bg-brand-tint/40",
         className
       )}
       {...props}

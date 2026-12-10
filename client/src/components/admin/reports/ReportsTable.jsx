@@ -76,32 +76,32 @@ export function ReportsTable({
     <div className="hidden lg:block">
     <Table>
       <TableHeader className="[&_tr]:border-brand-line">
-        <TableRow className="border-brand-line bg-brand-paper/80 hover:bg-brand-paper/80">
-          <TableHead className="h-11 pl-5 pr-3 text-[11px] font-bold uppercase tracking-wider text-brand-muted">
+        <TableRow className="border-brand-line bg-brand-paper/90 hover:bg-brand-paper/90">
+          <TableHead className="h-10 pl-4 pr-2 text-[11px] font-bold uppercase tracking-wider text-brand-muted">
             Report ID
           </TableHead>
-          <TableHead className="h-11 px-3 text-[11px] font-bold uppercase tracking-wider text-brand-muted">
+          <TableHead className="h-10 px-2.5 text-[11px] font-bold uppercase tracking-wider text-brand-muted">
             Report
           </TableHead>
-          <TableHead className="h-11 px-3 text-[11px] font-bold uppercase tracking-wider text-brand-muted">
+          <TableHead className="h-10 px-2.5 text-[11px] font-bold uppercase tracking-wider text-brand-muted">
             Priority
           </TableHead>
-          <TableHead className="h-11 px-3 text-[11px] font-bold uppercase tracking-wider text-brand-muted">
+          <TableHead className="h-10 px-2.5 text-[11px] font-bold uppercase tracking-wider text-brand-muted">
             Resident
           </TableHead>
-          <TableHead className="h-11 px-3 text-[11px] font-bold uppercase tracking-wider text-brand-muted">
+          <TableHead className="h-10 px-2.5 text-[11px] font-bold uppercase tracking-wider text-brand-muted">
             Barangay
           </TableHead>
-          <TableHead className="h-11 px-3 text-[11px] font-bold uppercase tracking-wider text-brand-muted">
+          <TableHead className="h-10 px-2.5 text-[11px] font-bold uppercase tracking-wider text-brand-muted">
             Noticed
           </TableHead>
-          <TableHead className="h-11 px-3 text-[11px] font-bold uppercase tracking-wider text-brand-muted">
+          <TableHead className="h-10 px-2.5 text-[11px] font-bold uppercase tracking-wider text-brand-muted">
             Status
           </TableHead>
-          <TableHead className="hidden h-11 px-3 text-[11px] font-bold uppercase tracking-wider text-brand-muted md:table-cell">
+          <TableHead className="hidden h-10 px-2.5 text-[11px] font-bold uppercase tracking-wider text-brand-muted md:table-cell">
             Assigned Crew
           </TableHead>
-          <TableHead className="h-11 pl-3 pr-5 text-right text-[11px] font-bold uppercase tracking-wider text-brand-muted">
+          <TableHead className="h-10 pl-2 pr-4 text-right text-[11px] font-bold uppercase tracking-wider text-brand-muted">
             Action
           </TableHead>
         </TableRow>
@@ -215,15 +215,15 @@ export function ReportsTable({
               <TableRow
                 key={report.id}
                 onClick={() => onOpenReview(report)}
-                className="group border-brand-line transition-colors hover:bg-brand-paper/70 cursor-pointer"
+                className="group border-brand-line/70 transition-colors hover:bg-slate-50/90 cursor-pointer"
               >
-                <TableCell className="py-3.5 pl-5 pr-3 font-mono text-xs font-bold text-brand-navy">
+                <TableCell className="py-3 pl-4 pr-2 font-mono text-xs font-semibold tabular-nums text-brand-navy">
                   {report.id}
                 </TableCell>
 
-                <TableCell className="px-3 py-3.5">
+                <TableCell className="px-2.5 py-3">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <p className="text-sm font-bold text-brand-navy transition-colors group-hover:text-brand-blue">
+                    <p className="max-w-[20ch] truncate text-sm font-semibold text-brand-navy transition-colors group-hover:text-brand-blue" title={report.outageType}>
                       {report.outageType}
                     </p>
                     {report.isDemo && <ReportDemoBadge />}
@@ -248,47 +248,47 @@ export function ReportsTable({
                   </div>
                 </TableCell>
 
-                <TableCell className="px-3">
+                <TableCell className="px-2.5">
                   <ReportPriorityBadge priority={report.priority} />
                 </TableCell>
 
-                <TableCell className="px-3 text-sm font-medium text-brand-ink">
+                <TableCell className="px-2.5 text-[13px] font-medium text-brand-ink">
                   <span
-                    className="block max-w-[18ch] truncate"
+                    className="block max-w-[15ch] truncate"
                     title={report.residentName || undefined}
                   >
                     {report.residentName || 'Unknown'}
                   </span>
                 </TableCell>
 
-                <TableCell className="px-3 text-sm font-semibold text-brand-ink">
+                <TableCell className="px-2.5 text-[13px] font-semibold text-brand-ink">
                   {report.barangay ? `Brgy. ${report.barangay}` : '—'}
                 </TableCell>
 
-                <TableCell className="px-3 text-xs font-medium whitespace-nowrap tabular-nums text-brand-muted">
+                <TableCell className="px-2.5 text-xs font-medium whitespace-nowrap tabular-nums text-brand-muted">
                   {report.startedTime || report.date || '—'}
                 </TableCell>
 
-                <TableCell className="px-3">
+                <TableCell className="px-2.5">
                   <ReportStatusBadge tone={report.tone} status={report.status} />
                 </TableCell>
 
-                <TableCell className="hidden px-3 md:table-cell">
+                <TableCell className="hidden px-2.5 md:table-cell">
                   {report.assignedTeamId && teamNames[report.assignedTeamId] ? (
                     <span
-                      className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-bold text-brand-blue"
+                      className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-800"
                       title={teamNames[report.assignedTeamId]}
                     >
                       {teamNames[report.assignedTeamId]}
                     </span>
                   ) : assignedName ? (
-                    <span className="block max-w-[18ch] truncate text-sm font-semibold text-brand-ink" title={assignedName}>
+                    <span className="block max-w-[15ch] truncate text-[13px] font-semibold text-brand-ink" title={assignedName}>
                       {assignedName}
                     </span>
                   ) : rowStageKey === 'verified' ? (
                     <Badge
                       variant="outline"
-                      className="h-auto rounded-full border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800"
+                      className="h-auto rounded-full border-amber-300/80 bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900"
                     >
                       Needs dispatch
                     </Badge>
@@ -300,7 +300,7 @@ export function ReportsTable({
                 </TableCell>
 
                 <TableCell
-                  className="pl-3 pr-5 text-right"
+                  className="pl-2 pr-4 text-right"
                   onClick={(event) => event.stopPropagation()}
                 >
                   <Button
@@ -308,7 +308,7 @@ export function ReportsTable({
                     variant="outline"
                     size="sm"
                     onClick={() => onOpenReview(report)}
-                    className="h-8 gap-1 rounded-lg border-brand-line bg-white px-3 text-xs font-bold text-brand-navy shadow-2xs hover:border-brand-blue hover:bg-[#e5e9f6] hover:text-brand-blue cursor-pointer"
+                    className="h-8 gap-1 rounded-lg border-brand-line bg-white px-2.5 text-xs font-semibold text-brand-navy shadow-2xs hover:border-brand-blue hover:bg-brand-tint hover:text-brand-blue cursor-pointer"
                   >
                     <span>Review</span>
                     <ChevronRight className="size-3.5" aria-hidden="true" />

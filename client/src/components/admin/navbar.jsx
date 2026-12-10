@@ -149,15 +149,15 @@ function AdminNavbar({ title = 'Dashboard', section = 'Overview' }) {
   const recentNotifications = notifications.slice(0, 5)
 
   return (
-    <header className="flex h-16 shrink-0 items-center justify-between border-b border-brand-line bg-white px-4 sm:px-6">
+    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between border-b border-brand-line/90 bg-white/92 px-4 backdrop-blur-md sm:px-6">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2">Skip to content</a>
       <div className="flex min-w-0 items-center gap-3">
-        <SidebarTrigger aria-label="Toggle navigation" className="size-11 shrink-0 text-brand-muted hover:bg-brand-tint hover:text-brand-blue" />
-        <div className="hidden min-w-0 items-center gap-2 text-sm text-brand-muted sm:flex">
-          <span className="truncate">{title}</span>
-          <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
-          <strong className="truncate font-semibold text-brand-ink">{section}</strong>
-        </div>
+        <SidebarTrigger aria-label="Toggle navigation" className="size-10 shrink-0 rounded-xl text-brand-muted hover:bg-brand-tint hover:text-brand-blue" />
+        <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-1.5 text-[13px] text-brand-muted sm:flex">
+          <span className="truncate font-medium">{title}</span>
+          <ChevronRight className="size-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+          <strong className="truncate rounded-md bg-brand-paper px-2 py-0.5 font-semibold text-brand-navy">{section}</strong>
+        </nav>
         <span className="truncate text-sm font-semibold text-brand-ink sm:hidden">{section}</span>
       </div>
       <div className="flex shrink-0 items-center gap-1 sm:gap-3">

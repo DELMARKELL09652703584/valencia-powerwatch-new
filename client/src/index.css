@@ -2,34 +2,35 @@
 @import "tw-animate-css";
 
 @theme {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --color-brand-blue: #24449a;
-  --color-brand-navy: #172b68;
+  --color-brand-navy: #14265c;
   --color-brand-yellow: #ffd500;
-  --color-brand-ink: #101114;
-  --color-brand-muted: #555b66;
-  --color-brand-paper: #f7f8fb;
-  --color-brand-line: #d8dce6;
-  --color-brand-tint: #e5e9f6;
-  --color-brand-warning: #805300;
+  --color-brand-ink: #0f172a;
+  --color-brand-muted: #526077;
+  --color-brand-paper: #f5f7fb;
+  --color-brand-line: #e2e8f0;
+  --color-brand-tint: #eaeffb;
+  --color-brand-warning: #8a4b00;
   --color-background: #ffffff;
-  --color-foreground: #101114;
+  --color-foreground: #0f172a;
   --color-card: #ffffff;
-  --color-card-foreground: #101114;
+  --color-card-foreground: #0f172a;
   --color-popover: #ffffff;
-  --color-popover-foreground: #101114;
-  --color-primary: #172b68;
+  --color-popover-foreground: #0f172a;
+  --color-primary: #14265c;
   --color-primary-foreground: #ffffff;
-  --color-secondary: #f7f8fb;
-  --color-secondary-foreground: #172b68;
-  --color-muted: #f7f8fb;
-  --color-muted-foreground: #555b66;
-  --color-accent: #e5e9f6;
-  --color-accent-foreground: #172b68;
+  --color-secondary: #f5f7fb;
+  --color-secondary-foreground: #14265c;
+  --color-muted: #f5f7fb;
+  --color-muted-foreground: #526077;
+  --color-accent: #eaeffb;
+  --color-accent-foreground: #14265c;
   --color-destructive: #b42318;
-  --color-border: #d8dce6;
-  --color-input: #d8dce6;
+  --color-border: #e2e8f0;
+  --color-input: #cbd5e1;
   --color-ring: #24449a;
-  --shadow-brand: 0 18px 45px rgba(23, 43, 104, .14);
+  --shadow-brand: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -8px rgba(20, 38, 92, 0.14);
 }
 
 /* Larger editable text prevents mobile browsers zooming into portal forms. */
@@ -78,7 +79,7 @@
   }
 
   html {
-    @apply scroll-smooth bg-brand-paper font-sans text-brand-ink;
+    @apply scroll-smooth bg-brand-paper font-sans text-brand-ink antialiased;
   }
 
   body {
@@ -101,5 +102,9 @@
 }
 
 @utility portal-title {
-  @apply break-words text-[clamp(1.7rem,6vw,2.4rem)] font-extrabold leading-tight tracking-[-.035em] text-brand-navy;
+  @apply break-words text-[clamp(1.55rem,5.4vw,2.15rem)] font-bold leading-[1.12] tracking-[-0.028em] text-brand-navy;
+}
+
+@utility pw-card {
+  @apply rounded-2xl border border-brand-line bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_16px_-6px_rgba(20,38,92,0.06)];
 }

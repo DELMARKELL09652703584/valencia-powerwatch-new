@@ -37,6 +37,14 @@ import {
   saveNotificationPreferences,
 } from '../../lib/notifications'
 
+const initialsOf = (name) =>
+  (name || '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('') || 'PW'
+
 export default function ResidentProfile() {
   const { language, setLanguage, t } = useLanguage()
   const [userId, setUserId] = useState(() => readRememberedOfflineAccount()?.id ?? null)
@@ -247,13 +255,13 @@ export default function ResidentProfile() {
 
         {/* USER PROFILE CARD */}
         <section
-          className="rounded-3xl border border-brand-line bg-white p-4 shadow-[0_4px_20px_rgba(23,43,104,0.04)] flex items-center justify-between"
+          className="pw-card flex items-center justify-between p-4"
           aria-label={t('User profile card')}
         >
           <div className="flex items-center gap-3.5 min-w-0">
             {/* Avatar Circle with Yellow Ring */}
-            <div className="relative flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-blue ring-[3.5px] ring-brand-yellow shadow-sm">
-              <span className="text-lg font-black text-white tracking-wider">JD</span>
+            <div className="relative flex size-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-blue to-brand-navy ring-[3px] ring-brand-yellow shadow-sm">
+              <span className="text-base font-bold text-white tracking-wider">{initialsOf(user.name)}</span>
             </div>
 
             {/* User Meta Information */}
@@ -288,7 +296,7 @@ export default function ResidentProfile() {
           <h2 className="mb-2 px-1 text-xs font-bold uppercase tracking-wider text-brand-muted">
             {t('Account')}
           </h2>
-          <div className="overflow-hidden rounded-2xl border border-brand-line bg-white shadow-[0_4px_20px_rgba(23,43,104,0.04)] divide-y divide-brand-paper">
+          <div className="pw-card overflow-hidden divide-y divide-brand-line/60">
             {/* Personal Information */}
             <button
               type="button"
@@ -371,7 +379,7 @@ export default function ResidentProfile() {
           <h2 className="mb-2 px-1 text-xs font-bold uppercase tracking-wider text-brand-muted">
             {t('Notifications')}
           </h2>
-          <div className="overflow-hidden rounded-2xl border border-brand-line bg-white shadow-[0_4px_20px_rgba(23,43,104,0.04)] divide-y divide-brand-paper">
+          <div className="pw-card overflow-hidden divide-y divide-brand-line/60">
             <PhonePushToggleRow userId={userId} role="resident" onNotify={showToast} />
             {/* Outage Alerts Toggle */}
             <div className="flex items-center justify-between p-3.5">
@@ -458,7 +466,7 @@ export default function ResidentProfile() {
           <h2 className="mb-2 px-1 text-xs font-bold uppercase tracking-wider text-brand-muted">
             {t('Community')}
           </h2>
-          <div className="overflow-hidden rounded-2xl border border-brand-line bg-white shadow-[0_4px_20px_rgba(23,43,104,0.04)] divide-y divide-brand-paper">
+          <div className="pw-card overflow-hidden divide-y divide-brand-line/60">
             <a
               href="/community/announcements"
               className="flex w-full items-center justify-between p-3.5 text-left transition-colors hover:bg-brand-paper no-underline"
