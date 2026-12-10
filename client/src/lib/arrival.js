@@ -18,8 +18,8 @@ export function validateArrivalPosition(position, destination) {
   return { latitude, longitude, accuracy }
 }
 
-export async function confirmArrival(client, reportId, position, destination) {
-  const coords = validateArrivalPosition(position, destination)
+/** Send pre-validated GPS arrival coordinates to Supabase RPC. */
+export async function submitArrivalCoords(client, reportId, coords) {
   const { data, error } = await client.rpc('confirm_report_arrival', {
     p_reference: reportId,
     p_latitude: coords.latitude,
@@ -27,9 +27,16 @@ export async function confirmArrival(client, reportId, position, destination) {
     p_accuracy: coords.accuracy,
   })
   if (error) {
-    if (error.code === 'PGRST202' || error.code === '42883') throw new Error('Arrival confirmation is not set up yet. Contact the administrator.')
+    if (error.code === 'PGRST202' || error.code === '42883') {
+      throw new Error('Arrival confirmation is not set up yet. Contact the administrator.')
+    }
     throw error
   }
   if (!data) throw new Error('Arrival confirmation could not be saved.')
   return data
+}
+
+export async function confirmArrival(client, reportId, position, destination) {
+  const coords = validateArrivalPosition(position, destination)
+  return submitArrivalCoords(client, reportId, coords)
 }

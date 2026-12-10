@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { AppUpdateCheck } from '../../components/common/AppUpdate'
+import { PhonePushToggleRow } from '../../components/common/PhonePushToggleRow'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import { PortalHeader } from '../../components/layout/PortalHeader'
 import { loadAssignedReports, stopStaffLiveSharing } from '../../lib/reports'
@@ -322,6 +323,7 @@ export default function StaffProfile() {
             {t('Notifications')}
           </h2>
           <div className="overflow-hidden rounded-2xl border border-brand-line bg-white shadow-[0_4px_20px_rgba(23,43,104,0.04)] divide-y divide-brand-paper">
+            <PhonePushToggleRow userId={userId} role="staff" onNotify={showToast} />
             {/* New assignments */}
             <div className="flex items-center justify-between p-3.5">
               <div className="flex items-center gap-3">

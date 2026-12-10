@@ -1,13 +1,37 @@
-import { ArrowRight, Check, X } from 'lucide-react'
+import { ArrowRight, Check, CloudOff, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useLanguage } from '../../lib/i18n'
+import { OFFLINE_SYNC_COMPLETE_EVENT } from '../../lib/offlineQueue'
+import { OfflineSyncBanner } from '../common/OfflineSyncBanner'
 
-export function SubmitReportSuccess({ reportReference, outageType, barangay }) {
+export function SubmitReportSuccess({ reportReference, outageType, barangay, isOfflineQueued = false }) {
   const { t } = useLanguage()
+  const [liveReference, setLiveReference] = useState(null)
+
+  useEffect(() => {
+    if (!isOfflineQueued) return undefined
+    const onSynced = (event) => {
+      const synced = event?.detail?.syncedItems?.find(
+        (item) => item.kind === 'resident_report' && item.offlineReference === reportReference && item.reference,
+      )
+      if (synced?.reference) {
+        setLiveReference(synced.reference)
+      }
+    }
+    window.addEventListener(OFFLINE_SYNC_COMPLETE_EVENT, onSynced)
+    return () => window.removeEventListener(OFFLINE_SYNC_COMPLETE_EVENT, onSynced)
+  }, [isOfflineQueued, reportReference])
+
+  const stillPendingOffline = Boolean(isOfflineQueued && !liveReference)
+  const activeReference = liveReference || reportReference
+
   return (
     <div className="min-h-screen bg-brand-paper text-brand-navy flex flex-col justify-between">
       <header className="sticky top-0 z-20 border-b border-brand-line bg-white px-4 py-3.5">
         <div className="mx-auto flex max-w-md items-center justify-between">
-          <span className="text-sm font-extrabold text-brand-navy">{t('Report Submitted')}</span>
+          <span className="text-sm font-extrabold text-brand-navy">
+            {stillPendingOffline ? t('Saved Offline') : t('Report Submitted')}
+          </span>
           <a href="/community" className="text-brand-muted hover:text-brand-muted" aria-label={t('Close')}>
             <X className="size-5" />
           </a>
@@ -15,44 +39,78 @@ export function SubmitReportSuccess({ reportReference, outageType, barangay }) {
       </header>
 
       <main className="mx-auto w-full max-w-md p-5 flex-1 flex flex-col items-center justify-center text-center">
-        <div className="relative mb-4 flex size-20 items-center justify-center rounded-full bg-[#dcfce7] text-[#15803d] shadow-sm">
-          <Check className="size-10 stroke-[3]" />
+        <OfflineSyncBanner compact className="mb-5 w-full text-left" />
+
+        <div
+          className={`relative mb-4 flex size-20 items-center justify-center rounded-full shadow-sm ${
+            stillPendingOffline ? 'bg-amber-100 text-amber-800' : 'bg-[#dcfce7] text-[#15803d]'
+          }`}
+        >
+          {stillPendingOffline ? <CloudOff className="size-9 stroke-[2.5]" /> : <Check className="size-10 stroke-[3]" />}
         </div>
 
-        <span className="rounded-full bg-brand-tint px-3 py-1 text-xs font-bold text-brand-blue">
-          {t('Reference: {reference}', { reference: reportReference })}
+        <span
+          className={`rounded-full px-3 py-1 text-xs font-bold ${
+            stillPendingOffline ? 'bg-amber-100 text-amber-900' : 'bg-brand-tint text-brand-blue'
+          }`}
+        >
+          {stillPendingOffline
+            ? t('Queued offline: {reference}', { reference: activeReference })
+            : t('Reference: {reference}', { reference: activeReference })}
         </span>
 
         <h1 className="mt-3 text-2xl font-black text-brand-navy tracking-tight">
-          {t('Thank you for reporting!')}
+          {stillPendingOffline
+            ? t('Saved offline on your device')
+            : liveReference
+              ? t('Synced to the Admin Portal!')
+              : t('Thank you for reporting!')}
         </h1>
         <p className="mt-2 text-xs text-brand-muted max-w-xs leading-relaxed">
-          {t('Your report in {barangay} has been received and queued for dispatch verification.', {
-            barangay: t('Brgy. {barangay}', { barangay }),
-          })}
+          {stillPendingOffline
+            ? t('Your report in {barangay} is safely stored in your device outbox and will upload automatically when signal returns.', {
+                barangay: t('Brgy. {barangay}', { barangay }),
+              })
+            : t('Your report in {barangay} has been received and queued for dispatch verification.', {
+                barangay: t('Brgy. {barangay}', { barangay }),
+              })}
         </p>
 
         <div className="mt-6 w-full rounded-2xl border border-brand-line bg-white p-4 text-left shadow-xs space-y-2.5 text-xs">
-          <div className="flex justify-between">
+          <div className="flex justify-between gap-3">
             <span className="text-brand-muted font-medium">{t('Issue')}</span>
-            <strong className="text-brand-ink">{outageType}</strong>
+            <strong className="text-right text-brand-ink">{outageType}</strong>
           </div>
-          <div className="flex justify-between">
+          <div className="flex justify-between gap-3">
             <span className="text-brand-muted font-medium">{t('Barangay')}</span>
-            <strong className="text-brand-ink">{barangay}</strong>
+            <strong className="text-right text-brand-ink">{barangay}</strong>
           </div>
-          <div className="flex justify-between">
+          <div className="flex justify-between gap-3">
             <span className="text-brand-muted font-medium">{t('Status')}</span>
-            <span className="font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md">{t('Pending Verification')}</span>
+            <span
+              className={`font-bold px-2 py-0.5 rounded-md ${
+                stillPendingOffline
+                  ? 'text-amber-800 bg-amber-50'
+                  : liveReference
+                    ? 'text-[#137a48] bg-[#d9f9e8]'
+                    : 'text-amber-700 bg-amber-50'
+              }`}
+            >
+              {stillPendingOffline
+                ? t('Queued offline · Auto-sync')
+                : liveReference
+                  ? t('Synced · Submitted')
+                  : t('Pending Verification')}
+            </span>
           </div>
         </div>
 
         <div className="mt-8 flex w-full flex-col gap-2.5">
           <a
-            href={`/community/reports/${reportReference}`}
+            href={stillPendingOffline ? '/community/reports' : `/community/reports/${activeReference}`}
             className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand-blue text-sm font-bold text-white shadow-xs hover:bg-brand-navy transition-all"
           >
-            {t('View report status')}
+            {stillPendingOffline ? t('View queued reports') : t('View report status')}
             <ArrowRight className="size-4" />
           </a>
           <a

@@ -16,7 +16,7 @@ import {
   loadAssignedReports,
   priorityLabels,
   stopStaffLiveSharing,
-  updateReportStatus,
+  updateReportStatusOrQueue,
 } from '../../lib/reports'
 import { formatErrorMessage } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
@@ -25,7 +25,7 @@ import { ResolutionEvidenceInput } from '../../components/staff/evidenceInput'
 import { StaffNotificationsButton } from '../../components/staff/notificationsModal'
 import { StaffUpdateFields } from '../../components/staff/updateFields'
 import { EvidenceGallery, LinkedReports, StaffActivityRecord } from '../../components/staff/jobDetails'
-import { ReportDemoBadge, ReportPriorityBadge, ReportStatusBadge, ReportTimeline } from '../../components/resident/reportView'
+import { OfflinePendingBadge, ReportDemoBadge, ReportPriorityBadge, ReportStatusBadge, ReportTimeline } from '../../components/resident/reportView'
 import { Dialog, DialogContent, DialogTitle } from '../../components/ui/dialog'
 import { useAssignedReportRefresh } from '../../hooks/useAssignedReportRefresh'
 
@@ -139,7 +139,7 @@ export default function StaffJobs() {
 
     try {
       // Keep the job on this account (the RLS policy requires it anyway).
-      await updateReportStatus(
+      const updateResult = await updateReportStatusOrQueue(
         report.id,
         statusKey,
         report.assignedStaffId,
@@ -154,14 +154,20 @@ export default function StaffJobs() {
           assignedTeamId: report.assignedTeamId,
         },
       )
-      if (statusKey === 'resolved') {
+      if (!updateResult.queued && statusKey === 'resolved') {
         await stopStaffLiveSharing()
       }
       setEvidenceFiles([])
       setUpdateForm({ remarks: '', eta: '' })
       setStatusJob(null)
       reload()
-      showToast(statusKey === 'resolved' ? t('Marked as resolved. Live location sharing stopped.') : t('Status updated: In field.'))
+      showToast(
+        updateResult.queued
+          ? t('Update saved offline — will sync automatically when connected.')
+          : statusKey === 'resolved'
+            ? t('Marked as resolved. Live location sharing stopped.')
+            : t('Status updated: In field.'),
+      )
     } catch (error) {
       showToast(t(formatErrorMessage(error, 'We could not update this report. Check your connection and try again.')))
     } finally {
@@ -259,6 +265,7 @@ export default function StaffJobs() {
                     {report.outageType}
                   </h2>
                   <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                    {report.hasPendingOfflineSync && <OfflinePendingBadge label="Pending sync" />}
                     {report.isDemo && <ReportDemoBadge />}
                     <ReportPriorityBadge priority={report.priority} />
                     <ReportStatusBadge tone={report.tone} status={report.status} />

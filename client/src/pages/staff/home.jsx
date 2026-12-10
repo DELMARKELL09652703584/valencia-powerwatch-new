@@ -14,12 +14,12 @@ import {
   isVerifiedWorkflowStage,
   loadAssignedReports,
   stopStaffLiveSharing,
-  updateReportStatus,
+  updateReportStatusOrQueue,
 } from '../../lib/reports'
 import { formatErrorMessage } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
 import { useLanguage } from '../../lib/i18n'
-import { ReportDemoBadge, ReportPriorityBadge, ReportStatusBadge, ReportTimeline } from '../../components/resident/reportView'
+import { OfflinePendingBadge, ReportDemoBadge, ReportPriorityBadge, ReportStatusBadge, ReportTimeline } from '../../components/resident/reportView'
 import { ResolutionEvidenceInput } from '../../components/staff/evidenceInput'
 import { StaffNotificationsButton } from '../../components/staff/notificationsModal'
 import { StaffUpdateFields } from '../../components/staff/updateFields'
@@ -141,7 +141,7 @@ export default function StaffHome() {
 
     try {
       // Keep the job on this account (the RLS policy requires it anyway).
-      await updateReportStatus(
+      const updateResult = await updateReportStatusOrQueue(
         currentJob.id,
         statusKey,
         currentJob.assignedStaffId,
@@ -156,14 +156,20 @@ export default function StaffHome() {
           assignedTeamId: currentJob.assignedTeamId,
         },
       )
-      if (statusKey === 'resolved') {
+      if (!updateResult.queued && statusKey === 'resolved') {
         await stopStaffLiveSharing()
       }
       setEvidenceFiles([])
       setUpdateForm({ remarks: '', eta: '' })
       setShowStatusModal(false)
       reload()
-      showToast(statusKey === 'resolved' ? t('Marked as resolved. Live location sharing stopped.') : t('Status updated: In field.'))
+      showToast(
+        updateResult.queued
+          ? t('Update saved offline — will sync automatically when connected.')
+          : statusKey === 'resolved'
+            ? t('Marked as resolved. Live location sharing stopped.')
+            : t('Status updated: In field.'),
+      )
     } catch (error) {
       showToast(t(formatErrorMessage(error, 'We could not update this report. Check your connection and try again.')))
     } finally {
@@ -287,6 +293,7 @@ export default function StaffHome() {
 
             {/* Priority + Status badges */}
             <div className="relative z-10 mt-3 flex flex-wrap items-center gap-1.5">
+              {currentJob.hasPendingOfflineSync && <OfflinePendingBadge label="Pending sync" />}
               <ReportPriorityBadge priority={currentJob.priority} />
               {currentJob.isDemo && <ReportDemoBadge />}
               <ReportStatusBadge tone={currentJob.tone} status={currentJob.status} />
@@ -363,6 +370,7 @@ export default function StaffHome() {
                 </div>
 
                 <div className="ml-2 flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                  {report.hasPendingOfflineSync && <OfflinePendingBadge label="Pending sync" />}
                   {report.isDemo && <ReportDemoBadge />}
                   <ReportPriorityBadge priority={report.priority} />
                   <ReportStatusBadge tone={report.tone} status={report.status} />

@@ -1,8 +1,10 @@
-import { Bell, Check, ClipboardList, Megaphone } from 'lucide-react'
+import { Bell, Check, ClipboardList, CloudOff, Megaphone } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import { PortalHeader } from '../../components/layout/PortalHeader'
 import { useLanguage } from '../../lib/i18n'
+import { useOfflineQueue } from '../../hooks/useOfflineQueue'
+import { OFFLINE_SYNC_COMPLETE_EVENT } from '../../lib/offlineQueue'
 import { loadAnnouncements } from '../../lib/announcements'
 import {
   getLastSeenAnnouncements,
@@ -38,12 +40,19 @@ export default function ResidentNotifications() {
   const [arrivalLastSeen, setArrivalLastSeen] = useState(() => getLastSeenAnnouncements())
   const [arrivalUnreadIds, setArrivalUnreadIds] = useState(null)
   const hasAutoMarkedRef = useRef(false)
+  const offlineQueue = useOfflineQueue()
 
   const reload = () => {
     setLoadError('')
     setIsLoading(true)
     setReloadKey((value) => value + 1)
   }
+
+  useEffect(() => {
+    const refresh = () => setReloadKey((value) => value + 1)
+    window.addEventListener(OFFLINE_SYNC_COMPLETE_EVENT, refresh)
+    return () => window.removeEventListener(OFFLINE_SYNC_COMPLETE_EVENT, refresh)
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -100,19 +109,41 @@ export default function ResidentNotifications() {
   )
 
   const items = useMemo(() => {
-    const list = stored.map((row) => {
-      const isUnreadOnArrival = arrivalUnreadIds ? arrivalUnreadIds.has(row.id) : !row.readAt
-      return {
-        id: row.id,
-        kind: 'stored',
-        icon: ClipboardList,
-        title: row.title,
-        body: row.body,
-        when: row.createdAt,
-        read: !isUnreadOnArrival,
-        href: row.reportReference ? `/community/reports/${row.reportReference}` : null,
-      }
-    })
+    const queuedItems = (offlineQueue.items ?? [])
+      .filter((item) => item.kind === 'resident_report')
+      .map((item) => ({
+        id: `offline-${item.id}`,
+        kind: 'offline',
+        icon: CloudOff,
+        title:
+          item.status === 'failed'
+            ? t('Offline report needs attention')
+            : t('Report pending synchronization'),
+        body:
+          item.status === 'failed'
+            ? t(item.lastError || 'This offline update could not be synced.')
+            : `${item.offlineReference || ''} · ${item.payload?.barangay ? t('Brgy. {barangay}', { barangay: item.payload.barangay }) : ''} — ${t('Will sync to the Admin Portal when connected.')}`,
+        when: item.payload?.submittedAt || item.createdAt,
+        read: false,
+        href: '/community/reports',
+      }))
+
+    const list = [
+      ...queuedItems,
+      ...stored.map((row) => {
+        const isUnreadOnArrival = arrivalUnreadIds ? arrivalUnreadIds.has(row.id) : !row.readAt
+        return {
+          id: row.id,
+          kind: 'stored',
+          icon: ClipboardList,
+          title: row.title,
+          body: row.body,
+          when: row.createdAt,
+          read: !isUnreadOnArrival,
+          href: row.reportReference ? `/community/reports/${row.reportReference}` : null,
+        }
+      }),
+    ]
 
     const fourteenDaysAgo = mountTime - 14 * 24 * 60 * 60 * 1000
 
@@ -151,7 +182,7 @@ export default function ResidentNotifications() {
     }
 
     return list
-  }, [stored, announcements, schedules, preferences, mountTime, arrivalLastSeen, arrivalUnreadIds, t])
+  }, [offlineQueue.items, stored, announcements, schedules, preferences, mountTime, arrivalLastSeen, arrivalUnreadIds, t])
 
   const handleMarkAllRead = async () => {
     if (isMarking) return

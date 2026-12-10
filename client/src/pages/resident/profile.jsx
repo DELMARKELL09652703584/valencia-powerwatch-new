@@ -16,6 +16,7 @@ import {
 import { useEffect, useState } from 'react'
 import ResidentProfileModals from '../../components/resident/profileModals'
 import { AppUpdateCheck } from '../../components/common/AppUpdate'
+import { PhonePushToggleRow } from '../../components/common/PhonePushToggleRow'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import { PortalHeader } from '../../components/layout/PortalHeader'
 import { BellLink } from '../../components/layout/BellLink'
@@ -31,6 +32,7 @@ import {
 
 export default function ResidentProfile() {
   const { language, setLanguage, t } = useLanguage()
+  const [userId, setUserId] = useState(null)
   const [user, setUser] = useState({
     name: '',
     email: '',
@@ -43,6 +45,7 @@ export default function ResidentProfile() {
     if (!supabase) return
     supabase.auth.getUser().then(({ data }) => {
       if (data?.user) {
+        setUserId(data.user.id)
         const meta = data.user.user_metadata || {}
         setUser({
           name: meta.full_name || data.user.email?.split('@')[0] || '',
@@ -343,6 +346,7 @@ export default function ResidentProfile() {
             {t('Notifications')}
           </h2>
           <div className="overflow-hidden rounded-2xl border border-brand-line bg-white shadow-[0_4px_20px_rgba(23,43,104,0.04)] divide-y divide-brand-paper">
+            <PhonePushToggleRow userId={userId} role="resident" onNotify={showToast} />
             {/* Outage Alerts Toggle */}
             <div className="flex items-center justify-between p-3.5">
               <div className="flex items-center gap-3">

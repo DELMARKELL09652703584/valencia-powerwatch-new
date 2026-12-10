@@ -6,6 +6,7 @@ import {
   LAST_SEEN_KEY,
   NOTIFICATIONS_UPDATED_EVENT,
 } from '../../lib/notifications'
+import { OFFLINE_QUEUE_EVENT, OFFLINE_SYNC_COMPLETE_EVENT } from '../../lib/offlineQueue'
 
 // Bell button for resident headers: opens the notifications page and shows the
 // live unread count (stored notifications + new advisories).
@@ -35,6 +36,8 @@ export function BellLink() {
     window.addEventListener('pageshow', refresh)
     window.addEventListener('focus', refresh)
     window.addEventListener(NOTIFICATIONS_UPDATED_EVENT, refresh)
+    window.addEventListener(OFFLINE_QUEUE_EVENT, refresh)
+    window.addEventListener(OFFLINE_SYNC_COMPLETE_EVENT, refresh)
     window.addEventListener('storage', handleStorage)
     document.addEventListener('visibilitychange', handleVisibility)
 
@@ -43,6 +46,8 @@ export function BellLink() {
       window.removeEventListener('pageshow', refresh)
       window.removeEventListener('focus', refresh)
       window.removeEventListener(NOTIFICATIONS_UPDATED_EVENT, refresh)
+      window.removeEventListener(OFFLINE_QUEUE_EVENT, refresh)
+      window.removeEventListener(OFFLINE_SYNC_COMPLETE_EVENT, refresh)
       window.removeEventListener('storage', handleStorage)
       document.removeEventListener('visibilitychange', handleVisibility)
     }

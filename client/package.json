@@ -10,6 +10,8 @@
     "test:pwa": "node tests/pwa-update.mjs",
     "test:profile": "node --test tests/resident-profile.test.mjs",
     "test:arrival": "node --test tests/arrival.test.mjs",
+    "test:offline": "node tests/offline-e2e.mjs",
+    "test:push": "node tests/push-e2e.mjs",
     "test:navigation": "node tests/staff-navigation.mjs",
     "test:advisories": "node tests/advisories-api.mjs",
     "lint": "eslint .",

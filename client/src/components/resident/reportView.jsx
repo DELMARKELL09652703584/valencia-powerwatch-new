@@ -1,4 +1,4 @@
-import { Check, ChevronRight, Copy, FilePlus2, Flag, FlaskConical } from 'lucide-react'
+import { Check, ChevronRight, CloudOff, Copy, FilePlus2, Flag, FlaskConical } from 'lucide-react'
 import { Badge } from '../ui/badge'
 import { useLanguage } from '../../lib/i18n'
 import { getReportStageMeta, priorityLabels } from '../../lib/reports'
@@ -64,6 +64,25 @@ export function ReportDuplicateBadge() {
     >
       <Copy className="mr-0.5 inline size-3" strokeWidth={2.25} aria-hidden="true" />
       {t('Duplicate')}
+    </Badge>
+  )
+}
+
+export function OfflinePendingBadge({ status = 'pending', label } = {}) {
+  const { t } = useLanguage()
+  const isFailed = status === 'failed'
+  const text = label ?? (isFailed ? 'Sync failed' : 'Queued offline')
+  return (
+    <Badge
+      variant="outline"
+      className={`h-auto shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+        isFailed
+          ? 'border-[#f3c7c3] bg-[#fef3f2] text-[#b42318]'
+          : 'border-amber-300 bg-amber-50 text-amber-900'
+      }`}
+    >
+      <CloudOff className="mr-0.5 inline size-3" strokeWidth={2.25} aria-hidden="true" />
+      {t(text)}
     </Badge>
   )
 }

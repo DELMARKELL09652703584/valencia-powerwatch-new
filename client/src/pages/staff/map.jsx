@@ -17,15 +17,17 @@ import { Circle, MapContainer, Marker, Polyline, TileLayer, useMap } from 'react
 import 'leaflet/dist/leaflet.css'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import {
+  confirmArrivalOrQueue,
   getReportStageMeta,
   isActiveReportStage,
   isVerifiedWorkflowStage,
   loadAssignedReports,
   stopStaffLiveSharing,
-  updateReportStatus,
+  updateReportStatusOrQueue,
 } from '../../lib/reports'
 import { formatErrorMessage, formatLocationError } from '../../lib/errors'
 import { GpsStatusBanner } from '../../components/common/GpsStatusBanner'
+import { OfflineSyncBanner } from '../../components/common/OfflineSyncBanner'
 import { updateTeamLocation } from '../../lib/teams'
 import { supabase } from '../../lib/supabase'
 import { barangayCenters } from '../../lib/geo'
@@ -37,13 +39,12 @@ import {
   nearestRouteIndex,
   routeProgress,
 } from '../../lib/routing'
-import { ReportDemoBadge, ReportStatusBadge, ReportTimeline } from '../../components/resident/reportView'
+import { OfflinePendingBadge, ReportDemoBadge, ReportStatusBadge, ReportTimeline } from '../../components/resident/reportView'
 import { useLanguage } from '../../lib/i18n'
 import { icons, STAFF_DEFAULT_GPS } from '../../components/staff/mapData'
 import { ResolutionEvidenceInput } from '../../components/staff/evidenceInput'
 import { EvidenceGallery } from '../../components/staff/jobDetails'
 import { staffPreferenceDefaults } from '../../lib/staffPreferences'
-import { confirmArrival } from '../../lib/arrival'
 import { useAssignedReportRefresh } from '../../hooks/useAssignedReportRefresh'
 
 const OFF_ROUTE_METERS = 120
@@ -484,12 +485,13 @@ export default function StaffMap() {
     setIsConfirmingArrival(true)
     navigator.geolocation.getCurrentPosition(async (position) => {
       try {
-        const arrivedAt = await confirmArrival(supabase, target.job.id, position, target.position)
+        const arrivalResult = await confirmArrivalOrQueue(supabase, target.job.id, position, target.position)
         if (session !== navSession.current) return
         const arrivedMeta = getReportStageMeta('arrived')
         const markArrived = (row) => ({
           ...row,
-          staffArrivedAt: arrivedAt,
+          staffArrivedAt: arrivalResult.arrivedAt,
+          hasPendingOfflineSync: Boolean(arrivalResult.queued || row.hasPendingOfflineSync),
           stage: 'arrived',
           tone: 'arrived',
           status: arrivedMeta.label,
@@ -498,7 +500,7 @@ export default function StaffMap() {
         setReports((current) => current.map((row) => (row.id === target.job.id ? markArrived(row) : row)))
         setActiveJob((current) => (current?.id === target.job.id ? markArrived(current) : current))
         setNavTarget((current) => (current?.job.id === target.job.id ? { ...current, job: markArrived(current.job) } : current))
-        showToast(t('Arrival confirmed.'))
+        showToast(arrivalResult.queued ? t('Arrival saved offline — will sync when connected.') : t('Arrival confirmed.'))
       } catch (error) {
         if (session === navSession.current) setArrivalError(t(formatErrorMessage(error, 'Could not confirm arrival. Try again.')))
       } finally {
@@ -554,7 +556,7 @@ export default function StaffMap() {
     try {
       // Keep the job on this account (the RLS policy requires it anyway).
       // Attach photo/video proof of the fix when the crew chose one.
-      await updateReportStatus(
+      const updateResult = await updateReportStatusOrQueue(
         cardJob.id,
         'resolved',
         cardJob.assignedStaffId,
@@ -565,11 +567,17 @@ export default function StaffMap() {
           assignedTeamId: cardJob.assignedTeamId,
         },
       )
-      await stopStaffLiveSharing()
+      if (!updateResult.queued) {
+        await stopStaffLiveSharing()
+      }
       setActiveJob(null)
       stopNavigation()
       reload()
-      showToast(t('Marked as resolved. Live location sharing stopped.'))
+      showToast(
+        updateResult.queued
+          ? t('Resolution saved offline — will sync automatically when connected.')
+          : t('Marked as resolved. Live location sharing stopped.'),
+      )
     } catch (error) {
       showToast(t(formatErrorMessage(error, 'We could not update this report. Check your connection and try again.')))
     } finally {
@@ -811,6 +819,7 @@ export default function StaffMap() {
                 </div>
               ) : null}
             </div>
+            <OfflineSyncBanner compact />
             {toastBanner}
           </div>
         </header>
@@ -898,6 +907,7 @@ export default function StaffMap() {
                 compact
               />
             )}
+            <OfflineSyncBanner compact />
             {(isLoading || loadError) && (
               <div className="rounded-2xl border border-brand-line bg-white p-4 text-center shadow-sm">
                 {isLoading ? (
@@ -978,6 +988,7 @@ export default function StaffMap() {
                   {cardJob.outageType}
                 </h2>
                 <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+                  {cardJob.hasPendingOfflineSync && <OfflinePendingBadge label="Pending sync" />}
                   {cardJob.isDemo && <ReportDemoBadge />}
                   <ReportStatusBadge tone={cardJob.tone} status={cardJob.status} />
                 </div>

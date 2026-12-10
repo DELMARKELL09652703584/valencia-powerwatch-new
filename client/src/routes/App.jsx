@@ -1,6 +1,8 @@
 import { Suspense, useEffect } from 'react'
 import LanguageProvider from '../components/common/LanguageProvider'
 import { AppUpdateNotice } from '../components/common/AppUpdate'
+import { startOfflineAutoSync } from '../lib/reports'
+import { startPhoneAlertWatcher } from '../lib/pushAlerts'
 import Guard, { LoadingScreen } from './Guard'
 import {
   defaultManifest,
@@ -43,6 +45,9 @@ function App() {
       existingManifest.setAttribute('href', manifestPath)
     }
   }, [section])
+
+  useEffect(() => startOfflineAutoSync(), [])
+  useEffect(() => startPhoneAlertWatcher(), [])
 
   return (
     <LanguageProvider>

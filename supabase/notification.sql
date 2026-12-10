@@ -68,6 +68,39 @@ grant select, insert, delete on public.notifications to authenticated;
 grant update (read_at) on public.notifications to authenticated;
 
 -- 3. Automatic Triggers on public.reports
+-- 3.0 Notify resident when report (online or offline-synced) reaches the Admin Portal
+create or replace function public.notify_report_submitted()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.notifications (user_id, type, title, body, report_reference)
+  values (
+    new.user_id,
+    'report_status',
+    case
+      when coalesce(new.submitted_offline, false) then 'Offline report synced to Admin Portal'
+      else 'Report submitted to Admin Portal'
+    end,
+    case
+      when coalesce(new.submitted_offline, false) then
+        new.reference || ' (Brgy. ' || new.barangay || ') was uploaded and received cleanly by the Admin Portal.'
+      else
+        new.reference || ' (Brgy. ' || new.barangay || ') was received by the Admin Portal.'
+    end,
+    new.reference
+  );
+  return new;
+end;
+$$;
+
+drop trigger if exists reports_notify_submitted on public.reports;
+create trigger reports_notify_submitted
+  after insert on public.reports
+  for each row execute function public.notify_report_submitted();
+
 -- 3a. Notify resident when report status changes
 create or replace function public.notify_report_status()
 returns trigger

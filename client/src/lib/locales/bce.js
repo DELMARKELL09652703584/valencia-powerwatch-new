@@ -640,4 +640,69 @@ export default {
   'Only admins can view your current location while this page is open. Sharing stops when navigation ends or the job is resolved.':
     'Admin ra ang makakita sa imong lokasyon samtang bukas kini nga page. Mohunong ang sharing kung tapuson o masulbad ang trabaho.',
   'Waiting for fresh signal': 'Naghulat og bag-ong signal',
+  'Offline mode': 'Offline mode',
+  '{count} update saved on this device and queued to upload automatically.':
+    '{count} ka update ang na-save sa imong device ug naka-queue nga awtomatikong ma-upload.',
+  '{count} updates saved on this device and queued to upload automatically.':
+    '{count} ka updates ang na-save sa imong device ug naka-queue nga awtomatikong ma-upload.',
+  'Reports and field updates are saved on this device and will upload automatically when signal returns.':
+    'Ma-save sa imong device ang mga report ug field update ug awtomatikong ma-upload inig balik sa signal.',
+  'Syncing offline updates…': 'Gina-sync ang offline updates…',
+  'Uploading {count} saved update(s) from your device outbox.':
+    'Gina-upload ang {count} ka na-save nga update gikan sa imong device outbox.',
+  '{count} offline update needs attention': '{count} ka offline update nanginahanglan og pagtagad',
+  'Some saved updates could not be synced.': 'Naay na-save nga updates nga wala ma-sync.',
+  '{count} queued update(s) ready to sync': '{count} ka naka-queue nga update andam na i-sync',
+  'Connection is back — syncing your saved updates now.': 'Nibaling na ang koneksyon — gina-sync na ang imong na-save nga updates.',
+  'Offline updates synced': 'Na-sync na ang offline updates',
+  'Submitted to the Admin Portal: {references}': 'Napadala na sa Admin Portal: {references}',
+  '{count} saved update uploaded successfully.': '{count} ka na-save nga update malampuson nga na-upload.',
+  '{count} saved updates uploaded successfully.': '{count} ka na-save nga updates malampuson nga na-upload.',
+  'Sync now': 'I-sync karon',
+  'Dismiss': 'Tangtangon',
+  'Saved Offline': 'Na-save Offline',
+  'Queued offline: {reference}': 'Naka-queue offline: {reference}',
+  'Saved offline on your device': 'Na-save offline sa imong device',
+  'Synced to the Admin Portal!': 'Na-sync na sa Admin Portal!',
+  'Your report in {barangay} is safely stored in your device outbox and will upload automatically when signal returns.':
+    'Luwas nga na-save ang imong report sa {barangay} sulod sa imong device outbox ug awtomatikong ma-upload inig balik sa signal.',
+  'Queued offline · Auto-sync': 'Naka-queue offline · Auto-sync',
+  'Synced · Submitted': 'Na-sync · Napadala na',
+  'View queued reports': 'Tan-awa ang naka-queue nga reports',
+  'Queued offline': 'Naka-queue offline',
+  'Pending sync': 'Naghulat og sync',
+  'Sync failed': 'Napakyas ang sync',
+  'Waiting to upload': 'Naghulat i-upload',
+  'Saved offline on this device — will upload automatically when signal returns.':
+    'Na-save offline sa imong device — awtomatikong ma-upload inig balik sa signal.',
+  'Offline report needs attention': 'Ang offline report nanginahanglan og pagtagad',
+  'Report pending synchronization': 'Report naghulat og synchronization',
+  'Will sync to the Admin Portal when connected.': 'Mo-sync sa Admin Portal inig naa nay koneksyon.',
+  'Arrival saved offline — will sync when connected.': 'Na-save offline ang pag-abot — mo-sync inig naa nay koneksyon.',
+  'Resolution saved offline — will sync automatically when connected.':
+    'Na-save offline ang pagkahuman — awtomatikong mo-sync inig naa nay koneksyon.',
+  'Update saved offline — will sync automatically when connected.':
+    'Na-save offline ang update — awtomatikong mo-sync inig naa nay koneksyon.',
+  'This offline update could not be synced.': 'Kini nga offline update wala ma-sync.',
+  'Offline report synced to Admin Portal': 'Ang offline report na-sync na sa Admin Portal',
+  'Report submitted to Admin Portal': 'Napadala na ang report sa Admin Portal',
+  'Phone push alerts': 'Phone push alerts',
+  'Phone push alerts disabled': 'Gipalong ang phone push alerts',
+  'Phone push alerts enabled on this device': 'Aktibo na ang phone push alerts niini nga device',
+  'Could not enable phone notifications.': 'Dili ma-enable ang phone notifications.',
+  'Test phone alert sent': 'Napadala na ang test phone alert',
+  'Allow notifications in browser settings to preview phone alerts.':
+    'Itugot ang notifications sa browser settings aron makita ang test phone alerts.',
+  'Browser notifications are not supported on this device.':
+    'Wala suportahi ang browser notifications niini nga device.',
+  'Notifications are blocked in your browser settings. Allow notifications for PowerWatch to get phone alerts.':
+    'Gi-block ang notifications sa imong browser settings. Itugot ang PowerWatch aron makadawat og phone alerts.',
+  'Get phone alerts when new jobs or team dispatches arrive.':
+    'Makadawat og phone alerts kung naay bag-ong trabaho o dispatch sa team.',
+  'Get phone alerts when crews are dispatched, approaching nearby, or during brownout advisories.':
+    'Makadawat og phone alerts kung gi-dispatch na ang crew, duol na sila, o kung naay brownout advisory.',
+  'Send test phone alert': 'Sulayi ang phone alert',
+  'Response team dispatched': 'Gi-dispatch na ang response team',
+  'Response crew is nearby': 'Duol na ang response crew',
+  'Response crew arrived on site': 'Miabot na ang response crew sa lugar',
 }

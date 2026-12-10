@@ -21,7 +21,7 @@ import { useEffect, useRef, useState } from 'react'
 import { MapContainer, Marker, TileLayer, useMapEvents } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import {
-  addReport,
+  addReportOrQueue,
   findMatchingResidentIncident,
   loadActiveResidentReports,
   loadPublicOutages,
@@ -31,6 +31,7 @@ import {
 import { useLanguage } from '../../lib/i18n'
 import { formatErrorMessage, formatLocationError } from '../../lib/errors'
 import { GpsStatusBanner } from '../../components/common/GpsStatusBanner'
+import { OfflineSyncBanner } from '../../components/common/OfflineSyncBanner'
 import { VALENCIA_CENTER } from '../../components/resident/mapData'
 import { AlreadyReportedBanner } from '../../components/resident/reportView'
 import { SubmitReportSuccess } from '../../components/resident/submitReportSuccess'
@@ -301,6 +302,7 @@ export default function SubmitReport() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState(null)
   const [reportReference, setReportReference] = useState('')
+  const [isOfflineQueued, setIsOfflineQueued] = useState(false)
   const [isAnalyzingAi, setIsAnalyzingAi] = useState(false)
   const [aiAnalysisResult, setAiAnalysisResult] = useState(null)
   const [aiError, setAiError] = useState('')
@@ -637,7 +639,7 @@ export default function SubmitReport() {
     const now = new Date()
 
     try {
-      const report = await addReport({
+      const submission = await addReportOrQueue({
         title: t('{type} in Brgy. {barangay}', { type: typeLabel, barangay }),
         location: t('Brgy. {barangay}', { barangay }),
         status: 'Submitted',
@@ -649,6 +651,7 @@ export default function SubmitReport() {
         outageType: typeLabel,
         outageTypeId: outageType,
         priority,
+        submittedAt: now.toISOString(),
         startedTime: formatNoticedAt(noticedAt, locale),
         notes: description.trim(),
         barangay,
@@ -683,7 +686,8 @@ export default function SubmitReport() {
         } : null,
       })
 
-      setReportReference(report.id)
+      setIsOfflineQueued(Boolean(submission.queued))
+      setReportReference(submission.report?.id ?? submission.queueItem?.offlineReference ?? 'OFFLINE')
       setStep(5)
     } catch (error) {
       if (error?.code === 'ALREADY_REPORTED') {
@@ -722,6 +726,7 @@ export default function SubmitReport() {
         reportReference={reportReference}
         outageType={t(outageTypes.find((type) => type.id === outageType)?.label)}
         barangay={barangay}
+        isOfflineQueued={isOfflineQueued}
       />
     )
   }
@@ -825,6 +830,7 @@ export default function SubmitReport() {
 
       {/* FORM CONTENT CONTAINER */}
       <main className="mx-auto w-full min-w-0 max-w-md px-3 py-5 flex-1 sm:px-4">
+        <OfflineSyncBanner compact className="mb-4" />
         {/* STEP 1: EVIDENCE */}
         {step === 1 && (
           <div className="space-y-4 animate-in fade-in">

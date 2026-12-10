@@ -4,8 +4,9 @@ import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import { PortalHeader } from '../../components/layout/PortalHeader'
 import { BellLink } from '../../components/layout/BellLink'
 import { useLanguage } from '../../lib/i18n'
+import { dismissOutboxItem, OFFLINE_SYNC_COMPLETE_EVENT } from '../../lib/offlineQueue'
 import { getReportStageMeta, isActiveReportStage, loadReports } from '../../lib/reports'
-import { ReportDemoBadge, ReportDuplicateBadge, ReportOutageLink, ReportStatusBadge, ReportTimeline } from '../../components/resident/reportView'
+import { OfflinePendingBadge, ReportDemoBadge, ReportDuplicateBadge, ReportOutageLink, ReportStatusBadge, ReportTimeline } from '../../components/resident/reportView'
 
 const filters = [
   { label: 'All', matches: () => true },
@@ -17,7 +18,7 @@ const filters = [
   { label: 'Duplicate', matches: (report) => Boolean(report.isDuplicate) },
 ]
 
-function ReportCard({ report }) {
+function ReportCard({ report, onDismissOffline }) {
   const { t, locale } = useLanguage()
   const time = new Date(report.createdAt).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })
   const summary = t(getReportStageMeta(report).summary)
@@ -36,6 +37,7 @@ function ReportCard({ report }) {
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+          {report.isOfflinePending && <OfflinePendingBadge status={report.offlineStatus} />}
           {report.isDemo && <ReportDemoBadge />}
           {report.isDuplicate && <ReportDuplicateBadge />}
           <ReportStatusBadge tone={report.tone} status={report.status} />
@@ -44,6 +46,30 @@ function ReportCard({ report }) {
       <p className="mt-3 max-w-[48ch] text-[11px] leading-4 text-brand-muted sm:text-sm sm:leading-6">
         {t('Reported at {time}. {summary}', { time, summary })}
       </p>
+      {report.isOfflinePending && (
+        <div
+          className={`mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-[11px] font-medium leading-4 sm:text-xs ${
+            report.offlineStatus === 'failed'
+              ? 'border-[#f3c7c3] bg-[#fef3f2] text-[#912018]'
+              : 'border-amber-200 bg-amber-50/90 text-amber-900'
+          }`}
+        >
+          <span className="min-w-0 flex-1 break-words">
+            {report.offlineStatus === 'failed'
+              ? t(report.offlineError || 'This offline update could not be synced.')
+              : t('Saved offline on this device — will upload automatically when signal returns.')}
+          </span>
+          {report.offlineStatus === 'failed' && onDismissOffline && (
+            <button
+              type="button"
+              onClick={() => onDismissOffline(report.offlineQueueId)}
+              className="shrink-0 rounded-lg border border-current/25 bg-white/80 px-2 py-1 text-[11px] font-bold hover:bg-white cursor-pointer"
+            >
+              {t('Dismiss')}
+            </button>
+          )}
+        </div>
+      )}
       {report.isDuplicate && (
         <p className="mt-2.5 flex items-start gap-1.5 rounded-xl border border-amber-200 bg-amber-50/90 px-2.5 py-2 text-[11px] font-medium leading-4 text-amber-900 sm:text-xs sm:leading-5">
           <Copy className="mt-0.5 size-3.5 shrink-0 text-amber-700" aria-hidden="true" />
@@ -53,9 +79,15 @@ function ReportCard({ report }) {
       <ReportTimeline progress={report.progress} />
       <div className="mt-3 flex items-center justify-between border-t border-brand-line pt-2.5">
         <span className="text-[9px] font-semibold tracking-[.04em] text-brand-muted sm:text-[11px]">{report.id}</span>
-        <a href={`/community/reports/${report.id}`} className="inline-flex min-h-11 items-center gap-0.5 rounded-lg px-2 text-xs font-bold text-brand-blue no-underline hover:text-brand-navy">
-          {t('View details')} <ChevronRight className="size-3" aria-hidden="true" />
-        </a>
+        {report.isOfflinePending ? (
+          <span className="inline-flex min-h-11 items-center px-2 text-xs font-bold text-amber-800">
+            {report.offlineStatus === 'failed' ? t('Sync failed') : t('Waiting to upload')}
+          </span>
+        ) : (
+          <a href={`/community/reports/${report.id}`} className="inline-flex min-h-11 items-center gap-0.5 rounded-lg px-2 text-xs font-bold text-brand-blue no-underline hover:text-brand-navy">
+            {t('View details')} <ChevronRight className="size-3" aria-hidden="true" />
+          </a>
+        )}
       </div>
     </article>
   )
@@ -95,6 +127,20 @@ export default function ResidentReports() {
   const retryLoad = () => {
     setLoadError('')
     setIsLoading(true)
+    setReloadKey((value) => value + 1)
+  }
+
+  useEffect(() => {
+    const refresh = () => setReloadKey((value) => value + 1)
+    window.addEventListener(OFFLINE_SYNC_COMPLETE_EVENT, refresh)
+    return () => {
+      window.removeEventListener(OFFLINE_SYNC_COMPLETE_EVENT, refresh)
+    }
+  }, [])
+
+  const handleDismissOffline = async (queueId) => {
+    if (!queueId) return
+    await dismissOutboxItem(queueId)
     setReloadKey((value) => value + 1)
   }
 
@@ -162,7 +208,7 @@ export default function ResidentReports() {
                 <button type="button" className="mt-2 text-xs font-bold text-brand-blue underline underline-offset-4" onClick={retryLoad}>{t('Try again')}</button>
               </div>
             )}
-            {!isLoading && !loadError && visibleReports.map((report) => <ReportCard key={report.id} report={report} />)}
+            {!isLoading && !loadError && visibleReports.map((report) => <ReportCard key={report.id} report={report} onDismissOffline={handleDismissOffline} />)}
             {!isLoading && !loadError && visibleReports.length === 0 && (
               <div className="rounded-2xl border border-dashed border-brand-line bg-white px-5 py-10 text-center">
                 <ClipboardList className="mx-auto size-8 text-brand-muted" aria-hidden="true" />

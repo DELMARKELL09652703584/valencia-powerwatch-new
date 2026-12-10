@@ -1,4 +1,5 @@
 import { PortalMark } from './PortalMobileNav'
+import { OfflineSyncBanner } from '../common/OfflineSyncBanner'
 import { useLanguage } from '../../lib/i18n'
 
 export function PortalHeader({ role = 'resident', children }) {
@@ -16,6 +17,7 @@ export function PortalHeader({ role = 'resident', children }) {
         </a>
         {children && <div className="flex shrink-0 items-center gap-2">{children}</div>}
       </div>
+      <OfflineSyncBanner compact className="mx-auto mt-2 max-w-md" />
     </header>
   )
 }

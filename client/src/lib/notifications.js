@@ -1,5 +1,7 @@
 import { supabase } from './supabase'
 import { loadAnnouncements } from './announcements'
+import { getOfflineQueueState, getOutboxItems } from './offlineQueue'
+import { dispatchExternalAlertNotice } from './pushAlerts'
 
 // When the resident last opened the notifications page — new advisories
 // published after this count as unread.
@@ -108,6 +110,8 @@ export async function countUnreadNotifications() {
   if (supabase) {
     const userId = await currentUserId()
     if (userId) {
+      const queuedItems = await getOutboxItems(userId).catch(() => getOfflineQueueState().items ?? [])
+      count += queuedItems.filter((item) => item.kind === 'resident_report').length
       const { count: stored } = await supabase
         .from('notifications')
         .select('id', { count: 'exact', head: true })
@@ -115,6 +119,9 @@ export async function countUnreadNotifications() {
         .is('read_at', null)
       count += stored ?? 0
     }
+  } else {
+    const queue = getOfflineQueueState()
+    count += (queue.items ?? []).filter((item) => item.kind === 'resident_report').length
   }
 
   if (preferences.outageAlerts !== false) {
@@ -247,6 +254,12 @@ export async function createAdminNotification({ recipientIds, title, body }) {
     .select('id, user_id, type, title, body, report_reference, read_at, created_at')
 
   if (error) throw error
+  dispatchExternalAlertNotice({
+    eventType: 'manual',
+    title: cleanTitle,
+    body: cleanBody,
+    recipientUserIds: [...new Set(recipientIds)],
+  })
   return data?.length ?? 0
 }
 

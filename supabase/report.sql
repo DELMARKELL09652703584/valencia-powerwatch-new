@@ -39,6 +39,8 @@ create table if not exists public.reports (
   is_demo boolean not null default false,
   staff_remarks text,
   restoration_eta text,
+  client_submission_id uuid,
+  submitted_offline boolean not null default false,
   resolved_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -52,6 +54,8 @@ alter table public.reports add column if not exists is_duplicate boolean not nul
 alter table public.reports add column if not exists is_demo boolean not null default false;
 alter table public.reports add column if not exists staff_remarks text;
 alter table public.reports add column if not exists restoration_eta text;
+alter table public.reports add column if not exists client_submission_id uuid;
+alter table public.reports add column if not exists submitted_offline boolean not null default false;
 alter table public.reports add column if not exists resolved_at timestamptz;
 alter table public.reports add column if not exists ai_metadata jsonb;
 alter table public.reports add column if not exists updated_at timestamptz not null default now();
@@ -61,6 +65,9 @@ create index if not exists reports_created_idx on public.reports (created_at des
 create index if not exists reports_assigned_staff_idx on public.reports (assigned_staff_id);
 create index if not exists reports_duplicate_idx on public.reports (is_duplicate);
 create index if not exists reports_is_demo_idx on public.reports (is_demo);
+create unique index if not exists reports_client_submission_uidx
+  on public.reports (client_submission_id)
+  where client_submission_id is not null;
 create index if not exists reports_user_active_idx
   on public.reports (user_id, created_at desc)
   where status in ('pending', 'verified');

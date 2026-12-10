@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { dispatchExternalAlertNotice } from './pushAlerts'
 import { isDemoRecord } from './reportStages'
 
 const apiUrl = import.meta.env.VITE_POWERWATCH_API_URL?.trim().replace(/\/+$/, '')
@@ -80,7 +81,16 @@ export async function createAnnouncement(form) {
     .single()
 
   if (error) throw error
-  return toAnnouncement(data)
+  const created = toAnnouncement(data)
+  if (!form.isDemo && ['advisory', 'maintenance', 'restoration'].includes(created.category)) {
+    dispatchExternalAlertNotice({
+      eventType: 'emergency_advisory',
+      barangay: created.barangay,
+      title: created.title,
+      body: created.body,
+    })
+  }
+  return created
 }
 
 export async function updateAnnouncement(id, form) {
@@ -95,7 +105,16 @@ export async function updateAnnouncement(id, form) {
     .single()
 
   if (error) throw error
-  return toAnnouncement(data)
+  const created = toAnnouncement(data)
+  if (!form.isDemo && ['advisory', 'maintenance', 'restoration'].includes(created.category)) {
+    dispatchExternalAlertNotice({
+      eventType: 'emergency_advisory',
+      barangay: created.barangay,
+      title: created.title,
+      body: created.body,
+    })
+  }
+  return created
 }
 
 export async function deleteAnnouncement(id) {
