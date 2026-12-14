@@ -452,7 +452,7 @@ export default function AdminReports() {
               </div>
             )}
 
-            <div className="pw-card flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs">
+            <div className="pw-card pw-fade-up flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="font-bold text-brand-muted mr-1">Dataset view:</span>
                 {[
@@ -465,7 +465,7 @@ export default function AdminReports() {
                     type="button"
                     aria-pressed={demoFilter === key}
                     onClick={() => { setDemoFilter(key); setPage(1) }}
-                    className={`rounded-full px-3 py-1 font-semibold transition-all cursor-pointer ${
+                    className={`pw-interactive rounded-full px-3 py-1 font-semibold cursor-pointer ${
                       demoFilter === key
                         ? key === 'demo'
                           ? 'bg-purple-700 text-white shadow-xs'
@@ -484,7 +484,7 @@ export default function AdminReports() {
               )}
             </div>
 
-            <Card className="pw-card gap-0 overflow-hidden py-0">
+            <Card className="pw-card pw-fade-up pw-stagger-1 gap-0 overflow-hidden py-0">
               <ReportsFilterBar
                 query={query}
                 onQueryChange={(val) => {

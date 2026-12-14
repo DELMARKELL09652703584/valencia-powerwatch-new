@@ -257,7 +257,7 @@ export default function ResidentProfile() {
 
         {/* USER PROFILE CARD */}
         <section
-          className="pw-card flex items-center justify-between p-4"
+          className="pw-card pw-fade-up flex items-center justify-between p-4"
           aria-label={t('User profile card')}
         >
           <div className="flex items-center gap-3.5 min-w-0">
@@ -294,7 +294,7 @@ export default function ResidentProfile() {
         </section>
 
         {/* ACCOUNT SECTION */}
-        <section className="mt-6">
+        <section className="pw-fade-up pw-stagger-1 mt-6">
           <h2 className="mb-2 px-1 text-xs font-bold uppercase tracking-wider text-brand-muted">
             {t('Account')}
           </h2>
@@ -377,7 +377,7 @@ export default function ResidentProfile() {
         </section>
 
         {/* NOTIFICATIONS SECTION */}
-        <section className="mt-6">
+        <section className="pw-fade-up pw-stagger-2 mt-6">
           <h2 className="mb-2 px-1 text-xs font-bold uppercase tracking-wider text-brand-muted">
             {t('Notifications')}
           </h2>

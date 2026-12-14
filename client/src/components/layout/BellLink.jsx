@@ -56,12 +56,12 @@ export function BellLink() {
   return (
     <a
       href="/community/notifications"
-      className="relative grid size-11 place-items-center rounded-xl border border-brand-line bg-white text-brand-navy shadow-xs transition-colors hover:bg-brand-paper no-underline"
+      className="pw-interactive relative grid size-11 place-items-center rounded-xl border border-brand-line bg-white text-brand-navy shadow-xs hover:bg-brand-paper no-underline"
       aria-label={unread > 0 ? t('Notifications ({count} unread)', { count: unread }) : t('Notifications')}
     >
       <Bell className="size-4.5 text-brand-navy" aria-hidden="true" />
       {unread > 0 && (
-        <span className="absolute -right-1.5 -top-1.5 grid min-w-4.5 h-4.5 place-items-center rounded-full bg-brand-yellow px-1 text-[10px] font-black text-brand-navy shadow-xs ring-2 ring-white">
+        <span className="pw-pop-in absolute -right-1.5 -top-1.5 grid min-w-4.5 h-4.5 place-items-center rounded-full bg-brand-yellow px-1 text-[10px] font-black text-brand-navy shadow-xs ring-2 ring-white">
           {unread > 9 ? '9+' : unread}
         </span>
       )}

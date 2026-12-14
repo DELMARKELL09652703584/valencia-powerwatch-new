@@ -209,7 +209,7 @@ export default function AdminProfile() {
                 <p className="text-sm font-bold text-[#b42318]">{loadError}</p>
               </div>
             ) : (
-              <div className="space-y-5">
+              <div className="pw-fade-up pw-stagger-1 space-y-5">
                 <section className="pw-card p-5">
                   <div className="flex items-start gap-4">
                     <span className="grid size-14 shrink-0 place-items-center rounded-full bg-brand-blue text-lg font-bold text-white ring-4 ring-brand-yellow shadow-xs">

@@ -15,7 +15,7 @@ export function AdminAuthLayout({ children }) {
 
       <div className="relative z-10 mx-auto flex w-full max-w-[1160px] flex-col items-center justify-center gap-4 sm:gap-6 md:flex-row md:justify-between md:gap-16 lg:gap-24">
         {/* Illustration & Utility Identity */}
-        <div className="flex w-full max-w-[240px] sm:max-w-[300px] md:max-w-[440px] flex-col items-center justify-center select-none md:items-start">
+        <div className="pw-fade-up flex w-full max-w-[240px] sm:max-w-[300px] md:max-w-[440px] flex-col items-center justify-center select-none md:items-start">
           <img
             src={electricityIllustration}
             alt="Power transmission tower with a lightning bolt"
@@ -33,7 +33,7 @@ export function AdminAuthLayout({ children }) {
         </div>
 
         {/* Login Card */}
-        <div className="w-full max-w-[390px] sm:max-w-[430px] shrink-0">
+        <div className="pw-fade-up pw-stagger-1 w-full max-w-[390px] sm:max-w-[430px] shrink-0">
           {children}
         </div>
       </div>

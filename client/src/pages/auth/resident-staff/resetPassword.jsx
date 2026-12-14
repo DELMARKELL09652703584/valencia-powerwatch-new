@@ -60,8 +60,8 @@ function PortalResetPassword({ role = 'resident' }) {
         </div>
 
         {success ? (
-          <div className="text-center">
-            <CheckCircle2 className="mx-auto mb-3 size-10 text-emerald-500" />
+          <div className="pw-fade-up text-center">
+            <CheckCircle2 className="pw-pop-in mx-auto mb-3 size-10 text-emerald-500" />
             <h1 className="text-2xl font-extrabold tracking-tight text-brand-navy sm:text-3xl">Password updated</h1>
             <p className="mt-2 text-xs leading-relaxed text-brand-muted sm:text-sm">Your password has been reset. You can now sign in.</p>
             <a
@@ -136,14 +136,14 @@ function PortalResetPassword({ role = 'resident' }) {
               </div>
 
               {status.message && (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700" role="alert">
+                <div className="pw-toast rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700" role="alert">
                   {status.message}
                 </div>
               )}
 
               <div className="pt-1">
                 <button
-                  className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-brand-blue text-xs font-semibold text-white transition-colors hover:bg-brand-blue"
+                  className="pw-interactive flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-brand-blue text-xs font-semibold text-white hover:bg-brand-navy cursor-pointer"
                   type="submit"
                   disabled={loading}
                 >

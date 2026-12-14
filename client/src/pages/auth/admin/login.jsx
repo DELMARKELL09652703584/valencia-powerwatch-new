@@ -153,7 +153,7 @@ function AdminLogin() {
           {/* Status Message */}
           {status.message && (
             <div
-              className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+              className="pw-toast rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700"
               role="alert"
             >
               {status.message}
@@ -163,7 +163,7 @@ function AdminLogin() {
           {/* Submit Button (No shadow, flat crisp modern style) */}
           <div className="pt-2">
             <button
-              className="h-11 sm:h-12 w-full rounded-xl bg-brand-blue text-sm font-semibold text-white hover:bg-brand-navy active:bg-brand-navy transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
+              className="pw-interactive h-11 sm:h-12 w-full rounded-xl bg-brand-blue text-sm font-semibold text-white hover:bg-brand-navy active:bg-brand-navy flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
               type="submit"
               disabled={loading}
             >

@@ -276,13 +276,14 @@ export default function StaffJobs() {
             </div>
           )}
 
-          {!isLoading && !loadError && jobs.map((report) => {
+          {!isLoading && !loadError && jobs.map((report, index) => {
             const isDone = report.tone === 'resolved' || report.tone === 'rejected'
             const stageMeta = getReportStageMeta(report)
 
             return (
               <article
                 key={report.id}
+                style={{ animationDelay: `${Math.min(index, 5) * 45}ms` }}
                 className="pw-card pw-fade-up min-w-0 p-4 sm:p-5"
               >
                 {/* Header: Title + Priority + Status Badge */}

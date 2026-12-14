@@ -118,27 +118,51 @@
 }
 
 @utility pw-route-enter {
-  animation: pw-fade-in 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: pw-fade-in 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @utility pw-fade-up {
-  animation: pw-fade-up 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pw-fade-up 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @utility pw-pop-in {
-  animation: pw-pop-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: pw-pop-in 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @utility pw-toast {
-  animation: pw-toast-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pw-toast-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @utility pw-modal-backdrop {
-  animation: pw-fade-in 150ms ease-out both;
+  animation: pw-fade-in 180ms ease-out both;
 }
 
 @utility pw-modal-panel {
-  animation: pw-modal-up 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pw-modal-up 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@utility pw-float {
+  animation: pw-float 4s ease-in-out infinite;
+}
+
+@utility pw-float-delayed {
+  animation: pw-float 4.4s ease-in-out 0.9s infinite;
+}
+
+@utility pw-stagger-1 {
+  animation-delay: 55ms;
+}
+
+@utility pw-stagger-2 {
+  animation-delay: 110ms;
+}
+
+@utility pw-stagger-3 {
+  animation-delay: 165ms;
+}
+
+@utility pw-stagger-4 {
+  animation-delay: 220ms;
 }
 
 @utility pw-shimmer {
@@ -163,7 +187,7 @@
 @keyframes pw-fade-up {
   from {
     opacity: 0;
-    transform: translate3d(0, 6px, 0);
+    transform: translate3d(0, 12px, 0);
   }
   to {
     opacity: 1;
@@ -174,11 +198,21 @@
 @keyframes pw-pop-in {
   from {
     opacity: 0;
-    transform: scale(0.86);
+    transform: scale(0.88);
   }
   to {
     opacity: 1;
     transform: scale(1);
+  }
+}
+
+@keyframes pw-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
   }
 }
 

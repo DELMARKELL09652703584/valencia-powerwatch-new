@@ -186,7 +186,7 @@ export default function AdminDashboard() {
 
                   <a
                     href="/admin/announcements"
-                    className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand-blue hover:bg-brand-navy px-4 text-xs font-semibold text-white shadow-xs transition-all cursor-pointer"
+                    className="pw-interactive inline-flex h-10 items-center gap-2 rounded-xl bg-brand-blue hover:bg-brand-navy px-4 text-xs font-semibold text-white shadow-xs cursor-pointer"
                   >
                     <Radio className="size-4" />
                     <span>Post an advisory</span>
@@ -202,7 +202,7 @@ export default function AdminDashboard() {
             )}
 
             {overview && overview.demoReportsCount > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-purple-200 bg-purple-50/70 px-4 py-2.5 text-xs text-purple-950">
+              <div className="pw-fade-up flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-purple-200 bg-purple-50/70 px-4 py-2.5 text-xs text-purple-950">
                 <span>
                   {includeDemo
                     ? `Including ${overview.demoReportsCount} sample/demo record${overview.demoReportsCount === 1 ? '' : 's'} in dashboard metrics.`
@@ -312,10 +312,11 @@ export default function AdminDashboard() {
 
             {/* KPI Cards */}
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {metrics.map(({ label, value, detail, icon: Icon }) => (
+              {metrics.map(({ label, value, detail, icon: Icon }, index) => (
                 <section
                   key={label}
-                  className="pw-card pw-fade-up p-5 transition-colors hover:border-brand-blue/30"
+                  style={{ animationDelay: `${index * 55}ms` }}
+                  className="pw-card-interactive pw-fade-up p-5"
                 >
                   <div className="mb-4 flex items-center justify-between gap-2">
                     <p className="text-[13px] font-semibold text-brand-muted">{label}</p>
@@ -342,7 +343,7 @@ export default function AdminDashboard() {
             <DashboardCharts overview={overview} />
 
             {/* Operational Event Ledger */}
-            <section className="pw-card pw-fade-up p-5">
+            <section className="pw-card pw-fade-up pw-stagger-4 p-5">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-line/80 pb-4">
                 <div>
                   <h2 className="text-sm font-bold text-brand-navy">Recent activity</h2>
@@ -373,7 +374,7 @@ export default function AdminDashboard() {
                     return (
                       <div
                         key={`${item.type}-${index}`}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl px-2 py-3 text-xs transition-colors hover:bg-brand-paper/70"
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl px-2 py-3 text-xs transition-all duration-150 hover:bg-brand-paper/80 hover:translate-x-0.5"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <span

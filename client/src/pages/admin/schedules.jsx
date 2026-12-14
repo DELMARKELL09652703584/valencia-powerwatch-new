@@ -378,7 +378,7 @@ function AdminSchedules() {
               }
             />
 
-            <section className="overflow-hidden rounded-2xl border border-brand-line bg-white shadow-sm shadow-slate-200/50">
+            <section className="pw-card pw-fade-up pw-stagger-1 overflow-hidden">
               <div className="border-b border-brand-line p-4">
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                   <div className="relative min-w-0 flex-1 lg:max-w-md">

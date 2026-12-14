@@ -81,7 +81,7 @@ export function GpsStatusBanner({
   return (
     <div
       role="status"
-      className={`min-w-0 rounded-xl border ${compact ? 'px-2.5 py-1.5 text-[11px]' : 'px-3 py-2 text-xs'} ${
+      className={`pw-fade-up min-w-0 rounded-xl border transition-colors duration-200 ${compact ? 'px-2.5 py-1.5 text-[11px]' : 'px-3 py-2 text-xs'} ${
         inverse ? style.inverseContainer : style.container
       }`}
     >

@@ -156,7 +156,7 @@ function PortalLogin() {
         </div>
 
         {(!isOnline || networkUnreachable) && (
-          <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-left">
+          <div className="pw-fade-up mb-5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-left">
             <div className="flex items-start gap-2.5">
               <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-800">
                 <WifiOff className="size-4" aria-hidden="true" />
@@ -175,7 +175,7 @@ function PortalLogin() {
                     <button
                       type="button"
                       onClick={handleContinueOffline}
-                      className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-brand-navy px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-brand-blue"
+                      className="pw-interactive inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-brand-navy px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-blue"
                     >
                       <span>Continue offline as {rememberedAccount.fullName || rememberedAccount.email}</span>
                       <ArrowRight className="size-3.5" aria-hidden="true" />
@@ -195,7 +195,7 @@ function PortalLogin() {
         )}
 
         {!isInstalled && (canInstall || isIOS || showInstallHelp) && (
-          <div className="mb-5 rounded-xl border border-brand-blue/20 bg-[#f2f5fc] p-3.5 text-left">
+          <div className="pw-fade-up mb-5 rounded-xl border border-brand-blue/20 bg-[#f2f5fc] p-3.5 text-left">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-navy text-brand-yellow">
@@ -247,7 +247,7 @@ function PortalLogin() {
           </div>
 
           {status.message && (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700 space-y-1.5" role="alert">
+            <div className="pw-toast rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700 space-y-1.5" role="alert">
               <div>{status.message}</div>
               {status.message.toLowerCase().includes('email not confirmed') && (
                 <div className="pt-1 border-t border-red-200/60">
@@ -272,7 +272,7 @@ function PortalLogin() {
           </div>
 
           <div className="pt-2">
-            <button className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-blue text-sm font-semibold text-white transition-all hover:bg-brand-navy active:bg-brand-navy disabled:cursor-not-allowed disabled:opacity-70 sm:h-12" type="submit" disabled={loading}>
+            <button className="pw-interactive flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-blue text-sm font-semibold text-white hover:bg-brand-navy active:bg-brand-navy disabled:cursor-not-allowed disabled:opacity-70 sm:h-12" type="submit" disabled={loading}>
               {loading ? <><LoaderCircle className="size-4 animate-spin" /><span>Signing in...</span></> : <><span>Sign in</span><ArrowRight size={16} /></>}
             </button>
           </div>

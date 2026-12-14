@@ -91,12 +91,12 @@ export function StaffNotificationsButton({ assignedReports }) {
   return (
     <a
       href="/staff/notifications"
-      className="relative grid size-9 place-items-center rounded-xl border border-brand-line bg-white text-brand-navy shadow-xs transition-colors hover:bg-brand-paper sm:size-10 no-underline"
+      className="pw-interactive relative grid size-9 place-items-center rounded-xl border border-brand-line bg-white text-brand-navy shadow-xs hover:bg-brand-paper sm:size-10 no-underline"
       aria-label={unreadCount > 0 ? t('Notifications ({count} unread)', { count: unreadCount }) : t('Notifications')}
     >
       <Bell className="size-4.5 text-brand-navy" aria-hidden="true" />
       {unreadCount > 0 && (
-        <span className="absolute -right-1.5 -top-1.5 grid min-w-4.5 h-4.5 place-items-center rounded-full bg-brand-yellow px-1 text-[10px] font-black text-brand-navy shadow-xs ring-2 ring-white">
+        <span className="pw-pop-in absolute -right-1.5 -top-1.5 grid min-w-4.5 h-4.5 place-items-center rounded-full bg-brand-yellow px-1 text-[10px] font-black text-brand-navy shadow-xs ring-2 ring-white">
           {unreadCount > 9 ? '9+' : unreadCount}
         </span>
       )}

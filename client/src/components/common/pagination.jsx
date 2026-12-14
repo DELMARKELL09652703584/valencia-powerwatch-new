@@ -93,7 +93,7 @@ export function Pagination({
           onClick={() => onPageChange(safePage - 1)}
           disabled={safePage <= 1}
           aria-label="Previous page"
-          className="inline-flex h-8 items-center justify-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-brand-ink disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+          className="pw-interactive inline-flex h-8 items-center justify-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-brand-ink disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
         >
           <ChevronLeft className="h-4 w-4" />
           <span className="hidden sm:inline">Prev</span>
@@ -110,7 +110,7 @@ export function Pagination({
                 type="button"
                 onClick={() => onPageChange(p)}
                 aria-current={p === safePage ? 'page' : undefined}
-                className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
+                className={`pw-interactive inline-flex h-8 w-8 items-center justify-center rounded-md text-xs font-semibold tabular-nums cursor-pointer ${
                   p === safePage
                     ? 'bg-brand-navy text-white'
                     : 'border border-transparent text-slate-700 hover:border-slate-200 hover:bg-slate-50'
@@ -134,7 +134,7 @@ export function Pagination({
           onClick={() => onPageChange(safePage + 1)}
           disabled={safePage >= totalPages}
           aria-label="Next page"
-          className="inline-flex h-8 items-center justify-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-brand-ink disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+          className="pw-interactive inline-flex h-8 items-center justify-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-brand-ink disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
         >
           <span className="hidden sm:inline">Next</span>
           <ChevronRight className="h-4 w-4" />

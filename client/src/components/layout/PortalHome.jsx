@@ -42,7 +42,7 @@ export function PortalHome({ role }) {
       </header>
 
       <main className="mx-auto max-w-3xl px-5 pb-32 pt-8 md:pb-10">
-        <div className="mb-7 flex items-end justify-between gap-5">
+        <div className="pw-fade-up mb-7 flex items-end justify-between gap-5">
           <div>
             <p className="mb-1 text-xs font-bold uppercase tracking-[.14em] text-brand-muted">{copy.title}</p>
             <h1 className="text-[clamp(1.7rem,6vw,2.4rem)] font-extrabold leading-[1.05] tracking-[-.045em] text-brand-navy">{copy.place}</h1>
@@ -53,7 +53,7 @@ export function PortalHome({ role }) {
           </div>
         </div>
 
-        <section className={`relative overflow-hidden rounded-2xl border p-5 shadow-[0_10px_28px_rgba(23,43,104,0.06)] ${isStaff ? 'border-brand-line bg-brand-tint' : 'border-[#a9e3cb] bg-[#ecfbf4]'}`} aria-labelledby="portal-status">
+        <section className={`pw-fade-up pw-stagger-1 relative overflow-hidden rounded-2xl border p-5 shadow-[0_10px_28px_rgba(23,43,104,0.06)] ${isStaff ? 'border-brand-line bg-brand-tint' : 'border-[#a9e3cb] bg-[#ecfbf4]'}`} aria-labelledby="portal-status">
           <div className="relative z-10">
             <div className={`mb-5 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold uppercase tracking-[.08em] ${isStaff ? 'bg-brand-tint text-brand-blue' : 'bg-[#d9f9e8] text-[#11834b]'}`}>
               {isStaff ? <ShieldCheck className="size-4" aria-hidden="true" /> : <CheckCircle2 className="size-4" aria-hidden="true" />}
@@ -66,17 +66,17 @@ export function PortalHome({ role }) {
           <span className="absolute -bottom-16 right-10 size-32 rounded-full border border-current opacity-10" aria-hidden="true" />
         </section>
 
-        <section className="mt-8">
+        <section className="pw-fade-up pw-stagger-2 mt-8">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-lg font-extrabold tracking-[-.02em] text-brand-navy">{isStaff ? 'Your next move' : 'Quick actions'}</h2>
             <span className="text-xs font-semibold text-brand-muted">{isStaff ? '3 tasks today' : 'Stay informed'}</span>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <a href={copy.primaryPath} className="group flex min-h-24 items-center justify-between gap-4 rounded-2xl bg-brand-blue p-5 text-white no-underline shadow-[0_10px_24px_rgba(36,68,154,0.18)] transition-transform hover:-translate-y-0.5">
+            <a href={copy.primaryPath} className="pw-interactive group flex min-h-24 items-center justify-between gap-4 rounded-2xl bg-brand-blue p-5 text-white no-underline shadow-[0_10px_24px_rgba(36,68,154,0.18)] hover:-translate-y-0.5">
               <span className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-white/15"><FilePlus2 className="size-5" aria-hidden="true" /></span><span className="text-sm font-bold">{copy.primaryLabel}</span></span>
-              <ChevronRight className="size-5 opacity-80" aria-hidden="true" />
+              <ChevronRight className="size-5 opacity-80 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
             </a>
-            <a href={copy.secondaryPath} className="group flex min-h-24 items-center justify-between gap-4 rounded-2xl border border-brand-line bg-white p-5 text-brand-navy no-underline transition-colors hover:border-brand-line hover:bg-brand-paper">
+            <a href={copy.secondaryPath} className="pw-card-interactive group flex min-h-24 items-center justify-between gap-4 p-5 text-brand-navy no-underline">
               <span className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-brand-tint text-brand-blue"><MapPinned className="size-5" aria-hidden="true" /></span><span className="text-sm font-bold">{copy.secondaryLabel}</span></span>
               <ChevronRight className="size-5 text-brand-muted transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
             </a>

@@ -91,11 +91,11 @@ export default function ResidentReportDetail({ reportId }) {
     <div className="min-h-screen overflow-x-clip bg-brand-paper text-brand-navy">
       <header className="sticky top-0 z-20 border-b border-brand-line bg-white/95 px-3 py-2.5 backdrop-blur-md sm:px-5 sm:py-3.5">
         <div className="mx-auto flex max-w-3xl items-center justify-between">
-          <a href="/community/reports" className="grid size-9 place-items-center rounded-xl border border-brand-line bg-white text-brand-muted" aria-label={t('Back to reports')}>
+          <a href="/community/reports" className="pw-interactive grid size-9 place-items-center rounded-xl border border-brand-line bg-white text-brand-muted hover:bg-brand-paper" aria-label={t('Back to reports')}>
             <ChevronLeft className="size-4.5" aria-hidden="true" />
           </a>
           <h1 className="text-sm font-extrabold text-brand-navy">{t('Report details')}</h1>
-          <a href="/community" className="grid size-9 place-items-center rounded-xl border border-brand-line bg-white text-brand-muted" aria-label={t('Close')}>
+          <a href="/community" className="pw-interactive grid size-9 place-items-center rounded-xl border border-brand-line bg-white text-brand-muted hover:bg-brand-paper" aria-label={t('Close')}>
             <X className="size-4.5" aria-hidden="true" />
           </a>
         </div>

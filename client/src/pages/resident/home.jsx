@@ -87,7 +87,7 @@ export default function ResidentHome() {
       </PortalHeader>
 
       <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-3 pb-32 pt-5 sm:px-5 sm:pt-7 md:pb-10">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="pw-fade-up mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 className="portal-title">{t('Power updates')}</h1>
           </div>
@@ -97,15 +97,17 @@ export default function ResidentHome() {
           </span>
         </div>
 
-        <ReportOutageLink />
+        <div className="pw-fade-up pw-stagger-1">
+          <ReportOutageLink />
+        </div>
 
         {isLoading && (
-          <section className="mb-4 rounded-2xl bg-gradient-to-br from-brand-blue to-brand-navy p-4 text-white shadow-[0_12px_28px_-6px_rgba(20,38,92,0.3)] sm:mb-5 sm:p-5" aria-busy="true" role="status">
+          <section className="pw-fade-up pw-stagger-1 mb-4 rounded-2xl bg-gradient-to-br from-brand-blue to-brand-navy p-4 text-white shadow-[0_12px_28px_-6px_rgba(20,38,92,0.3)] sm:mb-5 sm:p-5" aria-busy="true" role="status">
             <div className="space-y-2.5">
-              <div className="h-5 w-20 rounded-full bg-white/20 animate-pulse" />
-              <div className="h-6 w-3/4 rounded-lg bg-white/20 animate-pulse" />
-              <div className="h-4 w-full rounded-lg bg-white/15 animate-pulse" />
-              <div className="h-9 w-28 rounded-xl bg-white/25 animate-pulse" />
+              <div className="h-5 w-20 rounded-full bg-white/20" />
+              <div className="h-6 w-3/4 rounded-lg bg-white/20" />
+              <div className="h-4 w-full rounded-lg bg-white/15" />
+              <div className="h-9 w-28 rounded-xl bg-white/25" />
             </div>
             <span className="sr-only">{t('Loading advisories…')}</span>
           </section>
@@ -138,15 +140,20 @@ export default function ResidentHome() {
         )}
 
         <section className="mb-5 grid gap-2.5 min-[380px]:grid-cols-2 sm:gap-3" aria-label={t('Community shortcuts')}>
-          {quickActions.map(({ label, path, icon: Icon }) => (
-            <a key={path} href={path} className="pw-card-interactive flex min-h-14 items-center gap-3 px-3.5 text-sm font-semibold leading-tight text-brand-navy no-underline sm:px-4">
+          {quickActions.map(({ label, path, icon: Icon }, index) => (
+            <a
+              key={path}
+              href={path}
+              style={{ animationDelay: `${(index + 1) * 55}ms` }}
+              className="pw-card-interactive pw-fade-up flex min-h-14 items-center gap-3 px-3.5 text-sm font-semibold leading-tight text-brand-navy no-underline sm:px-4"
+            >
               <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-tint text-brand-blue"><Icon className="size-4.5" aria-hidden="true" /></span>
               <span>{t(label)}</span>
             </a>
           ))}
         </section>
 
-        <section aria-labelledby="scheduled-heading">
+        <section className="pw-fade-up pw-stagger-3" aria-labelledby="scheduled-heading">
           <div className="mb-2.5 flex items-center justify-between sm:mb-3">
             <h2 id="scheduled-heading" className="text-sm font-bold tracking-[-0.015em] text-brand-navy sm:text-base">{t('Scheduled outages')}</h2>
             <a href="/community/schedule" className="inline-flex min-h-10 items-center rounded-lg px-2 text-xs font-bold text-brand-blue underline-offset-4 hover:underline">{t('See all')}</a>

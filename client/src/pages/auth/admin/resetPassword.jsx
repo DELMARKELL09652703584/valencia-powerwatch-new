@@ -58,8 +58,8 @@ function AdminResetPassword() {
         </div>
 
         {success ? (
-          <div className="text-center">
-            <CheckCircle2 className="mx-auto mb-3 size-10 text-emerald-500" />
+          <div className="pw-fade-up text-center">
+            <CheckCircle2 className="pw-pop-in mx-auto mb-3 size-10 text-emerald-500" />
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-brand-navy">Password updated</h1>
             <p className="mt-2 text-xs sm:text-sm text-brand-muted">Your password has been reset. You can now sign in.</p>
             <a
@@ -134,14 +134,14 @@ function AdminResetPassword() {
               </div>
 
               {status.message && (
-                <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700" role="alert">
+                <div className="pw-toast rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700" role="alert">
                   {status.message}
                 </div>
               )}
 
               <div className="pt-2">
                 <button
-                  className="h-11 sm:h-12 w-full rounded-xl bg-brand-blue text-sm font-semibold text-white hover:bg-brand-navy active:bg-brand-navy transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
+                  className="pw-interactive h-11 sm:h-12 w-full rounded-xl bg-brand-blue text-sm font-semibold text-white hover:bg-brand-navy active:bg-brand-navy flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
                   type="submit"
                   disabled={loading}
                 >

@@ -109,8 +109,8 @@ export default function ResidentRegister() {
             <img src={powerWatchLogo} alt="Valencia PowerWatch" className="size-8 sm:size-9 rounded-xl object-contain" />
             <span className="text-lg font-bold tracking-tight text-brand-navy sm:text-xl">PowerWatch</span>
           </div>
-          <div className="text-center">
-            <div className="mx-auto mb-4 grid size-14 place-items-center rounded-full bg-emerald-50 ring-4 ring-emerald-100">
+          <div className="pw-fade-up text-center">
+            <div className="pw-pop-in mx-auto mb-4 grid size-14 place-items-center rounded-full bg-emerald-50 ring-4 ring-emerald-100">
               <Check className="size-7 text-emerald-500 stroke-[2.5]" />
             </div>
             <h2 className="text-xl font-extrabold tracking-tight text-brand-navy sm:text-2xl">Account created!</h2>
@@ -343,7 +343,7 @@ export default function ResidentRegister() {
 
           {/* Error message */}
           {status.message && (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700" role="alert">
+            <div className="pw-toast rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700" role="alert">
               {status.message}
             </div>
           )}
@@ -351,7 +351,7 @@ export default function ResidentRegister() {
           {/* Submit */}
           <div className="pt-1">
             <button
-              className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-blue text-sm font-semibold text-white transition-all hover:bg-brand-navy active:bg-brand-navy disabled:cursor-not-allowed disabled:opacity-70 sm:h-12"
+              className="pw-interactive flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-blue text-sm font-semibold text-white hover:bg-brand-navy active:bg-brand-navy disabled:cursor-not-allowed disabled:opacity-70 sm:h-12"
               type="submit"
               disabled={loading}
             >

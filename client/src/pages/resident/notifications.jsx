@@ -261,7 +261,7 @@ export default function ResidentNotifications() {
             </div>
           )}
 
-          {!isLoading && !loadError && items.map((item) => {
+          {!isLoading && !loadError && items.map((item, index) => {
             const Icon = item.icon
             const card = (
               <>
@@ -276,10 +276,11 @@ export default function ResidentNotifications() {
                 {!item.read && <span className="size-2 shrink-0 rounded-full bg-brand-blue" aria-label={t('Unread')} />}
               </>
             )
+            const delayStyle = { animationDelay: `${Math.min(index, 5) * 45}ms` }
             const className = 'pw-fade-up flex items-start gap-3 rounded-2xl border border-brand-line bg-white p-3.5 shadow-[0_6px_18px_rgba(23,43,104,0.04)] sm:p-5'
             return item.href
-              ? <a key={item.id} href={item.href} onClick={() => handleOpenItem(item)} className={`${className} pw-card-interactive no-underline`}>{card}</a>
-              : <article key={item.id} className={className}>{card}</article>
+              ? <a key={item.id} href={item.href} style={delayStyle} onClick={() => handleOpenItem(item)} className={`${className} pw-card-interactive no-underline`}>{card}</a>
+              : <article key={item.id} style={delayStyle} className={className}>{card}</article>
           })}
 
           {!isLoading && !loadError && items.length === 0 && (

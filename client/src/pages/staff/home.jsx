@@ -375,10 +375,11 @@ export default function StaffHome() {
           </div>
 
           <div className="space-y-2.5">
-            {otherJobs.map((report) => (
+            {otherJobs.map((report, index) => (
               <a
                 key={report.id}
                 href="/staff/jobs"
+                style={{ animationDelay: `${Math.min(index, 5) * 45}ms` }}
                 className="pw-card pw-card-interactive pw-fade-up flex items-start gap-3 p-3.5 no-underline"
               >
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-tint text-brand-blue">

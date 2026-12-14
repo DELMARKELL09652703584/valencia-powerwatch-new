@@ -131,7 +131,7 @@ function Header() {
         <nav
           id="primary-nav"
           className={`${
-            open ? 'grid' : 'hidden'
+            open ? 'pw-toast grid' : 'hidden'
           } absolute left-4 right-4 top-[76px] z-40 gap-1 rounded-2xl border border-[#e4e9f2] bg-white p-3 shadow-lg md:static md:flex md:items-center md:gap-8 md:border-0 md:bg-transparent md:p-0 md:shadow-none`}
           aria-label="Primary navigation"
         >
@@ -164,7 +164,7 @@ function Header() {
             FAQ
           </a>
           <a
-            className="inline-flex h-11 items-center justify-center rounded-full bg-[#24449a] px-6 text-sm font-bold text-white no-underline transition-colors hover:bg-[#1b357a]"
+            className="pw-interactive inline-flex h-11 items-center justify-center rounded-full bg-[#24449a] px-6 text-sm font-bold text-white no-underline hover:bg-[#1b357a]"
             href="/admin/login"
           >
             Admin login
@@ -189,7 +189,7 @@ function PhonePreview() {
       />
 
       {/* Floating badge: Report verified */}
-      <div className="absolute -left-2 top-[22%] z-20 inline-flex items-center gap-2.5 rounded-full border border-[#e6eaf2] bg-white px-4 py-2.5 text-xs font-bold text-[#111c38] shadow-[0_12px_30px_rgba(17,28,56,0.12)] sm:-left-6 sm:text-sm">
+      <div className="pw-float absolute -left-2 top-[22%] z-20 inline-flex items-center gap-2.5 rounded-full border border-[#e6eaf2] bg-white px-4 py-2.5 text-xs font-bold text-[#111c38] shadow-[0_12px_30px_rgba(17,28,56,0.12)] sm:-left-6 sm:text-sm">
         <span className="grid size-5 place-items-center rounded-full bg-emerald-50 text-emerald-600">
           <Check className="size-3.5 stroke-[2.5]" aria-hidden="true" />
         </span>
@@ -197,7 +197,7 @@ function PhonePreview() {
       </div>
 
       {/* Phone Device Frame */}
-      <div className="relative z-10 min-w-0 w-full max-w-[310px] rounded-[40px] border-[8px] border-[#111c38] bg-white p-4 shadow-[0_28px_70px_rgba(17,28,56,0.18)] sm:max-w-[340px] sm:rounded-[48px] sm:p-5">
+      <div className="pw-fade-up pw-stagger-1 relative z-10 min-w-0 w-full max-w-[310px] rounded-[40px] border-[8px] border-[#111c38] bg-white p-4 shadow-[0_28px_70px_rgba(17,28,56,0.18)] sm:max-w-[340px] sm:rounded-[48px] sm:p-5">
         {/* App Header inside Phone */}
         <div className="mb-4 flex items-center gap-2.5">
           <img src={powerWatchLogo} alt="" className="size-7 shrink-0 rounded-lg" />
@@ -247,7 +247,7 @@ function PhonePreview() {
       </div>
 
       {/* Floating badge: Crew en route */}
-      <div className="absolute -right-2 bottom-[14%] z-20 inline-flex items-center gap-2.5 rounded-full border border-[#e6eaf2] bg-white px-4 py-2.5 text-xs font-bold text-[#111c38] shadow-[0_12px_30px_rgba(17,28,56,0.12)] sm:-right-6 sm:text-sm">
+      <div className="pw-float-delayed absolute -right-2 bottom-[14%] z-20 inline-flex items-center gap-2.5 rounded-full border border-[#e6eaf2] bg-white px-4 py-2.5 text-xs font-bold text-[#111c38] shadow-[0_12px_30px_rgba(17,28,56,0.12)] sm:-right-6 sm:text-sm">
         <Navigation className="size-4 text-[#24449a]" aria-hidden="true" />
         <span>Crew en route</span>
       </div>
@@ -260,7 +260,7 @@ function Faq() {
     <div className="max-w-[820px] border-t border-[#e4e9f2]">
       {faqs.map(([question, answer]) => (
         <details className="group border-b border-[#e4e9f2]" key={question}>
-          <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-5 py-2 text-sm font-bold text-[#111c38] sm:text-base">
+          <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-5 py-2 text-sm font-bold text-[#111c38] transition-colors hover:text-[#24449a] sm:text-base">
             <span>{question}</span>
             <ChevronDown
               size={18}
@@ -268,7 +268,7 @@ function Faq() {
               aria-hidden="true"
             />
           </summary>
-          <p className="max-w-[70ch] pb-5 pr-10 text-sm leading-[1.6] text-[#555b66]">{answer}</p>
+          <p className="pw-fade-up max-w-[70ch] pb-5 pr-10 text-sm leading-[1.6] text-[#555b66]">{answer}</p>
         </details>
       ))}
     </div>
@@ -310,7 +310,7 @@ function LandingPage() {
       {showIOSHint && !isInstalled && (
         <aside
           role="status"
-          className="sticky top-[76px] z-20 border-b border-[#ffd500] bg-[#fff9db] px-4 py-3 text-center text-sm font-semibold text-[#111c38]"
+          className="pw-toast sticky top-[76px] z-20 border-b border-[#ffd500] bg-[#fff9db] px-4 py-3 text-center text-sm font-semibold text-[#111c38]"
         >
           <div className="mx-auto flex max-w-[900px] items-center justify-between gap-3">
             <span className="flex items-center gap-2 text-left">
@@ -335,7 +335,7 @@ function LandingPage() {
       {showDesktopHint && !isInstalled && !canInstall && (
         <aside
           role="status"
-          className="sticky top-[76px] z-20 border-b border-[#24449a]/20 bg-[#eef3fd] px-4 py-3 text-center text-sm font-semibold text-[#111c38]"
+          className="pw-toast sticky top-[76px] z-20 border-b border-[#24449a]/20 bg-[#eef3fd] px-4 py-3 text-center text-sm font-semibold text-[#111c38]"
         >
           <div className="mx-auto flex max-w-[900px] items-center justify-between gap-3">
             <span className="flex items-center gap-2 text-left">
@@ -361,26 +361,26 @@ function LandingPage() {
         <section className="relative flex min-h-[calc(100vh-76px)] w-full items-center bg-[#f2f5fc] py-12 lg:py-0">
           <div className="mx-auto grid w-[min(1240px,calc(100%-40px))] grid-cols-1 items-center gap-10 py-4 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12 xl:gap-16">
             <div className="max-w-[640px]">
-              <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-[#e3e9f8] px-4 py-1.5 text-xs font-bold text-[#24449a] sm:text-sm">
+              <div className="pw-fade-up mb-4 inline-flex items-center gap-2 rounded-full bg-[#e3e9f8] px-4 py-1.5 text-xs font-bold text-[#24449a] sm:text-sm">
                 <MapPin className="size-4" aria-hidden="true" />
                 <span>Valencia City, Bukidnon</span>
               </div>
 
-              <h1 className="mb-5 text-[clamp(38px,4.8vw,58px)] font-extrabold leading-[1.06] tracking-[-0.03em] text-[#111c38]">
+              <h1 className="pw-fade-up pw-stagger-1 mb-5 text-[clamp(38px,4.8vw,58px)] font-extrabold leading-[1.06] tracking-[-0.03em] text-[#111c38]">
                 Report power interruptions.{' '}
                 <span className="text-[#24449a]">Stay informed.</span>
               </h1>
 
-              <p className="mb-8 max-w-[50ch] text-base leading-[1.65] text-[#555b66] sm:text-lg">
+              <p className="pw-fade-up pw-stagger-2 mb-8 max-w-[50ch] text-base leading-[1.65] text-[#555b66] sm:text-lg">
                 PowerWatch connects residents, field crews and administrators, so every outage report is verified, tracked and answered in one place.
               </p>
 
               {/* Install the App Row - Direct Download Trigger */}
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="pw-fade-up pw-stagger-3 flex flex-wrap items-center gap-4">
                 <button
                   type="button"
                   onClick={handleDownloadClick}
-                  className="inline-flex h-12 cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[#24449a] px-7 text-sm font-bold text-white shadow-md shadow-[#24449a]/20 transition-all hover:bg-[#1b357a] hover:shadow-lg sm:text-base"
+                  className="pw-interactive inline-flex h-12 cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[#24449a] px-7 text-sm font-bold text-white shadow-md shadow-[#24449a]/20 hover:bg-[#1b357a] hover:shadow-lg sm:text-base"
                 >
                   {isInstalled ? (
                     <>
@@ -423,10 +423,11 @@ function LandingPage() {
             </div>
 
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {features.map(({ icon: Icon, title, text }) => (
+              {features.map(({ icon: Icon, title, text }, index) => (
                 <article
                   key={title}
-                  className="rounded-2xl border border-[#e6eaf2] bg-white p-6 transition-shadow hover:shadow-md"
+                  style={{ animationDelay: `${Math.min(index, 5) * 45}ms` }}
+                  className="pw-card-interactive pw-fade-up border-[#e6eaf2] p-6"
                 >
                   <span
                     className="mb-4 inline-grid size-11 place-items-center rounded-xl bg-[#eef2fb] text-[#24449a]"
@@ -464,10 +465,11 @@ function LandingPage() {
             </div>
 
             <ol className="m-0 grid list-none grid-cols-1 gap-5 p-0 sm:grid-cols-2 lg:grid-cols-4">
-              {steps.map(({ number, title, text }) => (
+              {steps.map(({ number, title, text }, index) => (
                 <li
                   key={title}
-                  className="rounded-2xl border border-[#e6eaf2] bg-white p-6 transition-shadow hover:shadow-md"
+                  style={{ animationDelay: `${Math.min(index, 3) * 55}ms` }}
+                  className="pw-card-interactive pw-fade-up border-[#e6eaf2] p-6"
                 >
                   <span className="mb-4 inline-grid size-9 place-items-center rounded-full bg-brand-yellow text-xs font-extrabold text-[#111c38]">
                     {number}
@@ -500,7 +502,7 @@ function LandingPage() {
 
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
               {/* Residents Card */}
-              <article className="flex flex-col justify-between rounded-2xl border border-[#e6eaf2] bg-white p-6 sm:p-7">
+              <article className="pw-card-interactive pw-fade-up flex flex-col justify-between border-[#e6eaf2] p-6 sm:p-7">
                 <div>
                   <div className="mb-2 text-xs font-extrabold uppercase tracking-wider text-[#24449a]">
                     RESIDENTS · IN THE APP
@@ -517,7 +519,7 @@ function LandingPage() {
               </article>
 
               {/* Field Staff Card */}
-              <article className="flex flex-col justify-between rounded-2xl border border-[#e6eaf2] bg-white p-6 sm:p-7">
+              <article className="pw-card-interactive pw-fade-up pw-stagger-1 flex flex-col justify-between border-[#e6eaf2] p-6 sm:p-7">
                 <div>
                   <div className="mb-2 text-xs font-extrabold uppercase tracking-wider text-[#24449a]">
                     FIELD STAFF · IN THE APP
@@ -537,7 +539,7 @@ function LandingPage() {
               </article>
 
               {/* Administrators Card */}
-              <article className="flex flex-col justify-between rounded-2xl border border-[#e6eaf2] bg-white p-6 sm:p-7">
+              <article className="pw-card-interactive pw-fade-up pw-stagger-2 flex flex-col justify-between border-[#e6eaf2] p-6 sm:p-7">
                 <div>
                   <div className="mb-2 text-xs font-extrabold uppercase tracking-wider text-[#24449a]">
                     ADMINISTRATORS · WEB PORTAL
@@ -568,7 +570,7 @@ function LandingPage() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-white/15 bg-white/[0.04] p-6 sm:p-7">
+            <div className="pw-fade-up pw-stagger-1 rounded-2xl border border-white/15 bg-white/[0.04] p-6 sm:p-7">
               <h3 className="mb-2 text-base font-extrabold text-white sm:text-lg">PowerWatch App</h3>
               <p className="mb-4 text-xs leading-relaxed text-blue-100 sm:text-sm">
                 Direct installation for residents and field staff. Tap the button below to prompt download.
@@ -584,7 +586,7 @@ function LandingPage() {
               <button
                 type="button"
                 onClick={handleDownloadClick}
-                className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#24449a] px-6 text-xs font-bold text-white border border-white/20 transition-colors hover:bg-[#1b357a] sm:text-sm"
+                className="pw-interactive inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#24449a] px-6 text-xs font-bold text-white border border-white/20 hover:bg-[#1b357a] sm:text-sm"
               >
                 {isInstalled ? (
                   <>

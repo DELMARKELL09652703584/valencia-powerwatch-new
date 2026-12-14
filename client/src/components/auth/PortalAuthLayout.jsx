@@ -11,7 +11,7 @@ export function PortalAuthLayout({ children }) {
 
       <div className="relative z-10 mx-auto flex w-full max-w-[420px] flex-col items-center gap-3">
         {!illustrationFailed && (
-          <div className="flex w-full max-w-[190px] flex-col items-center justify-center select-none sm:max-w-[230px]">
+          <div className="pw-fade-up flex w-full max-w-[190px] flex-col items-center justify-center select-none sm:max-w-[230px]">
             <img
               src={electricityIllustration}
               alt="Power transmission tower with a lightning bolt"
@@ -20,7 +20,7 @@ export function PortalAuthLayout({ children }) {
             />
           </div>
         )}
-        <div className="w-full">{children}</div>
+        <div className="pw-fade-up pw-stagger-1 w-full">{children}</div>
       </div>
     </main>
   )

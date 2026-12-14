@@ -373,7 +373,7 @@ export default function AdminAuditLogs() {
             />
 
             {/* Main Forensic Table Card matching barangay.jsx */}
-            <section className="overflow-hidden rounded-2xl border border-brand-line/80 bg-white shadow-xs">
+            <section className="pw-card pw-fade-up pw-stagger-1 overflow-hidden">
               {/* Filter Toolbar matching reports.jsx & barangay.jsx */}
               <div className="border-b border-brand-line p-4 space-y-3">
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">

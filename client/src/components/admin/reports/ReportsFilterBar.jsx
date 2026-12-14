@@ -116,7 +116,7 @@ export function ReportsFilterBar({
             <button
               type="button"
               onClick={onClearFilters}
-              className="inline-flex items-center gap-1 font-semibold text-brand-blue hover:underline cursor-pointer"
+              className="pw-interactive inline-flex items-center gap-1 font-semibold text-brand-blue hover:underline cursor-pointer"
             >
               <FilterX className="size-3.5" aria-hidden="true" />
               Clear filters

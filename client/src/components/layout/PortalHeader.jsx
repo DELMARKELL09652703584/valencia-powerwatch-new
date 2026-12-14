@@ -12,7 +12,7 @@ export function PortalHeader({ role = 'resident', children }) {
         {t('Skip to content')}
       </a>
       <div className="mx-auto flex min-h-11 max-w-md items-center justify-between gap-3">
-        <a href={isStaff ? '/staff' : '/community'} className="min-w-0 rounded-xl no-underline">
+        <a href={isStaff ? '/staff' : '/community'} className="pw-interactive min-w-0 rounded-xl no-underline">
           <PortalMark role={role} />
         </a>
         {children && <div className="flex shrink-0 items-center gap-2">{children}</div>}

@@ -289,7 +289,7 @@ export default function StaffNotifications() {
         {/* NOTIFICATIONS LIST */}
         {!isLoading && !loadError && (
           <div className="space-y-3">
-            {filteredFeed.map((item) => {
+            {filteredFeed.map((item, index) => {
               const isUnread = !item.readAt
               const Icon =
                 item.type === 'assignment'
@@ -303,6 +303,7 @@ export default function StaffNotifications() {
               return (
                 <article
                   key={item.id}
+                  style={{ animationDelay: `${Math.min(index, 5) * 45}ms` }}
                   className={`pw-fade-up rounded-2xl border transition-colors duration-200 p-4 shadow-xs ${
                     isUnread
                       ? 'border-brand-blue/30 bg-[#f4f7ff]'

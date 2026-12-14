@@ -140,7 +140,7 @@ export default function DashboardCharts({ overview }) {
       {/* Primary Row: Incident Timeline & Root Cause Analysis */}
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Main Incident Activity vs Restoration Trends (2 Columns) */}
-        <section className="pw-card p-5 lg:col-span-2">
+        <section className="pw-card pw-fade-up pw-stagger-1 p-5 lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-line/80 pb-4">
             <div>
               <div className="flex items-center gap-2">
@@ -163,7 +163,7 @@ export default function DashboardCharts({ overview }) {
                   key={key}
                   type="button"
                   onClick={() => setTimeRange(key)}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all cursor-pointer ${
+                  className={`pw-interactive rounded-lg px-2.5 py-1 text-xs font-bold cursor-pointer ${
                     timeRange === key
                       ? 'bg-white text-brand-navy shadow-xs border border-brand-line/60'
                       : 'text-brand-muted hover:text-brand-navy'
@@ -177,7 +177,11 @@ export default function DashboardCharts({ overview }) {
 
           <div className="mt-4">
             <ChartContainer config={trendChartConfig} className="h-[270px] w-full">
-              <AreaChart data={filteredTrends} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+              <AreaChart
+                key={overview ? `trend-${timeRange}` : 'trend-empty'}
+                data={filteredTrends}
+                margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+              >
                 <defs>
                   <linearGradient id="trendReportsFill" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#24449a" stopOpacity={0.25} />
@@ -210,6 +214,8 @@ export default function DashboardCharts({ overview }) {
                   strokeWidth={2}
                   fill="url(#trendReportsFill)"
                   activeDot={{ r: 4, fill: '#24449a' }}
+                  animationDuration={650}
+                  animationEasing="ease-out"
                 />
                 <Area
                   type="monotone"
@@ -218,6 +224,8 @@ export default function DashboardCharts({ overview }) {
                   strokeWidth={2}
                   fill="url(#trendResolvedFill)"
                   activeDot={{ r: 4, fill: '#10b981' }}
+                  animationDuration={650}
+                  animationEasing="ease-out"
                 />
                 <ChartLegend content={<ChartLegendContent />} />
               </AreaChart>
@@ -226,7 +234,7 @@ export default function DashboardCharts({ overview }) {
         </section>
 
         {/* Primary Root Causes & Equipment Distribution (1 Column) */}
-        <section className="pw-card flex flex-col justify-between p-5">
+        <section className="pw-card pw-fade-up pw-stagger-2 flex flex-col justify-between p-5">
           <div>
             <div className="flex items-center justify-between border-b border-brand-line pb-4">
               <div>
@@ -257,7 +265,7 @@ export default function DashboardCharts({ overview }) {
                       </div>
                       <div className="h-1.5 w-full overflow-hidden rounded-full bg-brand-paper border border-brand-line/40">
                         <div
-                          className="h-full rounded-full bg-brand-blue transition-all"
+                          className="h-full rounded-full bg-brand-blue transition-all duration-500 ease-out"
                           style={{ width: `${Math.max(6, pct)}%` }}
                         />
                       </div>
@@ -273,7 +281,7 @@ export default function DashboardCharts({ overview }) {
           <div className="mt-4 border-t border-brand-line pt-3">
             <a
               href="/admin/reports"
-              className="inline-flex w-full items-center justify-between rounded-xl border border-brand-line bg-brand-paper px-3 py-2 text-xs font-bold text-brand-navy hover:bg-white hover:border-brand-blue transition-all"
+              className="pw-interactive inline-flex w-full items-center justify-between rounded-xl border border-brand-line bg-brand-paper px-3 py-2 text-xs font-bold text-brand-navy hover:bg-white hover:border-brand-blue"
             >
               <span>Inspect all categories in Reports</span>
               <ArrowUpRight className="size-3.5 text-brand-muted" />
@@ -285,7 +293,7 @@ export default function DashboardCharts({ overview }) {
       {/* Secondary Row: Grid Hotspots & Workflow Status Health */}
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Valencia City Hotspots by Barangay */}
-        <section className="pw-card p-5">
+        <section className="pw-card pw-fade-up pw-stagger-3 p-5">
           <div className="flex items-center justify-between border-b border-brand-line/80 pb-4">
             <div>
               <div className="flex items-center gap-2">
@@ -307,6 +315,7 @@ export default function DashboardCharts({ overview }) {
             {topBarangays.length > 0 ? (
               <ChartContainer config={hotspotChartConfig} className="h-[210px] w-full">
                 <BarChart
+                  key={overview ? 'barangay-ready' : 'barangay-empty'}
                   data={topBarangays}
                   layout="vertical"
                   margin={{ top: 5, right: 15, left: 15, bottom: 5 }}
@@ -333,6 +342,8 @@ export default function DashboardCharts({ overview }) {
                     fill="#24449a"
                     radius={[0, 8, 8, 0]}
                     barSize={24}
+                    animationDuration={600}
+                    animationEasing="ease-out"
                   />
                 </BarChart>
               </ChartContainer>
@@ -343,7 +354,7 @@ export default function DashboardCharts({ overview }) {
         </section>
 
         {/* Workflow Status Health */}
-        <section className="pw-card p-5">
+        <section className="pw-card pw-fade-up pw-stagger-4 p-5">
           <div className="flex items-center justify-between border-b border-brand-line/80 pb-4">
             <div>
               <div className="flex items-center gap-2">
@@ -362,7 +373,7 @@ export default function DashboardCharts({ overview }) {
             {/* Donut Chart */}
             <div className="relative mx-auto size-[180px]">
               <ChartContainer config={statusChartConfig} className="size-full">
-                <PieChart>
+                <PieChart key={overview ? 'status-ready' : 'status-empty'}>
                   <ChartTooltip content={<ChartTooltipContent hideLabel />} />
                   <Pie
                     data={statusData}
@@ -373,6 +384,8 @@ export default function DashboardCharts({ overview }) {
                     paddingAngle={3}
                     strokeWidth={2}
                     stroke="#ffffff"
+                    animationDuration={650}
+                    animationEasing="ease-out"
                   >
                     {statusData.map((entry) => (
                       <Cell key={entry.status} fill={entry.fill} />
@@ -391,7 +404,7 @@ export default function DashboardCharts({ overview }) {
               {statusData.map((item) => (
                 <div
                   key={item.status}
-                  className="flex items-center justify-between rounded-xl bg-brand-paper px-3 py-1.5 text-xs"
+                  className="flex items-center justify-between rounded-xl bg-brand-paper px-3 py-1.5 text-xs transition-colors hover:bg-brand-tint/60"
                 >
                   <div className="flex items-center gap-2">
                     <span className="size-2 rounded-full shrink-0" style={{ backgroundColor: item.fill }} />

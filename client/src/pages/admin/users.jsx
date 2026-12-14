@@ -419,7 +419,7 @@ function AdminUsers() {
             />
 
             {/* Table Container Card */}
-            <section className="overflow-hidden rounded-2xl border border-brand-line bg-white shadow-sm shadow-slate-200/50">
+            <section className="pw-card pw-fade-up pw-stagger-1 overflow-hidden">
               <div className="border-b border-brand-line p-4">
                 <div className="flex flex-wrap items-center gap-3 lg:justify-between">
                   <div className="relative w-full min-w-0 lg:max-w-md lg:flex-1">

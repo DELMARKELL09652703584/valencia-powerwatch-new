@@ -919,7 +919,7 @@ export default function AdminMap() {
                 )}
 
                 {/* Map Legend */}
-                <div className="pointer-events-none absolute bottom-4 left-4 z-[1000] hidden rounded-xl border border-brand-line bg-white/95 px-3 py-2 shadow-md backdrop-blur sm:block">
+                <div className="pw-fade-up pointer-events-none absolute bottom-4 left-4 z-[1000] hidden rounded-xl border border-brand-line bg-white/95 px-3 py-2 shadow-md backdrop-blur sm:block">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-brand-muted">Map Legend</p>
                   <div className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1">
                     {STATUS_ORDER.map((status) => (
@@ -942,11 +942,11 @@ export default function AdminMap() {
                 </div>
 
                 {/* Quick Map Controls */}
-                <div className="absolute right-4 top-4 z-[1000] flex flex-col gap-2">
+                <div className="pw-fade-up absolute right-4 top-4 z-[1000] flex flex-col gap-2">
                   <button
                     type="button"
                     onClick={fitAllPoints}
-                    className="grid size-10 place-items-center rounded-xl border border-brand-line bg-white text-brand-ink shadow-md transition-colors hover:bg-brand-paper cursor-pointer"
+                    className="pw-interactive grid size-10 place-items-center rounded-xl border border-brand-line bg-white text-brand-ink shadow-md hover:bg-brand-paper cursor-pointer"
                     title="Fit all markers"
                   >
                     <Focus className="size-4" aria-hidden="true" />
@@ -954,7 +954,7 @@ export default function AdminMap() {
                   <button
                     type="button"
                     onClick={resetView}
-                    className="grid size-10 place-items-center rounded-xl border border-brand-line bg-white text-brand-ink shadow-md transition-colors hover:bg-brand-paper cursor-pointer"
+                    className="pw-interactive grid size-10 place-items-center rounded-xl border border-brand-line bg-white text-brand-ink shadow-md hover:bg-brand-paper cursor-pointer"
                     title="Reset view"
                   >
                     <Compass className="size-4" aria-hidden="true" />
@@ -962,7 +962,7 @@ export default function AdminMap() {
                   <button
                     type="button"
                     onClick={locateMe}
-                    className="grid size-10 place-items-center rounded-xl border border-brand-line bg-white text-brand-ink shadow-md transition-colors hover:bg-brand-paper cursor-pointer"
+                    className="pw-interactive grid size-10 place-items-center rounded-xl border border-brand-line bg-white text-brand-ink shadow-md hover:bg-brand-paper cursor-pointer"
                     title="My location"
                   >
                     <LocateFixed className="size-4" aria-hidden="true" />
@@ -970,7 +970,7 @@ export default function AdminMap() {
                   <button
                     type="button"
                     onClick={toggleFullscreen}
-                    className="grid size-10 place-items-center rounded-xl border border-brand-line bg-white text-brand-ink shadow-md transition-colors hover:bg-brand-paper cursor-pointer"
+                    className="pw-interactive grid size-10 place-items-center rounded-xl border border-brand-line bg-white text-brand-ink shadow-md hover:bg-brand-paper cursor-pointer"
                     title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
                   >
                     {isFullscreen ? (
@@ -1006,13 +1006,13 @@ export default function AdminMap() {
               </div>
 
               {/* Sidebar Panel with Tabs: Reports & Field Teams */}
-              <aside className="pw-card flex max-h-[520px] w-full shrink-0 flex-col overflow-hidden lg:max-h-none lg:min-h-0 lg:w-[350px]">
+              <aside className="pw-card pw-fade-up pw-stagger-1 flex max-h-[520px] w-full shrink-0 flex-col overflow-hidden lg:max-h-none lg:min-h-0 lg:w-[350px]">
                 {/* Tab switcher */}
                 <div className="grid grid-cols-2 border-b border-brand-line bg-brand-paper/50 p-1.5 gap-1.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => setSidebarTab('reports')}
-                    className={`rounded-lg py-2 text-xs font-bold transition-all cursor-pointer ${
+                    className={`pw-interactive rounded-lg py-2 text-xs font-bold cursor-pointer ${
                       sidebarTab === 'reports'
                         ? 'bg-white text-brand-navy shadow-xs border border-brand-line'
                         : 'text-brand-muted hover:text-brand-ink'
@@ -1023,7 +1023,7 @@ export default function AdminMap() {
                   <button
                     type="button"
                     onClick={() => setSidebarTab('teams')}
-                    className={`rounded-lg py-2 text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`pw-interactive rounded-lg py-2 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
                       sidebarTab === 'teams'
                         ? 'bg-white text-brand-blue shadow-xs border border-brand-line'
                         : 'text-brand-muted hover:text-brand-ink'
@@ -1123,7 +1123,7 @@ export default function AdminMap() {
                                 lng: report.position[1],
                               })
                             }
-                            className={`flex w-full items-start gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors cursor-pointer ${
+                            className={`pw-interactive flex w-full items-start gap-2.5 rounded-xl px-2.5 py-2 text-left cursor-pointer ${
                               isActive ? 'bg-[#e5e9f6]' : 'hover:bg-brand-paper'
                             }`}
                           >
@@ -1229,7 +1229,7 @@ export default function AdminMap() {
                         return (
                           <div
                             key={team.id}
-                            className={`rounded-xl border p-3 transition-colors ${
+                            className={`pw-fade-up rounded-xl border p-3 transition-all duration-150 ${
                               isActive
                                 ? 'border-brand-blue bg-[#e5e9f6]/60 shadow-xs'
                                 : 'border-brand-line bg-white hover:bg-brand-paper/50'

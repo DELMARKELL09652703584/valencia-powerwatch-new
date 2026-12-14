@@ -243,7 +243,7 @@ export default function StaffProfile() {
         </section>
 
         {/* WORK HISTORY SECTION */}
-        <section className="mt-6">
+        <section className="pw-fade-up pw-stagger-1 mt-6">
           <h2 className="mb-2 px-1 text-xs font-bold uppercase tracking-wider text-brand-muted">
             {t('Work History')}
           </h2>

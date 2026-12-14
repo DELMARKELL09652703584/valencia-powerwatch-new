@@ -68,8 +68,8 @@ function AdminForgotPassword() {
         </div>
 
         {status.type === 'success' ? (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-6 text-center text-emerald-950">
-            <CheckCircle2 className="mx-auto mb-2 size-8 text-emerald-600" />
+          <div className="pw-fade-up rounded-xl border border-emerald-200 bg-emerald-50 p-6 text-center text-emerald-950">
+            <CheckCircle2 className="pw-pop-in mx-auto mb-2 size-8 text-emerald-600" />
             <h3 className="text-sm font-bold sm:text-base">Check your inbox</h3>
             <p className="mt-1 text-xs leading-relaxed text-emerald-900 sm:text-sm">
               {status.message}
@@ -111,7 +111,7 @@ function AdminForgotPassword() {
 
             {status.message && (
               <div
-                className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+                className="pw-toast rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700"
                 role="alert"
               >
                 {status.message}
@@ -120,7 +120,7 @@ function AdminForgotPassword() {
 
             <div className="pt-2">
               <button
-                className="flex h-11 sm:h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-blue text-sm font-semibold text-white transition-all hover:bg-brand-navy active:bg-brand-navy disabled:cursor-not-allowed disabled:opacity-70"
+                className="pw-interactive flex h-11 sm:h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-blue text-sm font-semibold text-white hover:bg-brand-navy active:bg-brand-navy disabled:cursor-not-allowed disabled:opacity-70"
                 type="submit"
                 disabled={loading}
               >

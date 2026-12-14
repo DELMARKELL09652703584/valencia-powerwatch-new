@@ -69,15 +69,15 @@ export default function StaffTrackingMap({ report }) {
   const valid = from && from.every(Number.isFinite) && now - Date.parse(location.updated_at) < 120000
 
   return (
-    <section className="rounded-2xl border border-brand-line bg-white p-4 sm:p-5" aria-label={t('Staff live location')}>
+    <section className="pw-card pw-fade-up p-4 sm:p-5" aria-label={t('Staff live location')}>
       <h2 className="text-sm font-extrabold text-brand-navy">{t('Staff live location')}</h2>
       <p className="mt-1 text-xs leading-5 text-brand-muted">{t('Available only when the assigned staff member chooses to share with you. Route estimates use an external routing service and do not include live traffic.')}</p>
       {!destination && <p className="mt-2 text-xs text-brand-muted">{t('A report location pin is required to show the route.')}</p>}
-      {destination && <button type="button" onClick={() => { setTracking((value) => !value); setLocation(null); setRoute(null); setError('') }} className="mt-3 rounded-xl bg-brand-blue px-4 py-2 text-xs font-bold text-white">{t(tracking ? 'Stop viewing staff location' : 'View staff location and route')}</button>}
-      {tracking && error && <p role="alert" className="mt-3 text-xs text-red-700">{error}</p>}
-      {tracking && !error && !valid && <p role="status" className="mt-3 text-xs text-brand-muted">{t('No live location is currently shared for this report. The staff member may be offline or sharing may be off.')}</p>}
+      {destination && <button type="button" onClick={() => { setTracking((value) => !value); setLocation(null); setRoute(null); setError('') }} className="pw-interactive mt-3 rounded-xl bg-brand-blue px-4 py-2 text-xs font-bold text-white hover:bg-brand-navy cursor-pointer">{t(tracking ? 'Stop viewing staff location' : 'View staff location and route')}</button>}
+      {tracking && error && <p role="alert" className="pw-toast mt-3 text-xs text-red-700">{error}</p>}
+      {tracking && !error && !valid && <p role="status" className="pw-fade-up mt-3 text-xs text-brand-muted">{t('No live location is currently shared for this report. The staff member may be offline or sharing may be off.')}</p>}
       {tracking && valid && destination && <>
-        <div className="mt-3 space-y-2">
+        <div className="pw-fade-up mt-3 space-y-2">
           <GpsStatusBanner
             hasFix
             accuracy={location.accuracy_m}

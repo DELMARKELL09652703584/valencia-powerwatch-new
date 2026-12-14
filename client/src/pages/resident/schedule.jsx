@@ -7,14 +7,14 @@ import { BellLink } from '../../components/layout/BellLink'
 import { useLanguage } from '../../lib/i18n'
 import { loadActiveSchedules } from '../../lib/schedules'
 
-export function ScheduleCard({ schedule }) {
+export function ScheduleCard({ schedule, style }) {
   const { t, locale } = useLanguage()
   const date = new Date(`${schedule.date}T00:00:00`)
   const month = Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(locale, { month: 'short' }).toUpperCase()
   const day = Number.isNaN(date.getTime()) ? schedule.date : String(date.getDate())
 
   return (
-    <article className="pw-card pw-fade-up flex items-center gap-3 p-2.5 sm:p-3.5">
+    <article style={style} className="pw-card pw-fade-up flex items-center gap-3 p-2.5 sm:p-3.5">
       <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#e5e9f6] text-center text-brand-blue sm:size-12">
         <span className="block text-[8px] font-extrabold leading-none tracking-[.08em]">{month}</span>
         <strong className="block text-base font-extrabold leading-4">{day}</strong>
@@ -98,7 +98,13 @@ export default function ResidentSchedules() {
               </button>
             </div>
           )}
-          {!isLoading && !loadError && schedules.map((schedule) => <ScheduleCard key={schedule.id} schedule={schedule} />)}
+          {!isLoading && !loadError && schedules.map((schedule, index) => (
+            <ScheduleCard
+              key={schedule.id}
+              schedule={schedule}
+              style={{ animationDelay: `${Math.min(index, 5) * 45}ms` }}
+            />
+          ))}
           {!isLoading && !loadError && schedules.length === 0 && (
             <div className="rounded-2xl border border-dashed border-brand-line bg-white px-5 py-10 text-center">
               <CalendarClock className="mx-auto size-8 text-brand-muted" aria-hidden="true" />

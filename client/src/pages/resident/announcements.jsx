@@ -107,10 +107,10 @@ export default function ResidentAnnouncements() {
             </div>
           )}
 
-          {!isLoading && !loadError && announcements.map((item) => {
+          {!isLoading && !loadError && announcements.map((item, index) => {
             const meta = categoryMeta[item.category] ?? categoryMeta.general
             return (
-              <article key={item.id} className="pw-card pw-fade-up p-3.5 sm:p-5">
+              <article key={item.id} style={{ animationDelay: `${Math.min(index, 5) * 45}ms` }} className="pw-card pw-fade-up p-3.5 sm:p-5">
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="min-w-0 text-sm font-extrabold leading-tight break-words text-brand-navy sm:text-base">{item.title}</h2>
                   <Badge variant="secondary" className={`text-[10px] font-bold ${meta.badge}`}>{t(meta.label)}</Badge>

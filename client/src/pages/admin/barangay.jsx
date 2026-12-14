@@ -271,7 +271,7 @@ function AdminBarangay() {
             />
 
             {/* Main Table Card */}
-            <section className="overflow-hidden rounded-2xl border border-brand-line/80 bg-white shadow-xs">
+            <section className="pw-card pw-fade-up pw-stagger-1 overflow-hidden">
               {/* Filter Toolbar */}
               <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between border-b border-brand-line">
                 {/* Search Bar */}

@@ -164,7 +164,7 @@ export default function AdminSettings() {
             ) : loadError ? (
               <p className="rounded-2xl border border-[#f3c7c3] bg-white p-10 text-center text-sm font-bold text-[#b42318]">{loadError}</p>
             ) : (
-              <div className="grid gap-6 xl:grid-cols-2">
+              <div className="pw-fade-up pw-stagger-1 grid gap-6 xl:grid-cols-2">
                 <section className="pw-card p-5">
                   <div className="flex items-center gap-3">
                     <span className="grid size-10 place-items-center rounded-xl bg-brand-tint text-brand-blue"><Settings2 className="size-5" /></span>

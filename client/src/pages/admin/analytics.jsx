@@ -425,7 +425,7 @@ export default function AdminAnalytics() {
             )}
 
             {/* Main Table Card (No Charts, No KPIs) */}
-            <section className="overflow-hidden rounded-2xl border border-brand-line/80 bg-white shadow-xs">
+            <section className="pw-card pw-fade-up pw-stagger-1 overflow-hidden">
               {/* Dataset Navigation Tabs */}
               <div className="border-b border-brand-line bg-brand-paper/50 px-4 pt-3 flex flex-wrap items-center gap-2">
                 {[
