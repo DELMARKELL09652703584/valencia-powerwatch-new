@@ -19,7 +19,7 @@ export function AdminAuthLayout({ children }) {
           <img
             src={electricityIllustration}
             alt="Power transmission tower with a lightning bolt"
-            className="w-full max-h-[210px] sm:max-h-[260px] md:max-h-[400px] object-contain drop-shadow-sm"
+            className="pw-float w-full max-h-[210px] sm:max-h-[260px] md:max-h-[400px] object-contain drop-shadow-sm"
           />
           <div className="mt-4 hidden max-w-sm md:block">
             <span className="inline-flex items-center gap-2 rounded-full border border-brand-line bg-white/85 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-brand-blue shadow-xs">

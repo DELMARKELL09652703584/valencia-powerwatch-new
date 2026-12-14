@@ -135,20 +135,20 @@ export default function ResidentRegister() {
     <PortalAuthLayout>
       <div className="w-full rounded-lg border border-brand-line bg-white p-6 shadow-[0_12px_30px_rgba(27,48,119,0.06)] sm:rounded-xl sm:p-8 md:p-10">
         {/* Brand */}
-        <div className="mb-5 flex items-center justify-center gap-2.5 select-none sm:mb-6">
+        <div className="pw-pop-in mb-5 flex items-center justify-center gap-2.5 select-none sm:mb-6">
           <img src={powerWatchLogo} alt="Valencia PowerWatch" className="size-8 sm:size-9 rounded-xl object-contain" />
           <span className="text-lg font-bold tracking-tight text-brand-navy sm:text-xl">PowerWatch</span>
         </div>
 
         {/* Title */}
-        <div className="mb-6 text-center sm:mb-7">
+        <div className="pw-fade-up pw-stagger-1 mb-6 text-center sm:mb-7">
           <h1 className="text-2xl font-extrabold tracking-tight text-brand-navy sm:text-3xl">Create account</h1>
           <p className="mt-1.5 text-xs leading-relaxed text-brand-muted sm:mt-2 sm:text-sm">
             Join the community portal to report outages in Valencia City
           </p>
         </div>
 
-        <form className="space-y-4 sm:space-y-5" onSubmit={handleSubmit} noValidate>
+        <form className="pw-fade-up pw-stagger-2 space-y-4 sm:space-y-5" onSubmit={handleSubmit} noValidate>
           {/* Full Name */}
           <div className="space-y-1.5">
             <label
@@ -265,7 +265,7 @@ export default function ResidentRegister() {
                 onChange={updateField}
               />
               <button
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer rounded p-1 text-brand-muted transition-colors hover:text-brand-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue z-10"
+                className="pw-interactive absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer rounded p-1 text-brand-muted hover:text-brand-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue z-10"
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
@@ -276,19 +276,22 @@ export default function ResidentRegister() {
 
             {/* Password requirements */}
             {form.password && (
-              <div className="space-y-1.5 pt-1">
+              <div className="pw-fade-up space-y-1.5 pt-1">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex flex-wrap gap-x-3 gap-y-1">
-                    {passwordRules.map((rule) => (
-                      <span
-                        key={rule.label}
-                        className="flex items-center gap-1 text-[10px] font-medium transition-colors"
-                        style={{ color: rule.test(form.password) ? '#22c55e' : '#555b66' }}
-                      >
-                        <Check size={10} className="shrink-0" />
-                        {rule.label}
-                      </span>
-                    ))}
+                    {passwordRules.map((rule) => {
+                      const passed = rule.test(form.password)
+                      return (
+                        <span
+                          key={rule.label}
+                          className="flex items-center gap-1 text-[10px] font-medium transition-colors duration-150"
+                          style={{ color: passed ? '#22c55e' : '#555b66' }}
+                        >
+                          <Check size={10} className={`shrink-0 transition-transform duration-150 ${passed ? 'scale-110' : 'scale-95 opacity-60'}`} />
+                          {rule.label}
+                        </span>
+                      )
+                    })}
                   </div>
                 </div>
               </div>
@@ -323,7 +326,7 @@ export default function ResidentRegister() {
                 onChange={updateField}
               />
               <button
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer rounded p-1 text-brand-muted transition-colors hover:text-brand-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue z-10"
+                className="pw-interactive absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer rounded p-1 text-brand-muted hover:text-brand-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue z-10"
                 type="button"
                 onClick={() => setShowConfirm((v) => !v)}
                 aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
@@ -332,10 +335,10 @@ export default function ResidentRegister() {
               </button>
             </div>
             {form.confirmPassword && form.password !== form.confirmPassword && (
-              <p className="text-[11px] font-medium text-red-500">Passwords do not match</p>
+              <p className="pw-fade-up text-[11px] font-medium text-red-500">Passwords do not match</p>
             )}
             {form.confirmPassword && form.password === form.confirmPassword && (
-              <p className="flex items-center gap-1 text-[11px] font-medium text-emerald-500">
+              <p className="pw-fade-up flex items-center gap-1 text-[11px] font-medium text-emerald-500">
                 <Check size={11} /> Passwords match
               </p>
             )}

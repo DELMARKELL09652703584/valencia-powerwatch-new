@@ -16,7 +16,7 @@ export function PortalAuthLayout({ children }) {
               src={electricityIllustration}
               alt="Power transmission tower with a lightning bolt"
               onError={() => setIllustrationFailed(true)}
-              className="w-full max-h-[160px] object-contain drop-shadow-xs sm:max-h-[200px]"
+              className="pw-float w-full max-h-[160px] object-contain drop-shadow-xs sm:max-h-[200px]"
             />
           </div>
         )}

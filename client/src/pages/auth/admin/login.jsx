@@ -65,7 +65,7 @@ function AdminLogin() {
     <AdminAuthLayout>
       <div className="w-full rounded-2xl border border-brand-line bg-white p-6 shadow-[0_12px_36px_-8px_rgba(20,38,92,0.12)] sm:p-8">
         {/* Brand Header */}
-        <div className="mb-5 flex items-center justify-center gap-2.5 select-none">
+        <div className="pw-pop-in mb-5 flex items-center justify-center gap-2.5 select-none">
           <img src={powerWatchLogo} alt="Valencia PowerWatch" className="size-9 rounded-xl object-contain shadow-xs ring-1 ring-black/5" />
           <span className="text-lg font-bold tracking-tight text-brand-navy">
             PowerWatch
@@ -73,7 +73,7 @@ function AdminLogin() {
         </div>
 
         {/* Title & Subtitle */}
-        <div className="mb-6 text-center">
+        <div className="pw-fade-up pw-stagger-1 mb-6 text-center">
           <h1 className="text-2xl font-bold tracking-[-0.025em] text-brand-navy sm:text-[26px]">
             Admin Login
           </h1>
@@ -83,7 +83,7 @@ function AdminLogin() {
         </div>
 
         {/* Login Form */}
-        <form className="space-y-4 sm:space-y-5" onSubmit={handleSubmit} noValidate>
+        <form className="pw-fade-up pw-stagger-2 space-y-4 sm:space-y-5" onSubmit={handleSubmit} noValidate>
           {/* Email Field */}
           <div className="space-y-1.5">
             <label
@@ -130,7 +130,7 @@ function AdminLogin() {
                 aria-invalid={status.type === 'error'}
               />
               <button
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 rounded p-1 text-brand-muted transition-colors hover:text-brand-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue cursor-pointer z-10"
+                className="pw-interactive absolute right-3.5 top-1/2 -translate-y-1/2 rounded p-1 text-brand-muted hover:text-brand-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue cursor-pointer z-10"
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
