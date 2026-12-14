@@ -4,6 +4,7 @@ import { Skeleton } from '../../components/ui/skeleton'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import { PortalHeader } from '../../components/layout/PortalHeader'
 import { BellLink } from '../../components/layout/BellLink'
+import { ResidentAssistant } from '../../components/resident/ResidentAssistant'
 import { useLanguage } from '../../lib/i18n'
 import { dismissOutboxItem, OFFLINE_SYNC_COMPLETE_EVENT } from '../../lib/offlineQueue'
 import { getReportStageMeta, isActiveReportStage, loadReports } from '../../lib/reports'
@@ -248,6 +249,7 @@ export default function ResidentReports() {
           </div>
         </section>
       </main>
+      <ResidentAssistant />
       <PortalMobileNav role="resident" />
     </div>
   )

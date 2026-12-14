@@ -4,6 +4,7 @@ import { Skeleton } from '../../components/ui/skeleton'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import { PortalHeader } from '../../components/layout/PortalHeader'
 import { BellLink } from '../../components/layout/BellLink'
+import { ResidentAssistant } from '../../components/resident/ResidentAssistant'
 import { ReportOutageLink } from '../../components/resident/reportView'
 import { useLanguage } from '../../lib/i18n'
 import { loadActiveSchedules } from '../../lib/schedules'
@@ -181,6 +182,7 @@ export default function ResidentHome() {
         </section>
       </main>
 
+      <ResidentAssistant homeBarangay={homeAddress} />
       <PortalMobileNav role="resident" />
     </div>
   )

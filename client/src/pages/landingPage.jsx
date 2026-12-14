@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import powerWatchLogo from '../assets/logo.svg'
+import { ResidentAssistant } from '../components/resident/ResidentAssistant'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
 
 const features = [
@@ -662,6 +663,7 @@ function LandingPage() {
           <span>Public service reporting tool · Valencia City, Bukidnon</span>
         </div>
       </footer>
+      <ResidentAssistant isPublic mode="landing" />
     </div>
   )
 }

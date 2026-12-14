@@ -165,7 +165,20 @@ export default function StaffMap() {
   const lastRouteAt = useRef(0)
   const navSession = useRef(0)
   const sharingQueueRef = useRef(Promise.resolve())
+  const latestPositionRef = useRef(null)
   const sharingReportId = navTarget?.job.id
+
+  const recordGpsFix = useCallback((position) => {
+    latestPositionRef.current = position
+    const next = [position.coords.latitude, position.coords.longitude]
+    setStaffPosition(next)
+    setPositionAccuracy(position.coords.accuracy)
+    setPositionUpdatedAt(position.timestamp || Date.now())
+    setGpsErrorState('')
+    setIsLocatingGps(false)
+    setGpsClockMs(Date.now())
+    return next
+  }, [])
 
   useEffect(() => {
     if (!staffPosition && !navTarget && !isLocatingGps) return undefined
@@ -177,32 +190,39 @@ export default function StaffMap() {
   useEffect(() => {
     if (!shareWithAdmin || !sharingReportId || !supabase) return undefined
     let active = true
+    const publishPosition = (position) => {
+      if (!active) return
+      recordGpsFix(position)
+      sharingQueueRef.current = sharingQueueRef.current.then(async () => {
+        if (!active) return
+        const { error } = await supabase.rpc('share_staff_navigation_for_report', {
+          p_reference: sharingReportId,
+          p_latitude: position.coords.latitude,
+          p_longitude: position.coords.longitude,
+          p_accuracy: position.coords.accuracy,
+          p_share_resident: shareWithResident,
+        })
+        if (active) setSharingStatus(error ? t('Location could not be shared. Check your connection and try again.') : t('Live location shared with admin'))
+      }).catch(() => { if (active) setSharingStatus(t('Location could not be shared. Check your connection and try again.')) })
+    }
     const send = () => {
       if (document.visibilityState !== 'visible') return
-      navigator.geolocation.getCurrentPosition((position) => {
+      const cached = latestPositionRef.current
+      if (cached && Number.isFinite(cached.timestamp) && Date.now() - cached.timestamp <= 25000) {
+        publishPosition(cached)
+        return
+      }
+      navigator.geolocation.getCurrentPosition(publishPosition, (error) => {
         if (!active) return
-        setStaffPosition([position.coords.latitude, position.coords.longitude])
-        setPositionAccuracy(position.coords.accuracy)
-        setPositionUpdatedAt(position.timestamp || Date.now())
-        setGpsErrorState('')
-        setGpsClockMs(Date.now())
-        sharingQueueRef.current = sharingQueueRef.current.then(async () => {
-          if (!active) return
-          const { error } = await supabase.rpc('share_staff_navigation_for_report', {
-            p_reference: sharingReportId,
-            p_latitude: position.coords.latitude,
-            p_longitude: position.coords.longitude,
-            p_accuracy: position.coords.accuracy,
-            p_share_resident: shareWithResident,
-          })
-          if (active) setSharingStatus(error ? t('Location could not be shared. Check your connection and try again.') : t('Live location shared with admin'))
-        }).catch(() => { if (active) setSharingStatus(t('Location could not be shared. Check your connection and try again.')) })
-      }, (error) => {
-        if (!active) return
+        const fallback = latestPositionRef.current
+        if (error.code === error.TIMEOUT && fallback && Number.isFinite(fallback.timestamp) && Date.now() - fallback.timestamp <= 25000) {
+          publishPosition(fallback)
+          return
+        }
         setGpsErrorState(error.code === error.PERMISSION_DENIED ? 'denied' : 'unavailable')
         setSharingStatus(t(formatLocationError(error, { forNavigation: true })))
       },
-      { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 })
+      { enableHighAccuracy: true, maximumAge: 25000, timeout: 15000 })
     }
     send()
     const timer = setInterval(send, 15000)
@@ -212,7 +232,7 @@ export default function StaffMap() {
       // Ensure an in-flight update finishes before deleting the last shared fix.
       sharingQueueRef.current = sharingQueueRef.current.then(() => supabase.rpc('stop_staff_navigation_sharing')).catch(() => {})
     }
-  }, [shareWithAdmin, shareWithResident, sharingReportId, t])
+  }, [shareWithAdmin, shareWithResident, sharingReportId, recordGpsFix, t])
 
   const showToast = (msg) => {
     setToastMessage(msg)
@@ -421,13 +441,7 @@ export default function StaffMap() {
     // The first fix never landed, often a blocked permission; ask again.
     navigator.geolocation?.getCurrentPosition(
       (position) => {
-        const next = [position.coords.latitude, position.coords.longitude]
-        setStaffPosition(next)
-        setPositionAccuracy(position.coords.accuracy)
-        setPositionUpdatedAt(position.timestamp || Date.now())
-        setGpsErrorState('')
-        setIsLocatingGps(false)
-        setGpsClockMs(Date.now())
+        const next = recordGpsFix(position)
         setNavPosition(next)
         syncTeamGps(next, position.coords.heading)
         requestRoute(next)
@@ -437,7 +451,7 @@ export default function StaffMap() {
         setGpsErrorState(error.code === error.PERMISSION_DENIED ? 'denied' : 'unavailable')
         setNavError(t(formatLocationError(error, { forNavigation: true })))
       },
-      { enableHighAccuracy: true, timeout: 15000 },
+      { enableHighAccuracy: true, maximumAge: 25000, timeout: 15000 },
     )
   }
 
@@ -456,13 +470,7 @@ export default function StaffMap() {
 
     const watchId = navigator.geolocation.watchPosition(
       (position) => {
-        const next = [position.coords.latitude, position.coords.longitude]
-        setStaffPosition(next)
-        setPositionAccuracy(position.coords.accuracy)
-        setPositionUpdatedAt(position.timestamp || Date.now())
-        setGpsErrorState('')
-        setIsLocatingGps(false)
-        setGpsClockMs(Date.now())
+        const next = recordGpsFix(position)
         setNavPosition(next)
         syncTeamGps(next, position.coords.heading)
         if (navRoute) setNavError('')
@@ -481,7 +489,7 @@ export default function StaffMap() {
     )
 
     return () => navigator.geolocation.clearWatch(watchId)
-  }, [navTarget, navRoute, requestRoute, syncTeamGps, t])
+  }, [navTarget, navRoute, requestRoute, syncTeamGps, recordGpsFix, t])
 
   const navProgress = useMemo(
     () => (navTarget && navRoute && navPosition ? routeProgress(navRoute, navPosition) : null),
@@ -496,7 +504,7 @@ export default function StaffMap() {
     const session = navSession.current
     setArrivalError('')
     setIsConfirmingArrival(true)
-    navigator.geolocation.getCurrentPosition(async (position) => {
+    const submitFix = async (position) => {
       try {
         const arrivalResult = await confirmArrivalOrQueue(supabase, target.job.id, position, target.position)
         if (session !== navSession.current) return
@@ -519,11 +527,17 @@ export default function StaffMap() {
       } finally {
         setIsConfirmingArrival(false)
       }
-    }, (error) => {
+    }
+    navigator.geolocation.getCurrentPosition(submitFix, (error) => {
+      const fallback = latestPositionRef.current
+      if (error.code === error.TIMEOUT && fallback && Number.isFinite(fallback.timestamp) && Date.now() - fallback.timestamp <= 25000) {
+        submitFix(fallback)
+        return
+      }
       setIsConfirmingArrival(false)
       setGpsErrorState(error.code === error.PERMISSION_DENIED ? 'denied' : 'unavailable')
       if (session === navSession.current) setArrivalError(t(formatLocationError(error, { forNavigation: true })))
-    }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 })
+    }, { enableHighAccuracy: true, maximumAge: 20000, timeout: 15000 })
   }
 
   // Real GPS Geolocation tracking
@@ -533,13 +547,7 @@ export default function StaffMap() {
       setGpsErrorState('')
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          const coords = [pos.coords.latitude, pos.coords.longitude]
-          setStaffPosition(coords)
-          setPositionAccuracy(pos.coords.accuracy)
-          setPositionUpdatedAt(pos.timestamp || Date.now())
-          setGpsErrorState('')
-          setIsLocatingGps(false)
-          setGpsClockMs(Date.now())
+          const coords = recordGpsFix(pos)
           setFollowPosition(true)
           setTargetCoord(coords)
           setTargetZoom(15)

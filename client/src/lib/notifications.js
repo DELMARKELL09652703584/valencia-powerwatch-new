@@ -324,3 +324,76 @@ export async function deleteAdminNotification(id) {
   const { error } = await client.from('notifications').delete().eq('id', id)
   if (error) throw error
 }
+
+export async function loadAlertDeliveries(limit = 200) {
+  const client = requireClient()
+  const { data, error } = await client
+    .from('alert_deliveries')
+    .select(
+      'id, event_type, channel, recipient_label, recipient_contact, barangay, report_reference, title, body, status, provider_message, created_at',
+    )
+    .order('created_at', { ascending: false })
+    .limit(limit)
+
+  if (error) {
+    if (error.code === '42P01' || error.code === 'PGRST205') {
+      return { rows: [], migrationMissing: true }
+    }
+    throw error
+  }
+
+  return {
+    migrationMissing: false,
+    rows: (data ?? []).map((row) => ({
+      id: row.id,
+      eventType: row.event_type || 'manual',
+      channel: row.channel || 'pwa_push',
+      recipientLabel: row.recipient_label || 'Recipient',
+      recipientContact: row.recipient_contact || '',
+      barangay: row.barangay || '',
+      reportReference: row.report_reference || '',
+      title: row.title || '',
+      body: row.body || '',
+      status: row.status || 'queued',
+      providerMessage: row.provider_message || '',
+      createdAt: row.created_at,
+    })),
+  }
+}
+
+export async function loadExternalDeliveryStatus() {
+  const apiUrl = import.meta.env?.VITE_POWERWATCH_API_URL?.trim().replace(/\/+$/, '') || ''
+  if (!apiUrl) {
+    return {
+      configured: false,
+      reachable: false,
+      pushConfigured: false,
+      nativePushReady: false,
+      smsConfigured: false,
+      emailConfigured: false,
+      aiProxyConfigured: false,
+    }
+  }
+
+  try {
+    const response = await fetch(`${apiUrl}/api/push/config`, {
+      credentials: 'omit',
+      signal: AbortSignal.timeout(3500),
+    })
+    if (!response.ok) {
+      return { configured: true, reachable: false }
+    }
+    const data = await response.json()
+    return {
+      configured: true,
+      reachable: true,
+      pushConfigured: Boolean(data?.pushConfigured),
+      nativePushReady: Boolean(data?.nativePushReady),
+      smsConfigured: Boolean(data?.smsConfigured),
+      emailConfigured: Boolean(data?.emailConfigured),
+      aiProxyConfigured: Boolean(data?.aiProxyConfigured),
+    }
+  } catch {
+    return { configured: true, reachable: false }
+  }
+}

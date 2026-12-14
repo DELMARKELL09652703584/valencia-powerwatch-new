@@ -4,6 +4,7 @@ import { Skeleton } from '../../components/ui/skeleton'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import { PortalHeader } from '../../components/layout/PortalHeader'
 import { BellLink } from '../../components/layout/BellLink'
+import { ResidentAssistant } from '../../components/resident/ResidentAssistant'
 import { Badge } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
 import { useLanguage } from '../../lib/i18n'
@@ -133,6 +134,7 @@ export default function ResidentAnnouncements() {
         </div>
       </main>
 
+      <ResidentAssistant />
       <PortalMobileNav role="resident" />
     </div>
   )

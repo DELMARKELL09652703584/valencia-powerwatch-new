@@ -1,0 +1,64 @@
+services:
+  # 1. Express Backend API (Web Push, SMS/Email alert webhooks, Secure AI Proxy, Assistant)
+  - type: web
+    name: valencia-powerwatch-api
+    runtime: node
+    rootDir: server
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CORS_ORIGIN
+        value: https://valencia-powerwatch-new.onrender.com
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: WEB_PUSH_PUBLIC_KEY
+        sync: false
+      - key: WEB_PUSH_PRIVATE_KEY
+        sync: false
+      - key: WEB_PUSH_SUBJECT
+        value: mailto:admin@valencia-powerwatch.example
+      - key: ALERT_SMS_WEBHOOK_URL
+        sync: false
+      - key: ALERT_EMAIL_WEBHOOK_URL
+        sync: false
+
+  # 2. Frontend React PWA (Resident, Staff, and Admin Web Portals)
+  - type: web
+    name: valencia-powerwatch-new
+    runtime: static
+    rootDir: client
+    buildCommand: npm ci --legacy-peer-deps && npm run build
+    staticPublishPath: dist
+    headers:
+      - path: /sw.js
+        name: Cache-Control
+        value: no-cache
+      - path: /app-version.json
+        name: Cache-Control
+        value: no-cache
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
+      - key: VITE_POWERWATCH_API_URL
+        fromService:
+          type: web
+          name: valencia-powerwatch-api
+          property: url
+      - key: VITE_WEB_PUSH_PUBLIC_KEY
+        sync: false

@@ -1,6 +1,7 @@
 // Valencia PowerWatch — Multimodal Evidence AI Analyzer (Gemini Multimodal)
 // Analyzes photos and videos (native inline video + audio up to 14 MB, or extracted keyframes)
 // with device EXIF provenance, Valencia City geofencing, freshness, and relevance verification.
+import { executeGeminiRequest, isAiEndpointConfigured } from './aiClient'
 
 /**
  * Geographic bounding box for Valencia City, Bukidnon, Philippines.
@@ -693,13 +694,11 @@ export async function analyzeEvidenceWithAI({ photos = [], userLocation = null }
     throw new Error('Could not read the attached media. Please try another photo or video.')
   }
 
-  const rawKey = import.meta.env.VITE_GEMINI_API_KEY || ''
-  const apiKey = (rawKey.includes('VITE_') ? rawKey.split('VITE_')[0] : rawKey).trim()
+  const aiConfigured = isAiEndpointConfigured()
 
-  if (apiKey) {
+  if (aiConfigured) {
     try {
       const outcome = await executeGeminiWithVideoRetry({
-        apiKey,
         preparedItems,
         exifData,
         userLocation,
@@ -732,12 +731,12 @@ export async function analyzeEvidenceWithAI({ photos = [], userLocation = null }
     analysisMode: 'heuristic_fallback',
     analyzedCount: usableItems.length,
     skippedUnreadableCount,
-    videoFallbackReason: apiKey ? 'api_unavailable' : 'api_unconfigured',
+    videoFallbackReason: aiConfigured ? 'api_unavailable' : 'api_unconfigured',
     usedFallback: true,
   })
 }
 
-async function executeGeminiWithVideoRetry({ apiKey, preparedItems, exifData, userLocation }) {
+async function executeGeminiWithVideoRetry({ preparedItems, exifData, userLocation }) {
   const initialParts = preparedItems.flatMap((item) => item.parts)
   if (initialParts.length === 0) return null
 
@@ -746,7 +745,6 @@ async function executeGeminiWithVideoRetry({ apiKey, preparedItems, exifData, us
   const contextText = buildAttachmentContextSummary(preparedItems, exifData, userLocation)
 
   const firstAttempt = await callGeminiMultimodal({
-    apiKey,
     parts: initialParts,
     contextText,
     hasVideos,
@@ -769,7 +767,6 @@ async function executeGeminiWithVideoRetry({ apiKey, preparedItems, exifData, us
 
   const retryContext = buildAttachmentContextSummary(retriedItems, exifData, userLocation)
   const retryAttempt = await callGeminiMultimodal({
-    apiKey,
     parts: retryParts,
     contextText: retryContext,
     hasVideos: retriedItems.some((item) => item.kind === 'video' && item.parts.length > 0),
@@ -783,12 +780,9 @@ async function executeGeminiWithVideoRetry({ apiKey, preparedItems, exifData, us
 }
 
 /**
- * Direct Gemini Multimodal REST Call
+ * Gemini Multimodal call (via authenticated backend proxy or optional client key)
  */
-async function callGeminiMultimodal({ apiKey, parts, contextText, hasVideos, hasImages, exifData }) {
-  const rawModel = import.meta.env.VITE_GEMINI_MODEL || 'gemini-3.5-flash'
-  const model = rawModel.trim() || 'gemini-3.5-flash'
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`
+async function callGeminiMultimodal({ parts, contextText, hasVideos, hasImages, exifData }) {
 
   const systemInstruction = `
 You are an expert power utility emergency dispatch analyst for Valencia PowerWatch (Valencia City, Bukidnon, Philippines).
@@ -832,31 +826,25 @@ Return ONLY a valid JSON object matching these fields.
     },
   ]
 
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents,
-      generationConfig: {
-        responseMimeType: 'application/json',
-        temperature: 0.2,
-      },
-    }),
+  const { ok, data: json, status } = await executeGeminiRequest({
+    contents,
+    generationConfig: {
+      responseMimeType: 'application/json',
+      temperature: 0.2,
+    },
+    timeoutMs: 25000,
   })
 
-  if (!response.ok) {
-    const errorBody = await response.text().catch(() => '')
-    console.warn(`[Valencia PowerWatch AI] Gemini error (${response.status}):`, errorBody)
+  if (!ok || !json) {
     const shouldRetryWithKeyframes =
-      response.status === 400 ||
-      response.status === 413 ||
-      response.status === 415 ||
-      response.status === 422 ||
-      response.status >= 500
+      status === 400 ||
+      status === 413 ||
+      status === 415 ||
+      status === 422 ||
+      status >= 500
     return { result: null, shouldRetryWithKeyframes }
   }
 
-  const json = await response.json()
   const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text
   if (!rawText) return { result: null, shouldRetryWithKeyframes: false }
 

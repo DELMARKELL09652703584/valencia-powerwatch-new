@@ -1,48 +1,25 @@
-// Valencia PowerWatch — Admin AI Assistant Suite (Gemini 3.5 Flash)
+// Valencia PowerWatch — Admin AI Assistant Suite
 // Powers AI Duplicate Incident Clustering, Public Advisory Trilingual Generation,
 // Smart Dispatch & Restoration ETA Prediction, and Executive Situation Briefings.
+import { executeGeminiRequest, isAiEndpointConfigured } from './aiClient'
 
 /**
- * Helper to call Gemini REST API with JSON response format
+ * Helper to call Gemini via secure backend proxy (or optional client key) with JSON response format
  */
 async function callGeminiJson({ systemInstruction, prompt, temperature = 0.2 }) {
-  const rawKey = import.meta.env.VITE_GEMINI_API_KEY || ''
-  const apiKey = (rawKey.includes('VITE_') ? rawKey.split('VITE_')[0] : rawKey).trim()
-  const rawModel = import.meta.env.VITE_GEMINI_MODEL || 'gemini-3.5-flash'
-  const model = rawModel.trim() || 'gemini-3.5-flash'
-
-  if (!apiKey) return null
-
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`
+  if (!isAiEndpointConfigured()) return null
 
   try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              { text: systemInstruction },
-              { text: prompt },
-            ],
-          },
-        ],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          temperature,
-        },
-      }),
+    const { ok, data } = await executeGeminiRequest({
+      systemInstruction,
+      prompt,
+      generationConfig: {
+        responseMimeType: 'application/json',
+        temperature,
+      },
     })
+    if (!ok || !data) return null
 
-    if (!response.ok) {
-      const err = await response.text().catch(() => '')
-      console.warn(`[Admin AI Assistant] Gemini API error (${response.status}):`, err)
-      return null
-    }
-
-    const data = await response.json()
     const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text
     if (!rawText) return null
 

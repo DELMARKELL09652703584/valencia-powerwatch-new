@@ -710,4 +710,15 @@ export default {
   'Pending sync · Auto-retry': 'Naghulat og sync · Auto-retry',
   'Synchronizing your saved report with the Admin Portal now…':
     'Gina-sync na karon ang imong na-save nga report ngadto sa Admin Portal…',
+  'PowerWatch Assistant': 'PowerWatch Assistant',
+  'Ask PowerWatch': 'Pangutana',
+  'Hide helper': 'Itago',
+  'Open PowerWatch Assistant': 'Ablihi ang PowerWatch Assistant',
+  'Close assistant': 'Sirad-i ang assistant',
+  'Ask in Bisaya or English…': 'Pangutana sa Bisaya o English…',
+  'Ask PowerWatch Assistant': 'Pangutana sa PowerWatch Assistant',
+  'Send message': 'Ipadala',
+  'Checking live outage records…': 'Gisusi ang live outage records…',
+  'Offline cached answers': 'Offline cached nga tubag',
+  'Bisaya · English · Filipino': 'Bisaya · English · Filipino',
 }
