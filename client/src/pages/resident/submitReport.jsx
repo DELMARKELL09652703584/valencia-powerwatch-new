@@ -263,15 +263,25 @@ export default function SubmitReport() {
   const { t, locale } = useLanguage()
   const [step, setStep] = useState(1) // 1, 2, 3, 4, or 5 (success)
 
-  // Form State
-  const [outageType, setOutageType] = useState('')
+  // Form State (supports optional pre-fill query params from ResidentAssistant)
+  const [outageType, setOutageType] = useState(() => {
+    const typeParam = new URLSearchParams(window.location.search).get('type') || ''
+    return outageTypes.some((item) => item.id === typeParam) ? typeParam : ''
+  })
   const [priority, setPriority] = useState('medium')
   const [noticedAt, setNoticedAt] = useState(() => toDateTimeLocalValue())
   const [latestNoticeTime, setLatestNoticeTime] = useState(() => toDateTimeLocalValue())
   const isNoticedAtValid = Date.parse(noticedAt) <= Date.parse(latestNoticeTime)
   const [description, setDescription] = useState('')
 
-  const [barangay, setBarangay] = useState('Guinoyuran')
+  const [barangay, setBarangay] = useState(() => {
+    const raw = (new URLSearchParams(window.location.search).get('barangay') || '').trim()
+    if (!raw) return 'Guinoyuran'
+    const matched =
+      valenciaBarangays.find((item) => item.toLowerCase() === raw.toLowerCase()) ||
+      barangayAliases[raw.toLowerCase()]
+    return matched || 'Guinoyuran'
+  })
   const [landmark, setLandmark] = useState('')
   const [pinnedLocation, setPinnedLocation] = useState('')
   const [isResolvingLocation, setIsResolvingLocation] = useState(false)

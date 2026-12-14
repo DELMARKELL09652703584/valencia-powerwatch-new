@@ -124,7 +124,12 @@ export async function executeGeminiRequest({
  * Calls the grounded resident assistant backend (/api/chat), returning null when
  * offline or unconfigured so deterministic local answers respond instantaneously.
  */
-export async function requestGroundedAssistantReply({ question, language = 'bce', context = {} }) {
+export async function requestGroundedAssistantReply({
+  question,
+  language = 'bce',
+  context = {},
+  history = [],
+}) {
   const apiUrl = getBackendUrl()
   if (!apiUrl || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
     return null
@@ -134,7 +139,7 @@ export async function requestGroundedAssistantReply({ question, language = 'bce'
     const response = await fetch(`${apiUrl}/api/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, language, context }),
+      body: JSON.stringify({ question, language, context, history }),
       signal: AbortSignal.timeout(9000),
     })
     if (!response.ok) return null

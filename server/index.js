@@ -486,12 +486,19 @@ app.post("/api/chat", smallJson, async (req, res) => {
 
   const language = ["en", "fil", "bce"].includes(req.body?.language) ? req.body.language : "bce"
   const context = req.body?.context && typeof req.body.context === "object" ? req.body.context : {}
+  const rawHistory = Array.isArray(req.body?.history) ? req.body.history.slice(-6) : []
+  const history = rawHistory
+    .filter((item) => item && typeof item.text === "string" && item.text.trim())
+    .map((item) => ({
+      role: item.role === "user" ? "user" : "model",
+      parts: [{ text: item.text.trim().slice(0, 300) }],
+    }))
 
   try {
     const [{ data: outages }, { data: advisories }, { data: schedules }] = await Promise.all([
       supabase
         .from("public_outage_map")
-        .select("reference, barangay, outage_type, status, stage, is_demo, created_at")
+        .select("reference, barangay, outage_type, status, stage, priority, is_demo, created_at")
         .eq("is_demo", false)
         .order("created_at", { ascending: false })
         .limit(15),
@@ -510,10 +517,10 @@ app.post("/api/chat", smallJson, async (req, res) => {
 
     const langHint =
       language === "bce"
-        ? "Reply clearly and helpfully in natural Bisaya (Cebuano), using concise bullet points when helpful."
+        ? "Reply in natural Bisaya (Cebuano) by default, or match Filipino/English if the user clearly wrote in that language."
         : language === "fil"
-          ? "Reply clearly and helpfully in natural Filipino / Tagalog."
-          : "Reply clearly and helpfully in concise English."
+          ? "Reply in natural Filipino / Tagalog by default, or match Bisaya/English if the user clearly wrote in that language."
+          : "Reply in concise English by default, or match Bisaya/Filipino if the user clearly wrote in that language."
 
     const groundedPayload = {
       activeOutages: outages ?? context.outages ?? [],
@@ -521,33 +528,37 @@ app.post("/api/chat", smallJson, async (req, res) => {
       upcomingSchedules: schedules ?? context.schedules ?? [],
       userHomeBarangay: context.homeBarangay || null,
       userReportCount: typeof context.userReportCount === "number" ? context.userReportCount : null,
+      pendingOfflineCount: typeof context.pendingOfflineCount === "number" ? context.pendingOfflineCount : 0,
       latestUserReport: context.latestUserReport || null,
+      detectedCategoryHint: context.detectedCategoryHint || null,
     }
 
-    const systemInstruction = `You are the Valencia PowerWatch Resident Assistant for Valencia City, Bukidnon.
+    const systemInstructionText = `You are the Valencia PowerWatch Resident Assistant for Valencia City, Bukidnon (31 barangays).
 ${langHint}
 Rules:
-- Only cite outage reports, schedules, advisories, and user report status present in GROUNDED_DATA below. Never invent outages, times, or names.
-- Never claim PowerWatch restores electricity directly; PowerWatch tracks reports and coordinates verification & crew dispatch.
-- If the user mentions fallen poles, sparks, or dangling live wires, warn them immediately to stay at least 10 meters away.
-- Keep replies practical and under 120 words.`
+- Only cite outage reports, schedules, advisories, ETAs, and user report status present in GROUNDED_DATA below. Never invent outages, times, barangays, or crew names.
+- Never claim PowerWatch restores electricity itself; PowerWatch tracks reports and coordinates verification and field crew dispatch.
+- If the user mentions fallen poles, sparks, explosions, or dangling live wires, warn immediately to stay at least 10 meters away and advise switching off the main breaker only if safe indoors.
+- When the user describes an issue without a report submitted, suggest the matching outage category and mention that reporting works offline via IndexedDB.
+- Keep replies practical, structured, and under 130 words.`
 
     const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${safeGeminiModel()}:generateContent?key=${geminiApiKey}`
     const upstream = await fetch(geminiUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemInstructionText }] },
         contents: [
+          ...history,
           {
             role: "user",
             parts: [
-              { text: systemInstruction },
               { text: `GROUNDED_DATA:\n${JSON.stringify(groundedPayload)}` },
               { text: `USER_QUESTION:\n${question}` },
             ],
           },
         ],
-        generationConfig: { temperature: 0.25 },
+        generationConfig: { temperature: 0.2 },
       }),
       signal: AbortSignal.timeout(12000),
     })

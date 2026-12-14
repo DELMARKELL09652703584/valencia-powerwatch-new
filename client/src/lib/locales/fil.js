@@ -723,4 +723,14 @@ export default {
   'Checking live outage records…': 'Sinusuri ang live outage records…',
   'Offline cached answers': 'Offline cached na sagot',
   'Bisaya · English · Filipino': 'Bisaya · English · Filipino',
+  'Live · 31 barangays': 'Live · 31 barangays',
+  'Clear conversation': 'Linisin ang chat',
+  'Refresh live outage data': 'I-refresh ang live outage data',
+  'Ask about outages, report status, or describe an issue…':
+    'Magtanong tungkol sa brownout, report status, o isyu sa linya…',
+  'Listening… speak now': 'Nakikinig… magsalita na ngayon',
+  'Speak question': 'Sabihin ang tanong',
+  'Stop voice input': 'Ihinto ang voice input',
+  'Quick-fill': 'Mabilis na i-report',
+  'Sync': 'I-sync',
 }

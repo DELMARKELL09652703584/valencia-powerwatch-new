@@ -4,7 +4,11 @@ import { once } from 'node:events'
 import { createServer } from 'node:http'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { answerResidentQuestionLocally } from '../src/lib/residentAssistantRules.js'
+import {
+  answerResidentQuestionLocally,
+  detectSymptomDiagnosis,
+  matchBarangayFromText,
+} from '../src/lib/residentAssistantRules.js'
 
 test('answerResidentQuestionLocally replies accurately in Bisaya, Filipino, and English from grounded data', () => {
   const sampleOutages = [
@@ -57,6 +61,45 @@ test('answerResidentQuestionLocally replies accurately in Bisaya, Filipino, and 
   })
   assert.match(schedAns.text, /Feeder 2 Maintenance/)
   assert.match(schedAns.text, /Bagontaas/)
+  assert.equal(schedAns.card?.type, 'schedule_preview')
+
+  // Recognizes all 31 Valencia barangays & aliases even with 0 active reports
+  assert.equal(matchBarangayFromText('Naa bay brownout sa Lumbayao?'), 'Lumbayao')
+  assert.equal(matchBarangayFromText('May maintenance sa Bagontaas'), 'Bagontapay')
+  const zeroAreaAns = answerResidentQuestionLocally({
+    question: 'Naa bay brownout sa Lumbayao?',
+    language: 'bce',
+    outages: sampleOutages,
+  })
+  assert.match(zeroAreaAns.text, /Brgy\. Lumbayao/)
+  assert.ok(zeroAreaAns.followUps?.length >= 2)
+
+  // Multi-turn follow-up memory remembers previous barangay
+  const followUpSched = answerResidentQuestionLocally({
+    question: 'Naa bay scheduled maintenance didto?',
+    language: 'bce',
+    schedules: [{ title: 'Lumbayao Line Check', barangay: 'Lumbayao', dateLabel: 'Dec 19', timeLabel: '9 AM - 1 PM', isDemo: false }],
+    history: [{ role: 'user', text: 'Naa bay brownout sa Lumbayao?' }],
+  })
+  assert.match(followUpSched.text, /Lumbayao Line Check/)
+
+  // Symptom triage creates structured triage_action card with prefilled report link
+  const diagnosis = detectSymptomDiagnosis('nag-flicker ang suga sa Mailag')
+  assert.equal(diagnosis?.typeId, 'power-supply-interruption')
+  const triageAns = answerResidentQuestionLocally({
+    question: 'nag-flicker ang suga sa Mailag',
+    language: 'bce',
+    outages: sampleOutages,
+  })
+  assert.equal(triageAns.card?.type, 'triage_action')
+  assert.equal(triageAns.card?.prefillHref, '/community/reports/new?type=power-supply-interruption&barangay=Mailag')
+
+  // Report tracker returns rich 5-stage progress card
+  assert.equal(statusAns.card?.type, 'report_tracker')
+  assert.equal(statusAns.card?.progress, 2)
+
+  // Safety hazard card
+  assert.equal(hazardAns.card?.type, 'safety_alert')
 })
 
 test('Express API secures /api/ai/generate, powers /api/chat without leaking keys, and handles email webhook', async () => {
@@ -142,11 +185,15 @@ test('Express API secures /api/ai/generate, powers /api/chat without leaking key
     })
     assert.equal(aiNoKey.status, 503)
 
-    // /api/chat returns fallback gracefully when unconfigured
+    // /api/chat returns fallback gracefully when unconfigured (even with multi-turn history)
     const chatRes = await fetch(`${apiBase}/api/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question: 'Naa bay brownout?', language: 'bce' }),
+      body: JSON.stringify({
+        question: 'Naa bay brownout?',
+        language: 'bce',
+        history: [{ role: 'user', text: 'Kumusta?' }, { role: 'assistant', text: 'Maayo!' }],
+      }),
     }).then((r) => r.json())
     assert.equal(chatRes.source, 'fallback')
     assert.equal(chatRes.reply, null)
