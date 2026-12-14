@@ -48,7 +48,8 @@ export function SubmitReportSuccess({ reportReference, outageType, barangay, isO
         <OfflineSyncBanner compact className="mb-5 w-full text-left" />
 
         <div
-          className={`relative mb-4 flex size-20 items-center justify-center rounded-full shadow-sm ${
+          key={isActivelySyncing ? 'syncing' : stillPendingOffline ? 'queued' : 'synced'}
+          className={`pw-pop-in relative mb-4 flex size-20 items-center justify-center rounded-full shadow-sm transition-colors duration-200 ${
             isActivelySyncing
               ? 'bg-[#eef3ff] text-brand-blue'
               : stillPendingOffline
@@ -66,7 +67,7 @@ export function SubmitReportSuccess({ reportReference, outageType, barangay, isO
         </div>
 
         <span
-          className={`rounded-full px-3 py-1 text-xs font-bold ${
+          className={`pw-fade-up rounded-full px-3 py-1 text-xs font-bold transition-colors duration-200 ${
             stillPendingOffline ? 'bg-amber-100 text-amber-900' : 'bg-brand-tint text-brand-blue'
           }`}
         >
@@ -92,7 +93,7 @@ export function SubmitReportSuccess({ reportReference, outageType, barangay, isO
               })}
         </p>
 
-        <div className="mt-6 w-full rounded-2xl border border-brand-line bg-white p-4 text-left shadow-xs space-y-2.5 text-xs">
+        <div className="pw-card pw-fade-up mt-6 w-full p-4 text-left space-y-2.5 text-xs">
           <div className="flex justify-between gap-3">
             <span className="text-brand-muted font-medium">{t('Issue')}</span>
             <strong className="text-right text-brand-ink">{outageType}</strong>
@@ -128,14 +129,14 @@ export function SubmitReportSuccess({ reportReference, outageType, barangay, isO
         <div className="mt-8 flex w-full flex-col gap-2.5">
           <a
             href={stillPendingOffline ? '/community/reports' : `/community/reports/${activeReference}`}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand-blue text-sm font-bold text-white shadow-xs hover:bg-brand-navy transition-all"
+            className="pw-interactive flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand-blue text-sm font-bold text-white shadow-xs hover:bg-brand-navy"
           >
             {stillPendingOffline ? t('View queued reports') : t('View report status')}
             <ArrowRight className="size-4" />
           </a>
           <a
             href="/community"
-            className="flex h-12 w-full items-center justify-center rounded-2xl border border-brand-line bg-white text-sm font-bold text-brand-ink hover:bg-brand-paper transition-all"
+            className="pw-interactive flex h-12 w-full items-center justify-center rounded-2xl border border-brand-line bg-white text-sm font-bold text-brand-ink hover:bg-brand-paper"
           >
             {t('Back to home')}
           </a>

@@ -23,6 +23,7 @@ import { formatErrorMessage } from '../../lib/errors'
 import Pagination from '../../components/common/pagination'
 import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
+import { Skeleton } from '../../components/ui/skeleton'
 import { SidebarInset, SidebarProvider } from '../../components/ui/sidebar'
 import {
   Table,
@@ -262,7 +263,7 @@ export default function AdminTeams() {
         <AdminNavbar title="Field Teams" section="Team roster & dispatch" />
 
         {toastMessage && (
-          <div className="fixed top-5 right-5 z-[100] flex items-center gap-2.5 rounded-2xl bg-brand-navy px-4 py-3 text-xs font-bold text-white shadow-xl animate-in fade-in slide-in-from-top-3">
+          <div className="pw-toast fixed top-5 right-5 z-[100] flex items-center gap-2.5 rounded-2xl bg-brand-navy px-4 py-3 text-xs font-bold text-white shadow-xl">
             <Check className="size-4 text-brand-yellow" />
             <span>{toastMessage}</span>
           </div>
@@ -367,8 +368,19 @@ export default function AdminTeams() {
 
               {/* Data States */}
               {isLoading ? (
-                <div className="h-44 grid place-items-center text-sm font-semibold text-brand-muted animate-pulse">
-                  Loading field teams and crew rosters…
+                <div role="status" className="space-y-3 p-5">
+                  <span className="sr-only">Loading field teams and crew rosters…</span>
+                  {[0, 1, 2, 3].map((index) => (
+                    <div key={index} className="flex items-center justify-between gap-4 rounded-xl border border-brand-line/60 p-3.5">
+                      <div className="space-y-2">
+                        <Skeleton className="h-4 w-40" />
+                        <Skeleton className="h-3 w-28" />
+                      </div>
+                      <Skeleton className="h-6 w-24 rounded-full" />
+                      <Skeleton className="hidden h-4 w-32 sm:block" />
+                      <Skeleton className="h-8 w-20 rounded-lg" />
+                    </div>
+                  ))}
                 </div>
               ) : loadError ? (
                 <div className="p-10 text-center">

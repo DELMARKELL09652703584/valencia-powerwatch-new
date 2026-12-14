@@ -24,10 +24,11 @@ import {
 
 export function LoadingScreen() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-brand-paper">
-      <div className="flex flex-col items-center gap-3">
-        <img src={powerWatchLogo} alt="Loading PowerWatch" className="size-11 rounded-2xl animate-pulse" />
-        <span className="text-sm font-medium text-brand-muted">Loading PowerWatch...</span>
+    <div role="status" className="pw-route-enter flex min-h-screen items-center justify-center bg-brand-paper px-4">
+      <div className="pw-fade-up flex flex-col items-center gap-3">
+        <img src={powerWatchLogo} alt="Loading PowerWatch" className="size-12 rounded-2xl shadow-sm ring-1 ring-black/5" />
+        <div className="pw-shimmer h-1.5 w-28 rounded-full" aria-hidden="true" />
+        <span className="text-xs font-semibold text-brand-muted">Loading PowerWatch...</span>
       </div>
     </div>
   )

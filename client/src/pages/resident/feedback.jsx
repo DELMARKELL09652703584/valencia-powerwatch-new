@@ -81,8 +81,8 @@ export default function ResidentFeedback() {
         </div>
 
         {submitted ? (
-          <div role="status" className="rounded-2xl border border-[#cde9d8] bg-white px-5 py-10 text-center">
-            <span className="mx-auto grid size-12 place-items-center rounded-full bg-[#d9f9e8] text-[#137a48]">
+          <div role="status" className="pw-card pw-fade-up border-[#cde9d8] px-5 py-10 text-center">
+            <span className="pw-pop-in mx-auto grid size-12 place-items-center rounded-full bg-[#d9f9e8] text-[#137a48]">
               <Check className="size-6" />
             </span>
             <p className="mt-3 text-sm font-bold text-brand-navy">{t('Thank you — feedback sent.')}</p>
@@ -90,8 +90,8 @@ export default function ResidentFeedback() {
             <a href="/community/reports" className="mt-3 inline-block text-xs font-bold text-brand-blue underline underline-offset-4">{t('Back to my reports')}</a>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <section className="rounded-2xl border border-brand-line bg-white p-4 sm:p-5">
+          <form onSubmit={handleSubmit} className="pw-fade-up space-y-4">
+            <section className="pw-card p-4 sm:p-5">
               <label htmlFor="feedback-report" className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-brand-muted">
                 {t('Related report (optional)')}
               </label>
@@ -109,11 +109,11 @@ export default function ResidentFeedback() {
               </select>
             </section>
 
-            <section className="rounded-2xl border border-brand-line bg-white p-4 sm:p-5">
+            <section className="pw-card p-4 sm:p-5">
               <div id="feedback-rating-label" className="mb-2 text-xs font-bold uppercase tracking-wider text-brand-muted">{t('Your rating')}</div>
               <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-labelledby="feedback-rating-label">
                 {[1, 2, 3, 4, 5].map((value) => (
-                  <label key={value} className="relative grid size-11 cursor-pointer place-items-center rounded-lg transition-transform hover:scale-105">
+                  <label key={value} className="relative grid size-11 cursor-pointer place-items-center rounded-xl transition-transform duration-150 ease-out hover:scale-110 active:scale-95">
                     <input
                       type="radio"
                       name="feedback-rating"
@@ -125,16 +125,16 @@ export default function ResidentFeedback() {
                     />
                     <Star
                       aria-hidden="true"
-                      className={`size-7 ${value <= rating ? 'fill-brand-yellow text-brand-navy' : 'text-brand-muted'}`}
+                      className={`size-7 transition-all duration-150 ${value <= rating ? 'scale-105 fill-brand-yellow text-brand-navy' : 'text-brand-muted'}`}
                     />
-                    <span className="pointer-events-none absolute inset-0 rounded-lg peer-focus-visible:ring-2 peer-focus-visible:ring-brand-blue" />
+                    <span className="pointer-events-none absolute inset-0 rounded-xl peer-focus-visible:ring-2 peer-focus-visible:ring-brand-blue" />
                   </label>
                 ))}
               </div>
               <p className="mt-1 text-xs font-semibold text-brand-muted">{ratingLabel}</p>
             </section>
 
-            <section className="rounded-2xl border border-brand-line bg-white p-4 sm:p-5">
+            <section className="pw-card p-4 sm:p-5">
               <label htmlFor="feedback-message" className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-brand-muted">
                 {t('Comments (optional)')}
               </label>

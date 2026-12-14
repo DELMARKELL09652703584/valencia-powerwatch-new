@@ -79,7 +79,7 @@ function NavDropdown({ button, label, children, panelClassName = 'absolute right
           id={panelId}
           role="region"
           aria-label={label}
-          className={`z-50 rounded-2xl border border-brand-line bg-white p-2 shadow-xl ${panelClassName}`}
+          className={`pw-toast z-50 rounded-2xl border border-brand-line bg-white p-2 shadow-xl ${panelClassName}`}
         >
           {children}
         </div>

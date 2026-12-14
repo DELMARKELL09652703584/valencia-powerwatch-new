@@ -1,5 +1,6 @@
 import { CalendarDays, Megaphone } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { Skeleton } from '../../components/ui/skeleton'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import { PortalHeader } from '../../components/layout/PortalHeader'
 import { BellLink } from '../../components/layout/BellLink'
@@ -99,13 +100,19 @@ export default function ResidentHome() {
         <ReportOutageLink />
 
         {isLoading && (
-          <section className="mb-4 rounded-2xl bg-gradient-to-br from-brand-blue to-brand-navy p-4 text-white shadow-[0_12px_28px_-6px_rgba(20,38,92,0.3)] sm:mb-5 sm:p-5">
-            <p className="text-sm font-semibold text-brand-tint" role="status">{t('Loading advisories…')}</p>
+          <section className="mb-4 rounded-2xl bg-gradient-to-br from-brand-blue to-brand-navy p-4 text-white shadow-[0_12px_28px_-6px_rgba(20,38,92,0.3)] sm:mb-5 sm:p-5" aria-busy="true" role="status">
+            <div className="space-y-2.5">
+              <div className="h-5 w-20 rounded-full bg-white/20 animate-pulse" />
+              <div className="h-6 w-3/4 rounded-lg bg-white/20 animate-pulse" />
+              <div className="h-4 w-full rounded-lg bg-white/15 animate-pulse" />
+              <div className="h-9 w-28 rounded-xl bg-white/25 animate-pulse" />
+            </div>
+            <span className="sr-only">{t('Loading advisories…')}</span>
           </section>
         )}
 
         {!isLoading && firstAnnouncement && (
-          <section className="relative mb-4 overflow-hidden rounded-2xl bg-gradient-to-br from-brand-blue to-brand-navy p-4 text-white shadow-[0_12px_28px_-6px_rgba(20,38,92,0.3)] sm:mb-5 sm:p-5" aria-labelledby="active-update">
+          <section className="pw-fade-up relative mb-4 overflow-hidden rounded-2xl bg-gradient-to-br from-brand-blue to-brand-navy p-4 text-white shadow-[0_12px_28px_-6px_rgba(20,38,92,0.3)] sm:mb-5 sm:p-5" aria-labelledby="active-update">
             <div className="relative z-10">
               <div className="mb-2.5 flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-yellow px-2.5 py-0.5 text-[10px] font-bold text-brand-navy">
@@ -118,21 +125,21 @@ export default function ResidentHome() {
                 {firstAnnouncement.body}
               </p>
               <div className="mt-3.5">
-                <a href="/community/announcements" className="inline-flex min-h-10 items-center rounded-xl bg-white px-3.5 text-xs font-bold text-brand-navy shadow-xs transition-colors hover:bg-slate-50 no-underline">{t('Read advisories')}</a>
+                <a href="/community/announcements" className="pw-interactive inline-flex min-h-10 items-center rounded-xl bg-white px-3.5 text-xs font-bold text-brand-navy shadow-xs hover:bg-slate-50 no-underline">{t('Read advisories')}</a>
               </div>
             </div>
           </section>
         )}
 
         {!isLoading && !firstAnnouncement && (
-          <section className="pw-card mb-4 p-4 sm:mb-5 sm:p-5">
+          <section className="pw-card pw-fade-up mb-4 p-4 sm:mb-5 sm:p-5">
             <p className="text-xs font-semibold text-brand-muted">{t('No advisories yet. When the utility posts one, it will appear here.')}</p>
           </section>
         )}
 
         <section className="mb-5 grid gap-2.5 min-[380px]:grid-cols-2 sm:gap-3" aria-label={t('Community shortcuts')}>
           {quickActions.map(({ label, path, icon: Icon }) => (
-            <a key={path} href={path} className="pw-card flex min-h-14 items-center gap-3 px-3.5 text-sm font-semibold leading-tight text-brand-navy no-underline transition-all hover:border-brand-blue/35 hover:bg-white sm:px-4">
+            <a key={path} href={path} className="pw-card-interactive flex min-h-14 items-center gap-3 px-3.5 text-sm font-semibold leading-tight text-brand-navy no-underline sm:px-4">
               <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-tint text-brand-blue"><Icon className="size-4.5" aria-hidden="true" /></span>
               <span>{t(label)}</span>
             </a>
@@ -144,8 +151,16 @@ export default function ResidentHome() {
             <h2 id="scheduled-heading" className="text-sm font-bold tracking-[-0.015em] text-brand-navy sm:text-base">{t('Scheduled outages')}</h2>
             <a href="/community/schedule" className="inline-flex min-h-10 items-center rounded-lg px-2 text-xs font-bold text-brand-blue underline-offset-4 hover:underline">{t('See all')}</a>
           </div>
-          {schedules.length > 0 ? (
-            <div className="space-y-2.5 sm:space-y-3">
+          {isLoading ? (
+            <div className="pw-card flex items-center gap-3 p-3.5">
+              <Skeleton className="size-11 shrink-0 rounded-xl" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <Skeleton className="h-4 w-2/3" />
+                <Skeleton className="h-3 w-1/2" />
+              </div>
+            </div>
+          ) : schedules.length > 0 ? (
+            <div className="pw-fade-up space-y-2.5 sm:space-y-3">
               {schedules.slice(0, 3).map((schedule) => <ScheduleCard key={schedule.id} schedule={schedule} />)}
             </div>
           ) : (

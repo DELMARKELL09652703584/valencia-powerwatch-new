@@ -191,7 +191,7 @@ export default function AdminNotifications() {
         {toast && (
           <div
             role="status"
-            className="fixed top-5 right-5 z-[100] flex items-center gap-2.5 rounded-2xl bg-brand-navy px-4 py-3 text-xs font-bold text-white shadow-xl animate-in fade-in slide-in-from-top-3"
+            className="pw-toast fixed top-5 right-5 z-[100] flex items-center gap-2.5 rounded-2xl bg-brand-navy px-4 py-3 text-xs font-bold text-white shadow-xl"
           >
             <Check className="size-4 text-brand-yellow" aria-hidden="true" />
             <span>{toast}</span>

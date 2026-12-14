@@ -237,9 +237,11 @@ export default function ResidentProfile() {
     <div className="min-h-screen bg-brand-paper text-brand-navy flex flex-col justify-between">
       {/* Toast Notice */}
       {toastMessage && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-2 rounded-xl bg-brand-navy px-4 py-2.5 text-xs font-semibold text-white shadow-xl animate-in fade-in slide-in-from-top-2">
-          <Check className="size-4 text-brand-yellow" />
-          <span>{toastMessage}</span>
+        <div className="pointer-events-none fixed inset-x-0 top-4 z-[1000] flex justify-center px-4">
+          <div className="pw-toast flex items-center gap-2 rounded-xl bg-brand-navy px-4 py-2.5 text-xs font-semibold text-white shadow-xl">
+            <Check className="size-4 text-brand-yellow" />
+            <span>{toastMessage}</span>
+          </div>
         </div>
       )}
 

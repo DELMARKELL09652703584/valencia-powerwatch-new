@@ -27,6 +27,7 @@ import { StaffNotificationsButton } from '../../components/staff/notificationsMo
 import { StaffUpdateFields } from '../../components/staff/updateFields'
 import { saveStaffPreference, staffPreferenceDefaults } from '../../lib/staffPreferences'
 import { useAssignedReportRefresh } from '../../hooks/useAssignedReportRefresh'
+import { Skeleton } from '../../components/ui/skeleton'
 
 // Staff actions map onto the database workflow statuses while displaying the unified
 // 5-stage progress lifecycle (Submitted -> Verified -> Dispatched -> Arrived -> Resolved).
@@ -195,9 +196,11 @@ export default function StaffHome() {
     <div className="min-h-screen overflow-x-clip bg-brand-paper text-brand-navy flex flex-col justify-between">
       {/* Toast Notice */}
       {toastMessage && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-2 rounded-xl bg-brand-navy px-4 py-2.5 text-xs font-semibold text-white shadow-xl animate-in fade-in slide-in-from-top-2">
-          <Check className="size-4 text-brand-yellow" />
-          <span>{toastMessage}</span>
+        <div className="pointer-events-none fixed inset-x-0 top-4 z-[1000] flex justify-center px-4">
+          <div className="pw-toast flex items-center gap-2 rounded-xl bg-brand-navy px-4 py-2.5 text-xs font-semibold text-white shadow-xl">
+            <Check className="size-4 text-brand-yellow" />
+            <span>{toastMessage}</span>
+          </div>
         </div>
       )}
 
@@ -258,22 +261,37 @@ export default function StaffHome() {
 
         {/* CURRENT JOB HERO CARD */}
         {isLoading && (
-          <section className="mb-6 rounded-3xl border border-brand-line bg-white p-8 text-center">
-            <p className="text-sm font-semibold text-brand-muted">{t('Loading your current job…')}</p>
+          <section role="status" className="mb-6 rounded-3xl border border-brand-line bg-white p-5 shadow-xs">
+            <span className="sr-only">{t('Loading your current job…')}</span>
+            <div className="flex items-center justify-between">
+              <Skeleton className="h-6 w-28 rounded-full" />
+              <Skeleton className="h-4 w-20" />
+            </div>
+            <Skeleton className="mt-4 h-6 w-52" />
+            <Skeleton className="mt-2 h-4 w-44" />
+            <div className="mt-4 flex gap-2">
+              <Skeleton className="h-5 w-20 rounded-full" />
+              <Skeleton className="h-5 w-24 rounded-full" />
+            </div>
+            <Skeleton className="mt-4 h-2 w-full rounded-full" />
+            <div className="mt-6 grid grid-cols-2 gap-3">
+              <Skeleton className="h-11 rounded-2xl" />
+              <Skeleton className="h-11 rounded-2xl" />
+            </div>
           </section>
         )}
 
         {!isLoading && loadError && (
-          <section className="mb-6 rounded-3xl border border-brand-line bg-white p-8 text-center">
+          <section className="pw-fade-up mb-6 rounded-3xl border border-brand-line bg-white p-8 text-center">
             <p className="text-sm font-bold text-[#b42318]">{t(loadError)}</p>
-            <button type="button" onClick={reload} className="mt-2 text-xs font-bold text-brand-blue underline underline-offset-4 cursor-pointer">
+            <button type="button" onClick={reload} className="pw-interactive mt-2 text-xs font-bold text-brand-blue underline underline-offset-4 cursor-pointer">
               {t('Try again')}
             </button>
           </section>
         )}
 
         {!isLoading && !loadError && currentJob && (
-          <section className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-blue to-brand-navy p-5 text-white shadow-[0_12px_28px_-6px_rgba(20,38,92,0.34)]">
+          <section className="pw-fade-up relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-blue to-brand-navy p-5 text-white shadow-[0_12px_28px_-6px_rgba(20,38,92,0.34)]">
             {/* Top Badge & Reference Code */}
             <div className="relative z-10 flex items-center justify-between">
               <span className="inline-flex items-center gap-1 rounded-full bg-brand-yellow px-2.5 py-1 text-xs font-bold text-brand-navy shadow-xs">
@@ -318,7 +336,7 @@ export default function StaffHome() {
               <button
                 type="button"
                 onClick={() => setShowNavModal(true)}
-                className="flex h-11 items-center justify-center gap-2 rounded-2xl bg-white text-xs sm:text-sm font-bold text-brand-blue shadow-xs hover:bg-brand-paper active:scale-[0.98] transition-all cursor-pointer"
+                className="pw-interactive flex h-11 items-center justify-center gap-2 rounded-2xl bg-white text-xs sm:text-sm font-bold text-brand-blue shadow-xs hover:bg-brand-paper cursor-pointer"
               >
                 <Navigation className="size-4 rotate-45" />
                 <span>{t('Navigate')}</span>
@@ -332,7 +350,7 @@ export default function StaffHome() {
                   setSelectedStatus(currentJob.tone === 'resolved' ? 'resolved' : 'verified')
                   setShowStatusModal(true)
                 }}
-                className="flex h-11 items-center justify-center gap-1.5 rounded-2xl bg-brand-yellow text-xs sm:text-sm font-bold text-brand-navy shadow-xs hover:bg-[#f5cb00] active:scale-[0.98] transition-all cursor-pointer"
+                className="pw-interactive flex h-11 items-center justify-center gap-1.5 rounded-2xl bg-brand-yellow text-xs sm:text-sm font-bold text-brand-navy shadow-xs hover:bg-[#f5cb00] cursor-pointer"
               >
                 <span>{t('Update status')}</span>
               </button>
@@ -341,7 +359,7 @@ export default function StaffHome() {
         )}
 
         {!isLoading && !loadError && !currentJob && (
-          <section className="pw-card mb-6 border-dashed p-8 text-center">
+          <section className="pw-card pw-fade-up mb-6 border-dashed p-8 text-center">
             <p className="text-sm font-bold text-brand-navy">{t('No active job right now')}</p>
             <p className="mt-1 text-xs text-brand-muted">
               {t('Assignments appear here the moment an administrator assigns a report to you.')}
@@ -361,7 +379,7 @@ export default function StaffHome() {
               <a
                 key={report.id}
                 href="/staff/jobs"
-                className="pw-card flex items-start gap-3 p-3.5 transition-all hover:border-brand-blue/35 active:scale-[0.99] no-underline"
+                className="pw-card pw-card-interactive pw-fade-up flex items-start gap-3 p-3.5 no-underline"
               >
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-tint text-brand-blue">
                   <ClipboardList className="size-5" />
@@ -400,9 +418,9 @@ export default function StaffHome() {
 
       {/* UPDATE STATUS MODAL */}
       {showStatusModal && currentJob && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4 backdrop-blur-xs animate-in fade-in">
+        <div className="pw-modal-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/40 p-0 sm:p-4 backdrop-blur-[2px]">
           <div
-            className="max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl border border-brand-line bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl animate-in slide-in-from-bottom-6"
+            className="pw-modal-panel max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl border border-brand-line bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl"
             role="dialog"
             aria-modal="true"
             aria-labelledby="home-status-title"
@@ -459,7 +477,7 @@ export default function StaffHome() {
               })}
               <ResolutionEvidenceInput files={evidenceFiles} onChange={setEvidenceFiles} disabled={isSubmitting} />
               {selectedStatus !== 'resolved' && evidenceFiles.length > 0 && <p role="status" className="text-xs text-brand-muted">{t('Proof can only be saved with a resolved update. Remove the attachment or select Resolved.')}</p>}
-              <button type="button" onClick={() => handleSetStatus(selectedStatus)} disabled={isSubmitting || (selectedStatus !== 'resolved' && evidenceFiles.length > 0)} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-brand-blue px-4 text-sm font-bold text-white disabled:opacity-60">{t(isSubmitting ? 'Updating…' : 'Save update')}</button>
+              <button type="button" onClick={() => handleSetStatus(selectedStatus)} disabled={isSubmitting || (selectedStatus !== 'resolved' && evidenceFiles.length > 0)} className="pw-interactive flex min-h-12 w-full items-center justify-center rounded-xl bg-brand-blue px-4 text-sm font-bold text-white hover:bg-brand-navy disabled:opacity-60 cursor-pointer">{t(isSubmitting ? 'Updating…' : 'Save update')}</button>
               {isSubmitting && (
                 <p className="pt-1 text-center text-[11px] font-semibold text-brand-muted">{t('Updating…')}</p>
               )}
@@ -470,9 +488,9 @@ export default function StaffHome() {
 
       {/* NAVIGATION MODAL */}
       {showNavModal && currentJob && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4 backdrop-blur-xs animate-in fade-in">
+        <div className="pw-modal-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/40 p-0 sm:p-4 backdrop-blur-[2px]">
           <div
-            className="max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl border border-brand-line bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl animate-in slide-in-from-bottom-6"
+            className="pw-modal-panel max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl border border-brand-line bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl"
             role="dialog"
             aria-modal="true"
             aria-label={t('Directions to Site')}

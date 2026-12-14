@@ -1,5 +1,6 @@
 import { Megaphone } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { Skeleton } from '../../components/ui/skeleton'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import { PortalHeader } from '../../components/layout/PortalHeader'
 import { BellLink } from '../../components/layout/BellLink'
@@ -73,8 +74,18 @@ export default function ResidentAnnouncements() {
 
         <div className="space-y-2.5 sm:space-y-3">
           {isLoading && (
-            <div role="status" className="rounded-2xl border border-brand-line bg-white px-5 py-10 text-center text-sm font-semibold text-brand-muted">
-              {t('Loading advisories…')}
+            <div role="status" aria-busy="true" className="space-y-2.5">
+              {[0, 1].map((item) => (
+                <div key={item} className="pw-card space-y-2.5 p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <Skeleton className="h-4 w-48" />
+                    <Skeleton className="h-5 w-16 rounded-full" />
+                  </div>
+                  <Skeleton className="h-3.5 w-full" />
+                  <Skeleton className="h-3.5 w-2/3" />
+                </div>
+              ))}
+              <span className="sr-only">{t('Loading advisories…')}</span>
             </div>
           )}
 
@@ -99,7 +110,7 @@ export default function ResidentAnnouncements() {
           {!isLoading && !loadError && announcements.map((item) => {
             const meta = categoryMeta[item.category] ?? categoryMeta.general
             return (
-              <article key={item.id} className="rounded-2xl border border-brand-line bg-white p-3.5 shadow-[0_6px_18px_rgba(23,43,104,0.04)] sm:p-5">
+              <article key={item.id} className="pw-card pw-fade-up p-3.5 sm:p-5">
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="min-w-0 text-sm font-extrabold leading-tight break-words text-brand-navy sm:text-base">{item.title}</h2>
                   <Badge variant="secondary" className={`text-[10px] font-bold ${meta.badge}`}>{t(meta.label)}</Badge>

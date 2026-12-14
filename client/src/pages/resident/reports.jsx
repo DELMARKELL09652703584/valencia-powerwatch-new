@@ -1,5 +1,6 @@
 import { ChevronRight, ClipboardList, Copy, MapPin, Search } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import { Skeleton } from '../../components/ui/skeleton'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import { PortalHeader } from '../../components/layout/PortalHeader'
 import { BellLink } from '../../components/layout/BellLink'
@@ -24,7 +25,7 @@ function ReportCard({ report, onDismissOffline }) {
   const summary = t(getReportStageMeta(report).summary)
 
   return (
-    <article className="pw-card p-4 sm:p-5">
+    <article className="pw-card-interactive pw-fade-up p-4 sm:p-5">
       <div className="flex flex-col gap-2">
         <div className="flex items-start justify-between gap-2">
           <h3 className="min-w-0 flex-1 text-sm font-bold leading-snug text-brand-navy sm:text-[15px]">
@@ -194,12 +195,26 @@ export default function ResidentReports() {
           <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1 sm:gap-2">
             {filters.map(({ label, matches }) => {
               const count = reports.filter(matches).length
-              return <button key={label} type="button" aria-pressed={filter === label} onClick={() => setFilter(label)} className={`min-h-11 shrink-0 rounded-full px-3 py-2 text-xs font-bold transition-colors ${filter === label ? 'bg-brand-blue text-white' : 'border border-brand-line bg-white text-brand-muted hover:border-brand-line'}`}>{t(label)} <span className="opacity-80">{count}</span></button>
+              return <button key={label} type="button" aria-pressed={filter === label} onClick={() => setFilter(label)} className={`pw-interactive min-h-11 shrink-0 rounded-full px-3 py-2 text-xs font-bold cursor-pointer ${filter === label ? 'bg-brand-blue text-white shadow-xs' : 'border border-brand-line bg-white text-brand-muted hover:border-brand-blue/35 hover:text-brand-navy'}`}>{t(label)} <span className="opacity-80">{count}</span></button>
             })}
           </div>
 
           <div className="space-y-2.5 sm:space-y-3">
-            {isLoading && <div className="rounded-2xl border border-brand-line bg-white px-5 py-10 text-center text-sm font-semibold text-brand-muted">{t('Loading your reports…')}</div>}
+            {isLoading && (
+              <div role="status" aria-busy="true" className="space-y-2.5">
+                {[0, 1].map((item) => (
+                  <div key={item} className="pw-card space-y-3 p-4 sm:p-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <Skeleton className="h-4 w-44" />
+                      <Skeleton className="h-6 w-20 rounded-full" />
+                    </div>
+                    <Skeleton className="h-3.5 w-36" />
+                    <Skeleton className="h-2.5 w-full rounded-full" />
+                  </div>
+                ))}
+                <span className="sr-only">{t('Loading your reports…')}</span>
+              </div>
+            )}
             {!isLoading && loadError && (
               <div className="rounded-2xl border border-[#f3c7c3] bg-white px-5 py-10 text-center">
                 <p className="text-sm font-bold text-[#b42318]">{t(loadError)}</p>

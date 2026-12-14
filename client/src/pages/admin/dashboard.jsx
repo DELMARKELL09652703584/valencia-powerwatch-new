@@ -220,7 +220,7 @@ export default function AdminDashboard() {
 
             {/* Collapsible Executive Briefing (Restrained, high-density, no generic slop) */}
             {isBriefingOpen && (
-              <section className="relative rounded-2xl border border-brand-navy/30 bg-white p-6 shadow-xs animate-in fade-in">
+              <section className="pw-card pw-fade-up relative p-6">
                 <button
                   type="button"
                   onClick={() => setIsBriefingOpen(false)}
@@ -258,8 +258,11 @@ export default function AdminDashboard() {
                 </div>
 
                 {isGeneratingBriefing && !briefing ? (
-                  <div className="py-8 text-center text-xs text-brand-muted animate-pulse">
-                    Analyzing active reports, spatial clusters, and field coverage across 31 barangays…
+                  <div role="status" className="mt-4 space-y-2.5 py-2">
+                    <span className="sr-only">Analyzing active reports, spatial clusters, and field coverage across 31 barangays…</span>
+                    <Skeleton className="h-4 w-56" />
+                    <Skeleton className="h-3.5 w-full max-w-lg" />
+                    <Skeleton className="h-3.5 w-4/5 max-w-md" />
                   </div>
                 ) : briefing ? (
                   <div className="mt-4 space-y-4">
@@ -312,7 +315,7 @@ export default function AdminDashboard() {
               {metrics.map(({ label, value, detail, icon: Icon }) => (
                 <section
                   key={label}
-                  className="pw-card p-5 transition-colors hover:border-brand-blue/30"
+                  className="pw-card pw-fade-up p-5 transition-colors hover:border-brand-blue/30"
                 >
                   <div className="mb-4 flex items-center justify-between gap-2">
                     <p className="text-[13px] font-semibold text-brand-muted">{label}</p>
@@ -339,7 +342,7 @@ export default function AdminDashboard() {
             <DashboardCharts overview={overview} />
 
             {/* Operational Event Ledger */}
-            <section className="pw-card p-5">
+            <section className="pw-card pw-fade-up p-5">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-line/80 pb-4">
                 <div>
                   <h2 className="text-sm font-bold text-brand-navy">Recent activity</h2>

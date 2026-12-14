@@ -322,7 +322,7 @@ export function ReportReviewDialog({
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">
               {/* Duplicate Cluster Banner */}
               {matchedCluster && (
-                <div className="rounded-xl border border-amber-300 bg-amber-50/90 p-3.5 text-xs space-y-2 animate-in fade-in">
+                <div className="pw-fade-up rounded-xl border border-amber-300 bg-amber-50/90 p-3.5 text-xs space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="flex items-center gap-1.5 font-bold text-amber-900 text-xs">
                       <Sparkles className="size-3.5 text-amber-600" aria-hidden="true" />
@@ -493,7 +493,7 @@ export function ReportReviewDialog({
                       </div>
 
                       {dispatchRecommendation ? (
-                        <div className="space-y-2 pt-1 text-xs">
+                        <div className="pw-fade-up space-y-2 pt-1 text-xs">
                           <div className="flex items-center gap-1.5 font-semibold text-brand-navy">
                             <Clock className="size-3.5 text-brand-blue" aria-hidden="true" />
                             <span>Suggested Repair ETA: <strong className="text-amber-900">{dispatchRecommendation.suggestedEta}</strong></span>
@@ -750,7 +750,7 @@ export function ReportReviewDialog({
                       variant="destructive"
                       onClick={() => setConfirmingReject(true)}
                       disabled={isSubmitting}
-                      className="h-9 flex-1 sm:flex-initial gap-1.5 rounded-xl border border-red-200 bg-red-50 px-4 text-xs font-bold text-[#b42318] hover:bg-red-100 cursor-pointer"
+                      className="pw-interactive h-9 flex-1 sm:flex-initial gap-1.5 rounded-xl border border-red-200 bg-red-50 px-4 text-xs font-bold text-[#b42318] hover:bg-red-100 cursor-pointer"
                     >
                       <XCircle className="size-4" aria-hidden="true" />
                       Reject report
@@ -759,7 +759,7 @@ export function ReportReviewDialog({
                       type="button"
                       onClick={onVerify}
                       disabled={isSubmitting}
-                      className="h-9 flex-1 sm:flex-initial gap-1.5 rounded-xl bg-brand-blue px-5 text-xs font-bold text-white shadow-sm hover:bg-brand-navy cursor-pointer transition-colors"
+                      className="pw-interactive h-9 flex-1 sm:flex-initial gap-1.5 rounded-xl bg-brand-blue px-5 text-xs font-bold text-white shadow-sm hover:bg-brand-navy cursor-pointer"
                     >
                       <Check className="size-4" strokeWidth={2.5} aria-hidden="true" />
                       Verify report
@@ -769,7 +769,7 @@ export function ReportReviewDialog({
               )}
 
               {statusKey === 'pending' && confirmingReject && (
-                <div className="rounded-xl border border-red-200 bg-red-50/90 p-3">
+                <div className="pw-fade-up rounded-xl border border-red-200 bg-red-50/90 p-3">
                   <div className="flex items-start gap-2.5">
                     <ShieldAlert className="mt-0.5 size-4 shrink-0 text-[#b42318]" aria-hidden="true" />
                     <div className="min-w-0 flex-1">

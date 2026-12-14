@@ -36,7 +36,27 @@ export function ReportsTable({
 }) {
   return (
     <>
-    {isLoading && <div role="status" className="p-8 text-center text-sm text-brand-muted lg:hidden">Loading reports…</div>}
+    {isLoading && (
+      <div role="status" className="space-y-3 bg-brand-paper/60 p-3 lg:hidden">
+        <span className="sr-only">Loading reports…</span>
+        {[0, 1, 2].map((index) => (
+          <div key={index} className="rounded-2xl border border-brand-line bg-white p-4 shadow-sm">
+            <div className="flex items-start justify-between gap-2">
+              <div className="space-y-2">
+                <Skeleton className="h-3 w-20" />
+                <Skeleton className="h-5 w-44" />
+              </div>
+              <Skeleton className="h-5 w-20 rounded-full" />
+            </div>
+            <div className="mt-3 space-y-2">
+              <Skeleton className="h-3.5 w-36" />
+              <Skeleton className="h-3.5 w-48" />
+            </div>
+            <Skeleton className="mt-4 h-11 w-full rounded-xl" />
+          </div>
+        ))}
+      </div>
+    )}
     {!isLoading && loadError && <div role="alert" className="p-8 text-center lg:hidden"><p className="text-sm font-bold text-red-700">{loadError}</p><button type="button" onClick={onReload} className="mt-3 min-h-11 rounded-xl bg-brand-blue px-4 text-sm font-bold text-white">Try again</button></div>}
     {!isLoading && !loadError && visibleReports.length === 0 && <div className="p-8 text-center lg:hidden"><FileWarning className="mx-auto size-8 text-brand-blue" aria-hidden="true" /><p className="mt-3 text-sm font-bold text-brand-navy">{reports.length === 0 ? 'No resident reports are visible to this account' : 'No resident reports match your filters'}</p><p className="mt-1 text-xs leading-5 text-brand-muted">{reports.length === 0 ? 'Reports will appear here when they are available.' : 'Try adjusting your search or filters.'}</p>{hasActiveFilters && reports.length > 0 && <button type="button" onClick={onClearFilters} className="mt-3 min-h-11 rounded-xl border border-brand-line px-4 text-sm font-bold text-brand-blue">Clear all filters</button>}</div>}
     {!isLoading && !loadError && visibleReports.length > 0 && (
@@ -45,7 +65,7 @@ export function ReportsTable({
           const assigned = teamNames[report.assignedTeamId] || staffNames[report.assignedStaffId] || 'Unassigned'
           const suggestedDuplicate = detectedClusters.some((cluster) => cluster.duplicateIds?.includes(report.id))
           return (
-            <article key={report.id} className="rounded-2xl border border-brand-line bg-white p-4 shadow-sm">
+            <article key={report.id} className="pw-fade-up rounded-2xl border border-brand-line bg-white p-4 shadow-sm">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-mono text-xs font-bold text-brand-muted">{report.id}</p>
@@ -238,7 +258,7 @@ export function ReportsTable({
                     ) : detectedClusters.some((c) => c.duplicateIds?.includes(report.id)) ? (
                       <Badge
                         variant="outline"
-                        className="h-auto gap-1 rounded-full border-amber-300 bg-amber-100/90 px-2 py-0.5 text-[10px] font-bold text-amber-900 animate-in fade-in"
+                        className="pw-fade-up h-auto gap-1 rounded-full border-amber-300 bg-amber-100/90 px-2 py-0.5 text-[10px] font-bold text-amber-900"
                         title="AI detected this report as a potential duplicate"
                       >
                         <Sparkles className="size-2.5 text-amber-700" aria-hidden="true" />

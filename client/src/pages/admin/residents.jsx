@@ -6,6 +6,7 @@ import Pagination from '../../components/common/pagination'
 import AdminSidebar from '../../components/admin/sidebar'
 import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
+import { Skeleton } from '../../components/ui/skeleton'
 import {
   SidebarInset,
   SidebarProvider,
@@ -288,8 +289,19 @@ function AdminResidents() {
 
                     {isLoading && (
                       <TableRow>
-                        <TableCell colSpan={5} className="h-36 text-center text-sm font-semibold text-brand-muted">
-                          Loading residents…
+                        <TableCell colSpan={5} className="p-4">
+                          <div role="status" className="space-y-3">
+                            <span className="sr-only">Loading residents…</span>
+                            {[0, 1, 2, 3].map((index) => (
+                              <div key={index} className="flex items-center justify-between gap-4">
+                                <Skeleton className="h-4 w-36" />
+                                <Skeleton className="h-4 w-44" />
+                                <Skeleton className="h-4 w-28" />
+                                <Skeleton className="h-4 w-24" />
+                                <Skeleton className="h-4 w-20" />
+                              </div>
+                            ))}
+                          </div>
                         </TableCell>
                       </TableRow>
                     )}

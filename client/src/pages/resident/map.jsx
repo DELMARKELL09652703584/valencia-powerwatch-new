@@ -240,9 +240,11 @@ export default function ResidentMap() {
   return (
     <div className="portal-mobile-map relative isolate h-dvh w-full overflow-hidden bg-brand-tint text-brand-navy select-none">
       {toastMessage && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-2 rounded-xl bg-brand-navy px-4 py-2.5 text-xs font-semibold text-white shadow-xl animate-in fade-in slide-in-from-top-2">
-          <Check className="size-4 text-brand-yellow" />
-          <span>{toastMessage}</span>
+        <div className="pointer-events-none fixed inset-x-0 top-4 z-[1000] flex justify-center px-4">
+          <div className="pw-toast flex items-center gap-2 rounded-xl bg-brand-navy px-4 py-2.5 text-xs font-semibold text-white shadow-xl">
+            <Check className="size-4 text-brand-yellow" />
+            <span>{toastMessage}</span>
+          </div>
         </div>
       )}
 
@@ -313,7 +315,7 @@ export default function ResidentMap() {
               <Layers className="size-4.5" />
             </button>
             {showLayerMenu && (
-              <div className="absolute top-full right-0 mt-2 w-48 rounded-2xl border border-brand-line bg-white p-2 shadow-xl z-50">
+              <div className="pw-toast absolute top-full right-0 mt-2 w-48 rounded-2xl border border-brand-line bg-white p-2 shadow-xl z-50">
                 <span className="block px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-brand-muted">{t('Basemap View')}</span>
                 {[
                   ['street', t('Street Map')],
@@ -341,7 +343,7 @@ export default function ResidentMap() {
               type="button"
               onClick={() => setFilter(filter === 'active' ? 'all' : 'active')}
               aria-pressed={filter === 'active'}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold shadow-sm transition-all cursor-pointer whitespace-nowrap ${filter === 'active' ? 'bg-brand-blue text-white' : 'bg-white border border-brand-line text-brand-navy hover:bg-brand-paper'}`}
+              className={`pw-interactive inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold shadow-sm cursor-pointer whitespace-nowrap ${filter === 'active' ? 'bg-brand-blue text-white' : 'bg-white border border-brand-line text-brand-navy hover:bg-brand-paper'}`}
             >
               <Zap className="size-3.5 fill-brand-yellow text-brand-yellow" />
               <span>{t('Active {count}', { count: activeCount })}</span>
@@ -350,7 +352,7 @@ export default function ResidentMap() {
               type="button"
               onClick={() => setFilter(filter === 'scheduled' ? 'all' : 'scheduled')}
               aria-pressed={filter === 'scheduled'}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold shadow-sm transition-all cursor-pointer whitespace-nowrap ${filter === 'scheduled' ? 'bg-brand-blue text-white' : 'bg-white border border-brand-line text-brand-navy hover:bg-brand-paper'}`}
+              className={`pw-interactive inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold shadow-sm cursor-pointer whitespace-nowrap ${filter === 'scheduled' ? 'bg-brand-blue text-white' : 'bg-white border border-brand-line text-brand-navy hover:bg-brand-paper'}`}
             >
               <Calendar className="size-3.5 text-brand-blue" />
               <span>{t('Scheduled {count}', { count: scheduledCount })}</span>
@@ -359,7 +361,7 @@ export default function ResidentMap() {
               type="button"
               onClick={() => setFilter(filter === 'resolved' ? 'all' : 'resolved')}
               aria-pressed={filter === 'resolved'}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold shadow-sm transition-all cursor-pointer whitespace-nowrap ${filter === 'resolved' ? 'bg-brand-blue text-white' : 'bg-white border border-brand-line text-brand-navy hover:bg-brand-paper'}`}
+              className={`pw-interactive inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold shadow-sm cursor-pointer whitespace-nowrap ${filter === 'resolved' ? 'bg-brand-blue text-white' : 'bg-white border border-brand-line text-brand-navy hover:bg-brand-paper'}`}
             >
               <Check className="size-3.5 text-[#137a48]" />
               <span>{t('Resolved {count}', { count: resolvedCount })}</span>
@@ -371,22 +373,22 @@ export default function ResidentMap() {
 
       <div className="absolute right-4 top-[38%] -translate-y-1/2 z-[500] flex flex-col items-center gap-3">
         <div className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-[0_6px_20px_rgba(23,43,104,0.14)] border border-brand-line">
-          <button type="button" onClick={handleZoomIn} className="grid size-11 place-items-center text-brand-navy hover:bg-brand-paper active:bg-brand-tint transition-colors cursor-pointer" aria-label={t('Zoom in')}>
+          <button type="button" onClick={handleZoomIn} className="pw-interactive grid size-11 place-items-center text-brand-navy hover:bg-brand-paper cursor-pointer" aria-label={t('Zoom in')}>
             <Plus className="size-5" />
           </button>
           <div className="h-px w-full bg-brand-paper" />
-          <button type="button" onClick={handleZoomOut} className="grid size-11 place-items-center text-brand-navy hover:bg-brand-paper active:bg-brand-tint transition-colors cursor-pointer" aria-label={t('Zoom out')}>
+          <button type="button" onClick={handleZoomOut} className="pw-interactive grid size-11 place-items-center text-brand-navy hover:bg-brand-paper cursor-pointer" aria-label={t('Zoom out')}>
             <Minus className="size-5" />
           </button>
         </div>
-        <button type="button" onClick={handleLocateMe} className="grid size-11 place-items-center rounded-2xl bg-white text-brand-blue shadow-[0_6px_20px_rgba(23,43,104,0.14)] border border-brand-line hover:bg-brand-paper active:bg-brand-tint transition-colors cursor-pointer" aria-label={t('Center on my location')}>
+        <button type="button" onClick={handleLocateMe} className="pw-interactive grid size-11 place-items-center rounded-2xl bg-white text-brand-blue shadow-[0_6px_20px_rgba(23,43,104,0.14)] border border-brand-line hover:bg-brand-paper cursor-pointer" aria-label={t('Center on my location')}>
           <LocateFixed className="size-5" />
         </button>
       </div>
 
       {(isLoading || loadError) && (
         <div className="absolute top-[120px] inset-x-0 z-[500] px-4 pointer-events-none">
-          <div className="mx-auto max-w-md rounded-2xl border border-brand-line bg-white p-4 text-center shadow-sm pointer-events-auto">
+          <div className="pw-fade-up mx-auto max-w-md rounded-2xl border border-brand-line bg-white p-4 text-center shadow-sm pointer-events-auto">
             {isLoading
               ? <p className="text-xs font-semibold text-brand-muted">{t('Loading outage locations…')}</p>
               : <><p className="text-xs font-bold text-[#b42318]">{t(loadError)}</p><button type="button" onClick={retryLoad} className="mt-1.5 text-xs font-bold text-brand-blue underline underline-offset-4 cursor-pointer">{t('Try again')}</button></>}
@@ -396,7 +398,7 @@ export default function ResidentMap() {
 
       {!isLoading && !loadError && visibleItems.length === 0 && (
         <div className="absolute top-[120px] inset-x-0 z-[500] px-4 pointer-events-none">
-          <div className="mx-auto max-w-md rounded-2xl border border-dashed border-brand-line bg-white p-6 text-center text-xs text-brand-muted shadow-sm pointer-events-auto">
+          <div className="pw-fade-up mx-auto max-w-md rounded-2xl border border-dashed border-brand-line bg-white p-6 text-center text-xs text-brand-muted shadow-sm pointer-events-auto">
             {outages.length === 0 && schedules.length === 0
               ? t('No outage markers yet. Resident reports and published schedules will appear here as they happen.')
               : t('No locations match this filter or search.')}
@@ -407,7 +409,7 @@ export default function ResidentMap() {
       {!isLoading && !loadError && selectedItem && (
         <aside aria-label={t('Incident summary')} className="absolute inset-x-0 bottom-(--portal-map-inset) z-[510] px-3 sm:px-4 pointer-events-none">
           <div className="mx-auto w-full max-w-md pointer-events-auto">
-            <div className="max-h-[min(42dvh,22rem)] overflow-y-auto rounded-3xl border border-brand-line bg-white p-4 sm:p-5 shadow-[0_8px_30px_rgba(23,43,104,0.16)]">
+            <div className="pw-modal-panel max-h-[min(42dvh,22rem)] overflow-y-auto rounded-3xl border border-brand-line bg-white p-4 sm:p-5 shadow-[0_8px_30px_rgba(23,43,104,0.16)]">
               <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-brand-line" />
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -437,10 +439,10 @@ export default function ResidentMap() {
               </p>
               <a href="/community/reports" className="mt-2 inline-block text-xs font-bold text-brand-blue underline underline-offset-2">{t('Track assigned staff for my report')}</a>
               <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3">
-                <a href="/community/reports/new" className="flex h-11 items-center justify-center rounded-2xl bg-brand-blue px-3 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-brand-navy transition-all">
+                <a href="/community/reports/new" className="pw-interactive flex h-11 items-center justify-center rounded-2xl bg-brand-blue px-3 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-brand-navy no-underline">
                   {t('Report this outage')}
                 </a>
-                <a href="/community/notifications" className="flex h-11 items-center justify-center rounded-2xl bg-brand-yellow px-3 text-xs sm:text-sm font-black text-brand-navy shadow-xs hover:bg-brand-yellow active:scale-[0.98] transition-all">
+                <a href="/community/notifications" className="pw-interactive flex h-11 items-center justify-center rounded-2xl bg-brand-yellow px-3 text-xs sm:text-sm font-black text-brand-navy shadow-xs hover:bg-[#f5cb00] no-underline">
                   {t('Get updates')}
                 </a>
               </div>

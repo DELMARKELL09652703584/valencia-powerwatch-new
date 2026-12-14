@@ -41,14 +41,13 @@ export default function TeamTrackingCard({
     <div
       role="region"
       aria-label={`Live tracking for ${team.name}`}
-      className="pointer-events-auto absolute bottom-3 left-2 right-2 z-[1050] max-h-[min(45dvh,22rem)] overflow-y-auto overscroll-contain rounded-2xl border border-brand-line bg-white/95 p-3.5 shadow-lg backdrop-blur-md sm:left-auto sm:right-4 sm:bottom-6 sm:w-[355px]"
+      className="pw-fade-up pointer-events-auto absolute bottom-3 left-2 right-2 z-[1050] max-h-[min(45dvh,22rem)] overflow-y-auto overscroll-contain rounded-2xl border border-brand-line bg-white/95 p-3.5 shadow-lg backdrop-blur-md sm:left-auto sm:right-4 sm:bottom-6 sm:w-[355px]"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="relative flex size-2.5 shrink-0">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-blue-400 opacity-75" />
-              <span className="relative inline-flex size-2.5 rounded-full bg-[#24449a]" />
+              <span className="pw-beacon relative inline-flex size-2.5 rounded-full bg-[#24449a]" />
             </span>
             <h3 className="truncate text-xs font-extrabold text-brand-navy">
               Tracking {team.name}

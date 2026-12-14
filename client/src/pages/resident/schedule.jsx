@@ -1,5 +1,6 @@
 import { CalendarClock } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { Skeleton } from '../../components/ui/skeleton'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import { PortalHeader } from '../../components/layout/PortalHeader'
 import { BellLink } from '../../components/layout/BellLink'
@@ -13,7 +14,7 @@ export function ScheduleCard({ schedule }) {
   const day = Number.isNaN(date.getTime()) ? schedule.date : String(date.getDate())
 
   return (
-    <article className="flex items-center gap-3 rounded-xl border border-brand-line bg-white p-2.5 shadow-[0_5px_14px_rgba(23,43,104,0.04)] sm:p-3.5">
+    <article className="pw-card pw-fade-up flex items-center gap-3 p-2.5 sm:p-3.5">
       <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#e5e9f6] text-center text-brand-blue sm:size-12">
         <span className="block text-[8px] font-extrabold leading-none tracking-[.08em]">{month}</span>
         <strong className="block text-base font-extrabold leading-4">{day}</strong>
@@ -76,8 +77,17 @@ export default function ResidentSchedules() {
 
         <div className="space-y-2.5 sm:space-y-3">
           {isLoading && (
-            <div className="rounded-2xl border border-brand-line bg-white px-5 py-10 text-center text-sm font-semibold text-brand-muted">
-              {t('Loading the outage schedule…')}
+            <div role="status" aria-busy="true" className="space-y-2.5">
+              {[0, 1].map((item) => (
+                <div key={item} className="pw-card flex items-center gap-3 p-3.5">
+                  <Skeleton className="size-11 shrink-0 rounded-xl" />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <Skeleton className="h-4 w-2/3" />
+                    <Skeleton className="h-3 w-1/2" />
+                  </div>
+                </div>
+              ))}
+              <span className="sr-only">{t('Loading the outage schedule…')}</span>
             </div>
           )}
           {!isLoading && loadError && (

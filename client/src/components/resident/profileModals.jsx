@@ -55,9 +55,9 @@ export function ResidentProfileModals({
     <>
       {/* INTERACTIVE MODALS */}
       {activeModal && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4 backdrop-blur-xs animate-in fade-in">
+        <div className="pw-modal-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/40 p-0 sm:p-4 backdrop-blur-[2px]">
           <div
-            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-brand-line bg-white p-5 shadow-2xl animate-in slide-in-from-bottom-6"
+            className="pw-modal-panel w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-brand-line bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl"
             role="dialog"
           >
             {/* Modal Header */}

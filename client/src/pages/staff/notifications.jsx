@@ -20,6 +20,7 @@ import {
 import { loadAssignedReports } from '../../lib/reports'
 import { loadStaffAlertSettings, markStaffAssignmentsSeen } from '../../lib/staffPreferences'
 import { localeFor, useLanguage } from '../../lib/i18n'
+import { Skeleton } from '../../components/ui/skeleton'
 
 function formatRelativeTime(iso, t, locale) {
   if (!iso) return t('Just now')
@@ -219,7 +220,7 @@ export default function StaffNotifications() {
               type="button"
               onClick={handleMarkAllRead}
               disabled={isMarking || unreadCount === 0}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-brand-line bg-white px-3 text-xs font-bold text-brand-blue hover:bg-brand-tint disabled:cursor-not-allowed disabled:opacity-50"
+              className="pw-interactive inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-brand-line bg-white px-3 text-xs font-bold text-brand-blue hover:bg-brand-tint disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
             >
               <CheckCheck className="size-3.5" />
               <span>{isMarking ? t('Marking…') : t('Mark all read')}</span>
@@ -239,7 +240,7 @@ export default function StaffNotifications() {
               type="button"
               onClick={() => setTab(option.key)}
               aria-pressed={tab === option.key}
-              className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-extrabold transition-all cursor-pointer ${
+              className={`pw-interactive whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-extrabold cursor-pointer ${
                 tab === option.key
                   ? 'bg-brand-blue text-white shadow-xs'
                   : 'border border-brand-line bg-white text-brand-navy hover:bg-brand-paper'
@@ -255,18 +256,30 @@ export default function StaffNotifications() {
           <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{t(markError)}</p>
         )}
         {isLoading && (
-          <div className="rounded-2xl border border-brand-line bg-white px-5 py-12 text-center text-xs font-semibold text-brand-muted shadow-xs">
-            {t('Loading notifications…')}
+          <div role="status" className="space-y-3">
+            <span className="sr-only">{t('Loading notifications…')}</span>
+            {[0, 1, 2].map((index) => (
+              <div key={index} className="flex items-start gap-3 rounded-2xl border border-brand-line bg-white p-4 shadow-xs">
+                <Skeleton className="mt-0.5 size-9 shrink-0 rounded-xl" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <Skeleton className="h-4 w-44" />
+                    <Skeleton className="h-3 w-12" />
+                  </div>
+                  <Skeleton className="h-3.5 w-full max-w-xs" />
+                </div>
+              </div>
+            ))}
           </div>
         )}
 
         {!isLoading && loadError && (
-          <div className="rounded-2xl border border-red-200 bg-white px-5 py-10 text-center shadow-xs">
+          <div className="pw-fade-up rounded-2xl border border-red-200 bg-white px-5 py-10 text-center shadow-xs">
             <p className="text-xs font-bold text-[#b42318]">{t(loadError)}</p>
             <button
               type="button"
               onClick={reload}
-              className="mt-2 text-xs font-bold text-brand-blue underline underline-offset-4 cursor-pointer"
+              className="pw-interactive mt-2 text-xs font-bold text-brand-blue underline underline-offset-4 cursor-pointer"
             >
               {t('Try again')}
             </button>
@@ -290,7 +303,7 @@ export default function StaffNotifications() {
               return (
                 <article
                   key={item.id}
-                  className={`rounded-2xl border transition-all p-4 shadow-xs ${
+                  className={`pw-fade-up rounded-2xl border transition-colors duration-200 p-4 shadow-xs ${
                     isUnread
                       ? 'border-brand-blue/30 bg-[#f4f7ff]'
                       : 'border-brand-line bg-white'
@@ -332,14 +345,14 @@ export default function StaffNotifications() {
                         <div className="mt-3 flex items-center gap-2 pt-1 border-t border-brand-line/50">
                           <a
                             href="/staff/jobs"
-                            className="inline-flex items-center gap-1 rounded-xl bg-brand-paper px-3 py-1.5 text-xs font-bold text-brand-blue hover:bg-[#e5e9f6] no-underline transition-colors"
+                            className="pw-interactive inline-flex items-center gap-1 rounded-xl bg-brand-paper px-3 py-1.5 text-xs font-bold text-brand-blue hover:bg-[#e5e9f6] no-underline"
                           >
                             <ClipboardList className="size-3.5" />
                             <span>{t('View job')}</span>
                           </a>
                           <a
                             href={`/staff/map?job=${encodeURIComponent(item.reportReference)}`}
-                            className="inline-flex items-center gap-1 rounded-xl bg-brand-blue px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-navy no-underline transition-colors"
+                            className="pw-interactive inline-flex items-center gap-1 rounded-xl bg-brand-blue px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-navy no-underline"
                           >
                             <Navigation className="size-3.5" />
                             <span>{t('Navigate')}</span>
@@ -353,7 +366,7 @@ export default function StaffNotifications() {
             })}
 
             {filteredFeed.length === 0 && (
-              <div className="rounded-2xl border border-dashed border-brand-line bg-white px-5 py-12 text-center">
+              <div className="pw-fade-up rounded-2xl border border-dashed border-brand-line bg-white px-5 py-12 text-center">
                 <Bell className="mx-auto size-9 text-brand-muted" aria-hidden="true" />
                 <h2 className="mt-3 text-sm font-bold text-brand-navy">{t('All caught up')}</h2>
                 <p className="mt-1 text-xs leading-5 text-brand-muted">

@@ -15,6 +15,7 @@ import {
   markNotificationRead,
 } from '../../lib/notifications'
 import { loadActiveSchedules } from '../../lib/schedules'
+import { Skeleton } from '../../components/ui/skeleton'
 
 function timeAgo(value, locale, t) {
   const date = new Date(value)
@@ -227,7 +228,7 @@ export default function ResidentNotifications() {
             type="button"
             onClick={handleMarkAllRead}
             disabled={isMarking || isLoading || !items.some((item) => !item.read)}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-brand-line bg-white px-3 text-xs font-bold text-brand-blue disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+            className="pw-interactive inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-brand-line bg-white px-3 text-xs font-bold text-brand-blue hover:bg-brand-tint disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
           >
             <Check className="size-3.5" />
             <span>{isMarking ? t('Marking…') : t('Mark all read')}</span>
@@ -236,15 +237,25 @@ export default function ResidentNotifications() {
 
         <div className="space-y-2.5 sm:space-y-3">
           {isLoading && (
-            <div className="rounded-2xl border border-brand-line bg-white px-5 py-10 text-center text-sm font-semibold text-brand-muted">
-              {t('Loading notifications…')}
+            <div role="status" className="space-y-2.5 sm:space-y-3">
+              <span className="sr-only">{t('Loading notifications…')}</span>
+              {[0, 1, 2].map((index) => (
+                <div key={index} className="flex items-start gap-3 rounded-2xl border border-brand-line bg-white p-3.5 shadow-[0_6px_18px_rgba(23,43,104,0.04)] sm:p-5">
+                  <Skeleton className="size-10 shrink-0 rounded-xl" />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <Skeleton className="h-4 w-44" />
+                    <Skeleton className="h-3.5 w-full max-w-xs" />
+                    <Skeleton className="h-3 w-20" />
+                  </div>
+                </div>
+              ))}
             </div>
           )}
 
           {!isLoading && loadError && (
-            <div className="rounded-2xl border border-[#f3c7c3] bg-white px-5 py-10 text-center">
+            <div className="pw-fade-up rounded-2xl border border-[#f3c7c3] bg-white px-5 py-10 text-center">
               <p className="text-sm font-bold text-[#b42318]">{t(loadError)}</p>
-              <button type="button" onClick={reload} className="mt-2 text-xs font-bold text-brand-blue underline underline-offset-4 cursor-pointer">
+              <button type="button" onClick={reload} className="pw-interactive mt-2 text-xs font-bold text-brand-blue underline underline-offset-4 cursor-pointer">
                 {t('Try again')}
               </button>
             </div>
@@ -254,7 +265,7 @@ export default function ResidentNotifications() {
             const Icon = item.icon
             const card = (
               <>
-                <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${item.read ? 'bg-[#e5e9f6] text-brand-muted' : 'bg-[#fff1a8] text-brand-warning'}`}>
+                <span className={`grid size-10 shrink-0 place-items-center rounded-xl transition-colors duration-200 ${item.read ? 'bg-[#e5e9f6] text-brand-muted' : 'bg-[#fff1a8] text-brand-warning'}`}>
                   <Icon className="size-5" />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -265,14 +276,14 @@ export default function ResidentNotifications() {
                 {!item.read && <span className="size-2 shrink-0 rounded-full bg-brand-blue" aria-label={t('Unread')} />}
               </>
             )
-            const className = 'flex items-start gap-3 rounded-2xl border border-brand-line bg-white p-3.5 shadow-[0_6px_18px_rgba(23,43,104,0.04)] sm:p-5'
+            const className = 'pw-fade-up flex items-start gap-3 rounded-2xl border border-brand-line bg-white p-3.5 shadow-[0_6px_18px_rgba(23,43,104,0.04)] sm:p-5'
             return item.href
-              ? <a key={item.id} href={item.href} onClick={() => handleOpenItem(item)} className={`${className} no-underline`}>{card}</a>
+              ? <a key={item.id} href={item.href} onClick={() => handleOpenItem(item)} className={`${className} pw-card-interactive no-underline`}>{card}</a>
               : <article key={item.id} className={className}>{card}</article>
           })}
 
           {!isLoading && !loadError && items.length === 0 && (
-            <div className="rounded-2xl border border-dashed border-brand-line bg-white px-5 py-10 text-center">
+            <div className="pw-fade-up rounded-2xl border border-dashed border-brand-line bg-white px-5 py-10 text-center">
               <Bell className="mx-auto size-8 text-brand-muted" aria-hidden="true" />
               <p className="mt-3 text-sm font-bold text-brand-muted">{t("You're all caught up.")}</p>
               <p className="mt-1 text-xs leading-5 text-brand-muted">{t('Report status changes and new advisories will appear here.')}</p>

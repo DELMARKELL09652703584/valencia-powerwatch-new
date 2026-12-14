@@ -40,7 +40,7 @@ export function ReportStatusBadge({ tone, status }) {
   return (
     <Badge
       variant="outline"
-      className={`h-auto shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${toneClasses[meta.key] ?? toneClasses[tone] ?? 'bg-[#e5e9f6] text-brand-muted border-brand-line'}`}
+      className={`h-auto shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors duration-200 ${toneClasses[meta.key] ?? toneClasses[tone] ?? 'bg-[#e5e9f6] text-brand-muted border-brand-line'}`}
     >
       {showCheck && <Check className="mr-0.5 inline size-3" strokeWidth={3} aria-hidden="true" />}
       {t(label)}
@@ -148,7 +148,7 @@ export function ReportTimeline({ progress = 1, tone = '', inverse = false }) {
           aria-hidden="true"
         >
           <div
-            className={`h-full transition-all duration-300 ${inverse ? 'bg-brand-yellow' : 'bg-brand-blue'}`}
+            className={`h-full transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${inverse ? 'bg-brand-yellow' : 'bg-brand-blue'}`}
             style={{ width: `${fillPercent}%` }}
           />
         </div>
@@ -162,22 +162,30 @@ export function ReportTimeline({ progress = 1, tone = '', inverse = false }) {
               aria-current={current || (clampedProgress === steps.length && stepNum === steps.length) ? 'step' : undefined}
               className="relative z-10 flex min-w-0 flex-col items-center gap-1 px-0.5 text-center"
             >
-              <span
-                className={`grid size-5 place-items-center rounded-full border text-[10px] font-extrabold transition-colors ${
-                  passed
-                    ? inverse
-                      ? 'border-brand-yellow bg-brand-yellow text-brand-navy'
-                      : 'border-brand-blue bg-brand-blue text-white'
-                    : current
+              <span className="relative grid size-5 place-items-center">
+                {current && (
+                  <span
+                    aria-hidden="true"
+                    className={`pw-beacon absolute inset-0 rounded-full ${inverse ? 'bg-brand-yellow' : 'bg-brand-yellow/80'}`}
+                  />
+                )}
+                <span
+                  className={`relative grid size-5 place-items-center rounded-full border text-[10px] font-extrabold transition-all duration-300 ${
+                    passed
                       ? inverse
-                        ? 'border-brand-yellow bg-white text-brand-navy ring-2 ring-brand-yellow/40'
-                        : 'border-brand-yellow bg-brand-yellow text-brand-navy ring-2 ring-brand-yellow/35'
-                      : inverse
-                        ? 'border-white/40 bg-brand-blue text-white/75'
-                        : 'border-brand-line bg-white text-brand-muted'
-                }`}
-              >
-                {passed ? <Check className="size-3" strokeWidth={3} aria-hidden="true" /> : stepNum}
+                        ? 'border-brand-yellow bg-brand-yellow text-brand-navy'
+                        : 'border-brand-blue bg-brand-blue text-white'
+                      : current
+                        ? inverse
+                          ? 'border-brand-yellow bg-white text-brand-navy ring-2 ring-brand-yellow/40'
+                          : 'border-brand-yellow bg-brand-yellow text-brand-navy ring-2 ring-brand-yellow/35'
+                        : inverse
+                          ? 'border-white/40 bg-brand-blue text-white/75'
+                          : 'border-brand-line bg-white text-brand-muted'
+                  }`}
+                >
+                  {passed ? <Check className="size-3" strokeWidth={3} aria-hidden="true" /> : stepNum}
+                </span>
               </span>
               <span
                 className={`w-full truncate text-[9px] leading-tight sm:text-[10px] ${

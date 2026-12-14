@@ -805,7 +805,7 @@ export default function SubmitReport() {
               return (
                 <div key={s} className="relative z-10 flex flex-col items-center">
                   <div
-                    className={`grid size-7 place-items-center rounded-full text-xs font-bold transition-all ${
+                    className={`grid size-7 place-items-center rounded-full text-xs font-bold transition-all duration-200 ease-out ${
                       isActive
                         ? 'bg-brand-yellow text-brand-navy ring-2 ring-white shadow-xs scale-110 font-extrabold'
                         : isDone
@@ -834,7 +834,7 @@ export default function SubmitReport() {
         <OfflineSyncBanner compact className="mb-4" />
         {/* STEP 1: EVIDENCE */}
         {step === 1 && (
-          <div className="space-y-4 animate-in fade-in">
+          <div key="step-1" className="pw-fade-up space-y-4">
             <p className="text-xs text-brand-muted leading-relaxed">
               {t('Photos or a short video help the team verify your report faster. This step is optional.')}
             </p>
@@ -888,7 +888,7 @@ export default function SubmitReport() {
                 {photos.map((photo) => (
                   <div
                     key={photo.id}
-                    className="relative flex size-20 items-center justify-center rounded-2xl border border-brand-line bg-[#e5e9f6] text-brand-blue shadow-xs"
+                    className="pw-pop-in relative flex size-20 items-center justify-center rounded-2xl border border-brand-line bg-[#e5e9f6] text-brand-blue shadow-xs"
                   >
                     {photo.kind === 'video' ? (
                       <>
@@ -1010,7 +1010,7 @@ export default function SubmitReport() {
 
         {/* STEP 2: DETAILS */}
         {step === 2 && (
-          <div className="space-y-5 animate-in fade-in">
+          <div key="step-2" className="pw-fade-up space-y-5">
             {/* AI result banner */}
             {aiAnalysisResult && (
               <div
@@ -1217,7 +1217,7 @@ export default function SubmitReport() {
 
         {/* STEP 3: LOCATION */}
         {step === 3 && (
-          <div className="space-y-4 animate-in fade-in">
+          <div key="step-3" className="pw-fade-up space-y-4">
             {/* Real OpenStreetMap location picker */}
             <div className="relative z-0 h-44 w-full overflow-hidden rounded-2xl border border-brand-line bg-[#e5e9f6] shadow-inner">
               <LocationMap pin={pinPosition} onPick={handlePickPin} mapRef={mapRef} />
@@ -1305,11 +1305,11 @@ export default function SubmitReport() {
               <p className="mt-1.5 text-[11px] text-brand-muted">{t('Auto-filled from the pin when it can be matched.')}</p>
 
               {alreadyReportedMatch ? (
-                <div className="mt-3 animate-in fade-in">
+                <div className="pw-fade-up mt-3">
                   <AlreadyReportedBanner match={alreadyReportedMatch} />
                 </div>
               ) : activeBarangayReportsCount > 0 && (
-                <div className="mt-3 flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/90 p-3 text-amber-900 shadow-xs animate-in fade-in">
+                <div className="pw-fade-up mt-3 flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/90 p-3 text-amber-900 shadow-xs">
                   <AlertTriangle className="size-4 shrink-0 text-amber-600 mt-0.5" />
                   <div className="text-xs leading-relaxed">
                     <p className="font-semibold">
@@ -1353,7 +1353,7 @@ export default function SubmitReport() {
 
         {/* STEP 4: REVIEW */}
         {step === 4 && (
-          <div className="space-y-4 animate-in fade-in">
+          <div key="step-4" className="pw-fade-up space-y-4">
             {/* Details Summary Card */}
             <div className="rounded-2xl border border-brand-line bg-white p-4 shadow-xs">
               <div className="flex items-center justify-between border-b border-brand-line pb-2">
@@ -1440,7 +1440,7 @@ export default function SubmitReport() {
                 fallbackReference={blockedExistingReference}
               />
             ) : activeBarangayReportsCount > 0 && (
-              <div className="flex items-start gap-2 rounded-2xl border border-amber-200/80 bg-amber-50/70 p-3 text-amber-900 text-xs shadow-xs animate-in fade-in">
+              <div className="pw-fade-up flex items-start gap-2 rounded-2xl border border-amber-200/80 bg-amber-50/70 p-3 text-amber-900 text-xs shadow-xs">
                 <AlertTriangle className="size-4 shrink-0 text-amber-600 mt-0.5" />
                 <div className="leading-relaxed">
                   <span className="font-semibold">

@@ -68,7 +68,7 @@ export function OfflineSyncBanner({ compact = false, className = '' } = {}) {
     <div
       role="status"
       aria-live="polite"
-      className={`min-w-0 rounded-2xl border shadow-xs ${toneClasses} ${compact ? 'px-3 py-2 text-[11px]' : 'px-3.5 py-2.5 text-xs'} ${className}`}
+      className={`pw-fade-up min-w-0 rounded-2xl border shadow-xs transition-colors duration-200 ${toneClasses} ${compact ? 'px-3 py-2 text-[11px]' : 'px-3.5 py-2.5 text-xs'} ${className}`}
     >
       <div className="flex min-w-0 items-start justify-between gap-2.5">
         <div className="flex min-w-0 items-start gap-2">

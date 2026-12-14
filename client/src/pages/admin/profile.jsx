@@ -4,6 +4,7 @@ import AdminNavbar from '../../components/admin/navbar'
 import AdminSidebar from '../../components/admin/sidebar'
 import PageHeader from '../../components/common/pageHeader'
 import { SidebarInset, SidebarProvider } from '../../components/ui/sidebar'
+import { Skeleton } from '../../components/ui/skeleton'
 import { supabase } from '../../lib/supabase'
 import { formatErrorMessage } from '../../lib/errors'
 
@@ -176,7 +177,7 @@ export default function AdminProfile() {
         <AdminNavbar title="Administration" section="Admin profile" />
 
         {toast && (
-          <div className="fixed top-5 right-5 z-[100] flex items-center gap-2.5 rounded-2xl bg-brand-navy px-4 py-3 text-xs font-bold text-white shadow-xl">
+          <div className="pw-toast fixed top-5 right-5 z-[100] flex items-center gap-2.5 rounded-2xl bg-brand-navy px-4 py-3 text-xs font-bold text-white shadow-xl">
             <Check className="size-4 text-brand-yellow" />
             <span>{toast}</span>
           </div>
@@ -191,7 +192,18 @@ export default function AdminProfile() {
             />
 
             {isLoading ? (
-              <p className="rounded-2xl border border-brand-line bg-white p-10 text-center text-sm font-semibold text-brand-muted">Loading profile…</p>
+              <div role="status" className="pw-card space-y-4 p-5">
+                <span className="sr-only">Loading profile…</span>
+                <div className="flex items-center gap-4">
+                  <Skeleton className="size-14 rounded-full" />
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-44" />
+                    <Skeleton className="h-3.5 w-32" />
+                  </div>
+                </div>
+                <Skeleton className="h-10 w-full rounded-xl" />
+                <Skeleton className="h-10 w-full rounded-xl" />
+              </div>
             ) : loadError ? (
               <div className="rounded-2xl border border-[#f3c7c3] bg-white p-10 text-center">
                 <p className="text-sm font-bold text-[#b42318]">{loadError}</p>

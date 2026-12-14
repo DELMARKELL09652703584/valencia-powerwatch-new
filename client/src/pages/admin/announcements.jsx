@@ -323,7 +323,7 @@ export default function AdminAnnouncements() {
         {toast && (
           <div
             role="status"
-            className={`fixed top-5 right-5 z-[100] flex items-center gap-2.5 rounded-2xl px-4 py-3 text-xs font-bold text-white shadow-xl animate-in fade-in slide-in-from-top-3 ${toast.tone === 'error' ? 'bg-[#b42318]' : 'bg-brand-navy'}`}
+            className={`pw-toast fixed top-5 right-5 z-[100] flex items-center gap-2.5 rounded-2xl px-4 py-3 text-xs font-bold text-white shadow-xl ${toast.tone === 'error' ? 'bg-[#b42318]' : 'bg-brand-navy'}`}
           >
             {toast.tone === 'error'
               ? <XCircle className="size-4" aria-hidden="true" />
@@ -559,7 +559,7 @@ export default function AdminAnnouncements() {
                 </div>
 
                 {isAiDrafterOpen && (
-                  <div className="space-y-3 pt-1 animate-in fade-in">
+                  <div className="pw-fade-up space-y-3 pt-1">
                     <p className="text-[11px] leading-relaxed text-brand-muted">
                       Generate an official public notice in your chosen language based on outage facts.
                     </p>

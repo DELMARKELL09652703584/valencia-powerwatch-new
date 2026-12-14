@@ -614,7 +614,7 @@ export default function StaffMap() {
       : null)
 
   const toastBanner = toastMessage ? (
-    <div className="mx-auto flex w-fit max-w-full items-center gap-2 rounded-xl bg-brand-navy/95 px-3.5 py-2 text-xs font-semibold text-white shadow-xl animate-in fade-in slide-in-from-top-2">
+    <div className="pw-toast mx-auto flex w-fit max-w-full items-center gap-2 rounded-xl bg-brand-navy/95 px-3.5 py-2 text-xs font-semibold text-white shadow-xl">
       <Check className="size-4 shrink-0 text-brand-yellow" />
       <span className="truncate">{toastMessage}</span>
     </div>
@@ -885,7 +885,7 @@ export default function StaffMap() {
                 type="button"
                 onClick={() => setFilter('all')}
                 aria-pressed={filter === 'all'}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold shadow-sm transition-all cursor-pointer ${
+                className={`pw-interactive inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold shadow-sm cursor-pointer ${
                   filter === 'all'
                     ? 'bg-brand-blue text-white'
                     : 'bg-white border border-brand-line text-brand-navy hover:bg-brand-paper'
@@ -899,7 +899,7 @@ export default function StaffMap() {
                 type="button"
                 onClick={() => setFilter(filter === 'done' ? 'all' : 'done')}
                 aria-pressed={filter === 'done'}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold shadow-sm transition-all cursor-pointer ${
+                className={`pw-interactive inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold shadow-sm cursor-pointer ${
                   filter === 'done'
                     ? 'bg-brand-blue text-white'
                     : 'bg-white border border-brand-line text-brand-navy hover:bg-brand-paper'
@@ -922,7 +922,7 @@ export default function StaffMap() {
             )}
             <OfflineSyncBanner compact />
             {(isLoading || loadError) && (
-              <div className="rounded-2xl border border-brand-line bg-white p-4 text-center shadow-sm">
+              <div className="pw-fade-up rounded-2xl border border-brand-line bg-white p-4 text-center shadow-sm">
                 {isLoading ? (
                   <p className="text-xs font-semibold text-brand-muted">{t('Loading your assigned jobs…')}</p>
                 ) : (
@@ -943,7 +943,7 @@ export default function StaffMap() {
               </div>
             )}
             {!isLoading && !loadError && reports.length === 0 && (
-              <div className="rounded-2xl border border-dashed border-brand-line bg-white p-6 text-center text-xs text-brand-muted shadow-sm">
+              <div className="pw-fade-up rounded-2xl border border-dashed border-brand-line bg-white p-6 text-center text-xs text-brand-muted shadow-sm">
                 {t('Nothing assigned to you yet — markers appear here once the administrator assigns jobs.')}
               </div>
             )}
@@ -959,7 +959,7 @@ export default function StaffMap() {
           <button
             type="button"
             onClick={handleZoomIn}
-            className="grid size-11 place-items-center text-brand-navy hover:bg-brand-paper transition-colors cursor-pointer"
+            className="pw-interactive grid size-11 place-items-center text-brand-navy hover:bg-brand-paper cursor-pointer"
             aria-label={t('Zoom in')}
           >
             <Plus className="size-5" />
@@ -968,7 +968,7 @@ export default function StaffMap() {
           <button
             type="button"
             onClick={handleZoomOut}
-            className="grid size-11 place-items-center text-brand-navy hover:bg-brand-paper transition-colors cursor-pointer"
+            className="pw-interactive grid size-11 place-items-center text-brand-navy hover:bg-brand-paper cursor-pointer"
             aria-label={t('Zoom out')}
           >
             <Minus className="size-5" />
@@ -979,7 +979,7 @@ export default function StaffMap() {
         <button
           type="button"
           onClick={handleLocateStaff}
-          className="grid size-11 place-items-center rounded-2xl bg-white text-brand-blue shadow-[0_6px_20px_rgba(23,43,104,0.14)] border border-brand-line hover:bg-brand-paper cursor-pointer"
+          className="pw-interactive grid size-11 place-items-center rounded-2xl bg-white text-brand-blue shadow-[0_6px_20px_rgba(23,43,104,0.14)] border border-brand-line hover:bg-brand-paper cursor-pointer"
           aria-label={t('My GPS location')}
         >
           <LocateFixed className="size-5" />
@@ -993,7 +993,7 @@ export default function StaffMap() {
           className="absolute inset-x-0 bottom-(--portal-map-inset) z-[510] px-2.5 sm:px-4 pointer-events-none"
         >
           <div className="mx-auto w-full min-w-0 max-w-md pointer-events-auto">
-            <div className="max-h-[min(34dvh,17rem)] overflow-y-auto overflow-x-hidden overscroll-contain rounded-2xl border border-brand-line bg-white/98 p-3 shadow-[0_12px_32px_rgba(20,38,92,0.16)] backdrop-blur-md sm:p-3.5">
+            <div className="pw-fade-up max-h-[min(34dvh,17rem)] overflow-y-auto overflow-x-hidden overscroll-contain rounded-2xl border border-brand-line bg-white/98 p-3 shadow-[0_12px_32px_rgba(20,38,92,0.16)] backdrop-blur-md sm:p-3.5">
 
               {/* Header: Title + Status Badge */}
               <div className="flex min-w-0 items-start justify-between gap-2">
@@ -1040,7 +1040,7 @@ export default function StaffMap() {
                     <button
                       type="button"
                       onClick={() => startNavigation(cardJob)}
-                      className="flex h-11 items-center justify-center gap-1.5 rounded-2xl bg-brand-blue px-3 text-xs font-bold text-white shadow-xs hover:bg-brand-navy transition-all cursor-pointer"
+                      className="pw-interactive flex h-11 items-center justify-center gap-1.5 rounded-2xl bg-brand-blue px-3 text-xs font-bold text-white shadow-xs hover:bg-brand-navy cursor-pointer"
                     >
                       <Navigation className="size-4 rotate-45" />
                       <span>{t('Navigate')}</span>
@@ -1050,7 +1050,7 @@ export default function StaffMap() {
                       type="button"
                       onClick={handleMarkResolved}
                       disabled={isSubmitting}
-                      className="flex h-11 items-center justify-center rounded-2xl bg-brand-yellow px-3 text-xs font-bold text-brand-navy shadow-xs hover:bg-[#f5cb00] active:scale-[0.98] transition-all disabled:opacity-60 cursor-pointer"
+                      className="pw-interactive flex h-11 items-center justify-center rounded-2xl bg-brand-yellow px-3 text-xs font-bold text-brand-navy shadow-xs hover:bg-[#f5cb00] disabled:opacity-60 cursor-pointer"
                     >
                       {t('Mark resolved')}
                     </button>

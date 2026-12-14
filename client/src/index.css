@@ -108,3 +108,134 @@
 @utility pw-card {
   @apply rounded-2xl border border-brand-line bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_16px_-6px_rgba(20,38,92,0.06)];
 }
+
+@utility pw-card-interactive {
+  @apply rounded-2xl border border-brand-line bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_16px_-6px_rgba(20,38,92,0.06)] transition-[transform,border-color,box-shadow] duration-150 ease-out hover:-translate-y-0.5 hover:border-brand-blue/35 hover:shadow-[0_8px_20px_-6px_rgba(20,38,92,0.12)] active:scale-[0.99];
+}
+
+@utility pw-interactive {
+  @apply transition-[transform,background-color,border-color,color,box-shadow] duration-150 ease-out active:scale-[0.98];
+}
+
+@utility pw-route-enter {
+  animation: pw-fade-in 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@utility pw-fade-up {
+  animation: pw-fade-up 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@utility pw-pop-in {
+  animation: pw-pop-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@utility pw-toast {
+  animation: pw-toast-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@utility pw-modal-backdrop {
+  animation: pw-fade-in 150ms ease-out both;
+}
+
+@utility pw-modal-panel {
+  animation: pw-modal-up 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@utility pw-shimmer {
+  background: linear-gradient(90deg, #e8edf5 25%, #f3f6fb 50%, #e8edf5 75%);
+  background-size: 200% 100%;
+  animation: pw-shimmer 1.35s ease-in-out infinite;
+}
+
+@utility pw-beacon {
+  animation: pw-beacon 1.9s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@keyframes pw-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pw-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pw-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes pw-toast-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pw-modal-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes pw-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes pw-beacon {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  70%,
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

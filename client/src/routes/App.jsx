@@ -100,7 +100,9 @@ function App() {
       <AppUpdateNotice />
       <Guard pathname={pathname} section={section}>
         <Suspense fallback={<LoadingScreen />}>
-          {resolvePage(pathname, section)}
+          <div key={pathname} className="pw-route-enter">
+            {resolvePage(pathname, section)}
+          </div>
         </Suspense>
       </Guard>
     </LanguageProvider>

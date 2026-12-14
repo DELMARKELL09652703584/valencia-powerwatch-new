@@ -1,5 +1,6 @@
 import { ChevronLeft, Copy, Image as ImageIcon, MapPin, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { Skeleton } from '../../components/ui/skeleton'
 import { OfflineSyncBanner } from '../../components/common/OfflineSyncBanner'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import { useLanguage } from '../../lib/i18n'
@@ -102,10 +103,18 @@ export default function ResidentReportDetail({ reportId }) {
 
       <main className="mx-auto max-w-3xl px-3 pb-32 pt-5 sm:px-5 sm:pt-8 md:pb-10">
         <OfflineSyncBanner compact className="mb-3" />
-        {isLoading && <div className="rounded-2xl border border-brand-line bg-white px-5 py-10 text-center text-sm font-semibold text-brand-muted">{t('Loading report…')}</div>}
+        {isLoading && (
+          <div role="status" aria-busy="true" className="pw-card space-y-3 p-5">
+            <Skeleton className="h-3 w-28" />
+            <Skeleton className="h-5 w-3/4" />
+            <Skeleton className="h-3.5 w-1/2" />
+            <Skeleton className="mt-4 h-10 w-full rounded-xl" />
+            <span className="sr-only">{t('Loading report…')}</span>
+          </div>
+        )}
 
         {!isLoading && !report && (
-          <div className="rounded-2xl border border-dashed border-brand-line bg-white px-5 py-10 text-center">
+          <div className="pw-fade-up rounded-2xl border border-dashed border-brand-line bg-white px-5 py-10 text-center">
             <ImageIcon className="mx-auto size-8 text-brand-muted" aria-hidden="true" />
             <p className="mt-3 text-sm font-bold text-brand-muted">{loadError ? t(loadError) : t('This report could not be found.')}</p>
             {loadError ? (
@@ -117,8 +126,8 @@ export default function ResidentReportDetail({ reportId }) {
         )}
 
         {!isLoading && report && (
-          <div className="space-y-3 sm:space-y-4">
-            <article className="rounded-2xl border border-brand-line bg-white p-3.5 shadow-[0_6px_18px_rgba(23,43,104,0.04)] sm:p-5">
+          <div className="pw-fade-up space-y-3 sm:space-y-4">
+            <article className="pw-card p-3.5 sm:p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <span className="text-[9px] font-semibold tracking-[.04em] text-brand-muted sm:text-[11px]">{report.id}</span>

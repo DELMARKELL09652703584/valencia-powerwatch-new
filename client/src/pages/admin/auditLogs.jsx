@@ -25,6 +25,7 @@ import {
   DialogTitle,
 } from '../../components/ui/dialog'
 import { Input } from '../../components/ui/input'
+import { Skeleton } from '../../components/ui/skeleton'
 import { SidebarInset, SidebarProvider } from '../../components/ui/sidebar'
 import {
   Table,
@@ -471,8 +472,17 @@ export default function AdminAuditLogs() {
 
               {/* Table Data States */}
               {isLoading ? (
-                <div className="p-12 text-center text-sm font-semibold text-brand-muted animate-pulse">
-                  Loading system audit records…
+                <div role="status" className="space-y-3 p-5">
+                  <span className="sr-only">Loading system audit records…</span>
+                  {[0, 1, 2, 3, 4].map((index) => (
+                    <div key={index} className="flex items-center justify-between gap-4 border-b border-brand-line/50 pb-3 last:border-b-0 last:pb-0">
+                      <Skeleton className="h-4 w-28" />
+                      <Skeleton className="h-5 w-20 rounded-full" />
+                      <Skeleton className="h-4 w-44" />
+                      <Skeleton className="hidden h-4 w-36 md:block" />
+                      <Skeleton className="h-8 w-16 rounded-lg" />
+                    </div>
+                  ))}
                 </div>
               ) : loadError ? (
                 <div className="p-12 text-center">

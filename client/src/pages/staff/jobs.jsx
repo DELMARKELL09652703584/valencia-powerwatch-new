@@ -30,6 +30,7 @@ import { EvidenceGallery, LinkedReports, StaffActivityRecord } from '../../compo
 import { OfflinePendingBadge, ReportDemoBadge, ReportPriorityBadge, ReportStatusBadge, ReportTimeline } from '../../components/resident/reportView'
 import { Dialog, DialogContent, DialogTitle } from '../../components/ui/dialog'
 import { useAssignedReportRefresh } from '../../hooks/useAssignedReportRefresh'
+import { Skeleton } from '../../components/ui/skeleton'
 
 const STATUS_OPTIONS = [
   { key: 'verified', label: 'In field (Dispatched / Arrived)', step: '3–4' },
@@ -198,9 +199,11 @@ export default function StaffJobs() {
     <div className="min-h-screen overflow-x-clip bg-brand-paper text-brand-navy flex flex-col justify-between">
       {/* Toast Notice */}
       {toastMessage && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-2 rounded-xl bg-brand-navy px-4 py-2.5 text-xs font-semibold text-white shadow-xl animate-in fade-in slide-in-from-top-2">
-          <Check className="size-4 text-brand-yellow" />
-          <span>{toastMessage}</span>
+        <div className="pointer-events-none fixed inset-x-0 top-4 z-[1000] flex justify-center px-4">
+          <div className="pw-toast flex items-center gap-2 rounded-xl bg-brand-navy px-4 py-2.5 text-xs font-semibold text-white shadow-xl">
+            <Check className="size-4 text-brand-yellow" />
+            <span>{toastMessage}</span>
+          </div>
         </div>
       )}
 
@@ -230,7 +233,7 @@ export default function StaffJobs() {
               type="button"
               onClick={() => setFilter(option.key)}
               aria-pressed={filter === option.key}
-              className={`rounded-full px-4 py-1.5 text-xs font-extrabold shadow-sm transition-all cursor-pointer whitespace-nowrap ${
+              className={`pw-interactive rounded-full px-4 py-1.5 text-xs font-extrabold shadow-sm cursor-pointer whitespace-nowrap ${
                 filter === option.key
                   ? 'bg-brand-blue text-white'
                   : 'bg-white border border-brand-line text-brand-navy hover:bg-brand-paper'
@@ -244,15 +247,30 @@ export default function StaffJobs() {
         {/* JOBS LIST */}
         <div className="space-y-4">
           {isLoading && (
-            <div className="rounded-3xl border border-brand-line bg-white p-8 text-center">
-              <p className="text-sm font-semibold text-brand-muted">{t('Loading your assigned jobs…')}</p>
+            <div role="status" className="space-y-4">
+              <span className="sr-only">{t('Loading your assigned jobs…')}</span>
+              {[0, 1].map((index) => (
+                <div key={index} className="pw-card min-w-0 p-4 sm:p-5">
+                  <div className="flex items-start justify-between gap-2">
+                    <Skeleton className="h-5 w-44" />
+                    <Skeleton className="h-5 w-20 rounded-full" />
+                  </div>
+                  <Skeleton className="mt-2.5 h-3.5 w-52" />
+                  <Skeleton className="mt-4 h-2 w-full rounded-full" />
+                  <div className="mt-4 grid grid-cols-3 gap-2">
+                    <Skeleton className="h-11 rounded-2xl" />
+                    <Skeleton className="h-11 rounded-2xl" />
+                    <Skeleton className="h-11 rounded-2xl" />
+                  </div>
+                </div>
+              ))}
             </div>
           )}
 
           {!isLoading && loadError && (
-            <div className="rounded-3xl border border-brand-line bg-white p-8 text-center">
+            <div className="pw-fade-up rounded-3xl border border-brand-line bg-white p-8 text-center">
               <p className="text-sm font-bold text-[#b42318]">{t(loadError)}</p>
-              <button type="button" onClick={reload} className="mt-2 text-xs font-bold text-brand-blue underline underline-offset-4 cursor-pointer">
+              <button type="button" onClick={reload} className="pw-interactive mt-2 text-xs font-bold text-brand-blue underline underline-offset-4 cursor-pointer">
                 {t('Try again')}
               </button>
             </div>
@@ -265,7 +283,7 @@ export default function StaffJobs() {
             return (
               <article
                 key={report.id}
-                className="pw-card min-w-0 p-4 sm:p-5"
+                className="pw-card pw-fade-up min-w-0 p-4 sm:p-5"
               >
                 {/* Header: Title + Priority + Status Badge */}
                 <div className="flex items-start justify-between gap-2">
@@ -307,7 +325,7 @@ export default function StaffJobs() {
                   <button
                     type="button"
                     onClick={() => setReviewJob(report)}
-                    className="mt-4 flex h-10 w-full items-center justify-center rounded-xl border border-brand-line bg-white text-xs font-bold text-brand-muted hover:bg-brand-paper transition-all cursor-pointer"
+                    className="pw-interactive mt-4 flex h-10 w-full items-center justify-center rounded-xl border border-brand-line bg-white text-xs font-bold text-brand-muted hover:bg-brand-paper cursor-pointer"
                   >
                     {t('View resolution summary')}
                   </button>
@@ -316,14 +334,14 @@ export default function StaffJobs() {
                     <button
                       type="button"
                       onClick={() => setReviewJob(report)}
-                      className="flex h-11 min-w-0 items-center justify-center rounded-2xl border border-brand-line bg-white px-1.5 text-[11px] font-bold text-brand-ink shadow-xs hover:bg-brand-paper active:scale-[0.98] transition-all cursor-pointer sm:text-xs"
+                      className="pw-interactive flex h-11 min-w-0 items-center justify-center rounded-2xl border border-brand-line bg-white px-1.5 text-[11px] font-bold text-brand-ink shadow-xs hover:bg-brand-paper cursor-pointer sm:text-xs"
                     >
                       <span className="truncate">{t('Details')}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setNavJob(report)}
-                      className="flex h-11 min-w-0 items-center justify-center gap-1 rounded-2xl border border-brand-line bg-white px-1.5 text-[11px] font-bold text-brand-blue shadow-xs hover:bg-brand-paper active:scale-[0.98] transition-all cursor-pointer sm:text-xs"
+                      className="pw-interactive flex h-11 min-w-0 items-center justify-center gap-1 rounded-2xl border border-brand-line bg-white px-1.5 text-[11px] font-bold text-brand-blue shadow-xs hover:bg-brand-paper cursor-pointer sm:text-xs"
                     >
                       <Navigation className="size-3.5 shrink-0 rotate-45" />
                       <span className="truncate">{t('Navigate')}</span>
@@ -331,7 +349,7 @@ export default function StaffJobs() {
                     <button
                       type="button"
                       onClick={() => openStatus(report)}
-                      className="flex h-11 min-w-0 items-center justify-center rounded-2xl bg-brand-blue px-1.5 text-[11px] font-bold text-white shadow-xs hover:bg-brand-navy active:scale-[0.98] transition-all cursor-pointer sm:text-xs"
+                      className="pw-interactive flex h-11 min-w-0 items-center justify-center rounded-2xl bg-brand-blue px-1.5 text-[11px] font-bold text-white shadow-xs hover:bg-brand-navy cursor-pointer sm:text-xs"
                     >
                       <span className="truncate">{t('Update status')}</span>
                     </button>

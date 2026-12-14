@@ -198,9 +198,11 @@ export default function StaffProfile() {
     <div className="min-h-screen bg-brand-paper text-brand-navy flex flex-col justify-between">
       {/* Toast Notice */}
       {toastMessage && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-2 rounded-xl bg-brand-navy px-4 py-2.5 text-xs font-semibold text-white shadow-xl animate-in fade-in slide-in-from-top-2">
-          <Check className="size-4 text-brand-yellow" />
-          <span>{toastMessage}</span>
+        <div className="pointer-events-none fixed inset-x-0 top-4 z-[1000] flex justify-center px-4">
+          <div className="pw-toast flex items-center gap-2 rounded-xl bg-brand-navy px-4 py-2.5 text-xs font-semibold text-white shadow-xl">
+            <Check className="size-4 text-brand-yellow" />
+            <span>{toastMessage}</span>
+          </div>
         </div>
       )}
 
@@ -216,7 +218,7 @@ export default function StaffProfile() {
 
         {/* STAFF IDENTITY CARD */}
         <section
-          className="pw-card flex items-center gap-4 p-4"
+          className="pw-card pw-fade-up flex items-center gap-4 p-4"
           aria-label={t('Staff identity card')}
         >
           {/* Avatar Circle with Yellow Accent Ring */}
@@ -465,9 +467,9 @@ export default function StaffProfile() {
 
       {/* CHANGE PASSWORD MODAL */}
       {showPasswordModal && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4 backdrop-blur-xs animate-in fade-in">
+        <div className="pw-modal-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/40 p-0 sm:p-4 backdrop-blur-[2px]">
           <div
-            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-brand-line bg-white p-5 shadow-2xl animate-in slide-in-from-bottom-6"
+            className="pw-modal-panel w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-brand-line bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl"
             role="dialog"
           >
             <div className="flex items-center justify-between border-b border-brand-line pb-3">
@@ -537,9 +539,9 @@ export default function StaffProfile() {
 
       {/* SIGN OUT CONFIRMATION MODAL */}
       {showSignoutModal && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4 backdrop-blur-xs animate-in fade-in">
+        <div className="pw-modal-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/40 p-0 sm:p-4 backdrop-blur-[2px]">
           <div
-            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-brand-line bg-white p-5 shadow-2xl animate-in slide-in-from-bottom-6"
+            className="pw-modal-panel w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-brand-line bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl"
             role="dialog"
           >
             <div className="space-y-4">
@@ -570,9 +572,9 @@ export default function StaffProfile() {
 
       {/* LANGUAGE MODAL */}
       {showLanguageModal && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4 backdrop-blur-xs animate-in fade-in">
+        <div className="pw-modal-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/40 p-0 sm:p-4 backdrop-blur-[2px]">
           <div
-            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-brand-line bg-white p-5 shadow-2xl animate-in slide-in-from-bottom-6"
+            className="pw-modal-panel w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-brand-line bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl"
             role="dialog"
           >
             <div className="flex items-center justify-between border-b border-brand-line pb-3">

@@ -4,6 +4,7 @@ import AdminNavbar from '../../components/admin/navbar'
 import AdminSidebar from '../../components/admin/sidebar'
 import PageHeader from '../../components/common/pageHeader'
 import { SidebarInset, SidebarProvider } from '../../components/ui/sidebar'
+import { Skeleton } from '../../components/ui/skeleton'
 import {
   loadReportCategories,
   loadRolePermissions,
@@ -127,7 +128,7 @@ export default function AdminSettings() {
         <AdminNavbar title="Administration" section="System settings" />
 
         {toast && (
-          <div className="fixed top-5 right-5 z-[100] flex items-center gap-2.5 rounded-2xl bg-brand-navy px-4 py-3 text-xs font-bold text-white shadow-xl">
+          <div className="pw-toast fixed top-5 right-5 z-[100] flex items-center gap-2.5 rounded-2xl bg-brand-navy px-4 py-3 text-xs font-bold text-white shadow-xl">
             <Check className="size-4 text-brand-yellow" />
             <span>{toast}</span>
           </div>
@@ -144,7 +145,22 @@ export default function AdminSettings() {
             {formError && <p role="alert" className="mb-5 rounded-xl border border-[#f3c7c3] bg-white px-4 py-3 text-sm font-semibold text-[#b42318]">{formError}</p>}
 
             {isLoading ? (
-              <p className="rounded-2xl border border-brand-line bg-white p-10 text-center text-sm font-semibold text-brand-muted">Loading settings…</p>
+              <div role="status" className="grid gap-6 xl:grid-cols-2">
+                <span className="sr-only">Loading settings…</span>
+                {[0, 1].map((index) => (
+                  <div key={index} className="pw-card space-y-4 p-5">
+                    <div className="flex items-center gap-3">
+                      <Skeleton className="size-10 rounded-xl" />
+                      <div className="space-y-2">
+                        <Skeleton className="h-4 w-36" />
+                        <Skeleton className="h-3 w-48" />
+                      </div>
+                    </div>
+                    <Skeleton className="h-12 w-full rounded-xl" />
+                    <Skeleton className="h-12 w-full rounded-xl" />
+                  </div>
+                ))}
+              </div>
             ) : loadError ? (
               <p className="rounded-2xl border border-[#f3c7c3] bg-white p-10 text-center text-sm font-bold text-[#b42318]">{loadError}</p>
             ) : (

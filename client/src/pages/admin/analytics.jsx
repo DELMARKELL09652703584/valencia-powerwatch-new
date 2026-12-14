@@ -14,6 +14,7 @@ import AdminSidebar from '../../components/admin/sidebar'
 import PageHeader from '../../components/common/pageHeader'
 import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
+import { Skeleton } from '../../components/ui/skeleton'
 import { Pagination } from '../../components/common/pagination'
 import { SidebarInset, SidebarProvider } from '../../components/ui/sidebar'
 import {
@@ -445,7 +446,7 @@ export default function AdminAnalytics() {
                         setStatusFilter('all')
                         setPage(1)
                       }}
-                      className={`inline-flex items-center gap-2 border-b-2 px-3.5 py-2.5 text-xs font-bold transition-all cursor-pointer ${
+                      className={`pw-interactive inline-flex items-center gap-2 border-b-2 px-3.5 py-2.5 text-xs font-bold cursor-pointer ${
                         isActive
                           ? 'border-brand-blue text-brand-blue bg-white rounded-t-xl'
                           : 'border-transparent text-brand-muted hover:text-brand-navy'
@@ -540,8 +541,17 @@ export default function AdminAnalytics() {
 
               {/* DATA TABLES */}
               {isLoading ? (
-                <div className="py-16 text-center text-xs font-semibold text-brand-muted">
-                  Loading dataset records…
+                <div role="status" className="space-y-3 p-5">
+                  <span className="sr-only">Loading dataset records…</span>
+                  {[0, 1, 2, 3, 4].map((index) => (
+                    <div key={index} className="flex items-center justify-between gap-4 border-b border-brand-line/50 pb-3 last:border-b-0 last:pb-0">
+                      <Skeleton className="h-4 w-24" />
+                      <Skeleton className="h-4 w-32" />
+                      <Skeleton className="h-4 w-40" />
+                      <Skeleton className="h-5 w-20 rounded-full" />
+                      <Skeleton className="hidden h-4 w-24 sm:block" />
+                    </div>
+                  ))}
                 </div>
               ) : (
                 <div className="relative w-full overflow-x-auto">

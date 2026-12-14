@@ -378,7 +378,7 @@ export default function AdminReports() {
           <div
             role="status"
             aria-live="polite"
-            className="fixed top-5 right-5 z-[100] flex items-center gap-2.5 rounded-2xl bg-brand-navy px-4 py-3 text-xs font-bold text-white shadow-xl animate-in fade-in slide-in-from-top-3"
+            className="pw-toast fixed top-5 right-5 z-[100] flex items-center gap-2.5 rounded-2xl bg-brand-navy px-4 py-3 text-xs font-bold text-white shadow-xl"
           >
             <Check className="size-4 text-brand-yellow" aria-hidden="true" />
             <span>{toastMessage}</span>
@@ -404,7 +404,7 @@ export default function AdminReports() {
             />
 
             {detectedClusters.length > 0 && (
-              <div className="rounded-2xl border border-brand-yellow/60 bg-amber-50/70 p-4 shadow-xs animate-in fade-in space-y-3">
+              <div className="pw-fade-up rounded-2xl border border-brand-yellow/60 bg-amber-50/70 p-4 shadow-xs space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-xs font-bold text-brand-navy">
                     <Sparkles className="size-4 text-amber-600" />
