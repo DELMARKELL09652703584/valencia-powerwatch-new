@@ -84,7 +84,7 @@ test('error formatter hides raw Supabase and Postgres internals while keeping re
 
 test('SQL security hardening hides PII from public_outage_map, protects teams/barangays, tags demos, and clears live location on resolve', async () => {
   const db = new PGlite()
-  const hardeningSql = await readFile(new URL('../../supabase/harden_public_security_and_demo_tags.sql', import.meta.url), 'utf8')
+  const hardeningSql = await readFile(new URL('../../backend/database/migrations/harden_public_security_and_demo_tags.sql', import.meta.url), 'utf8')
   const ids = {
     resident: '00000000-0000-4000-8000-000000000001',
     staff: '00000000-0000-4000-8000-000000000003',

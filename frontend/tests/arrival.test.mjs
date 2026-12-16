@@ -29,7 +29,7 @@ test('route progress does not claim arrival when far from the route endpoint', (
 
 test('arrival SQL enforces assignment, GPS bounds, status and read privacy', async () => {
   const db = new PGlite()
-  const migration = await readFile(new URL('../../supabase/report_arrivals.sql', import.meta.url), 'utf8')
+  const migration = await readFile(new URL('../../backend/database/migrations/report_arrivals.sql', import.meta.url), 'utf8')
   const ids = {
     resident: '00000000-0000-4000-8000-000000000001', other: '00000000-0000-4000-8000-000000000002',
     staff: '00000000-0000-4000-8000-000000000003', outsider: '00000000-0000-4000-8000-000000000004',

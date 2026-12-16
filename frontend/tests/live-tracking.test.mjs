@@ -5,7 +5,7 @@ import { PGlite } from '@electric-sql/pglite'
 
 test('only assigned active staff can share and only active admins can view current GPS', async () => {
   const db = new PGlite()
-  const migration = await readFile(new URL('../../supabase/staff_live_tracking.sql', import.meta.url), 'utf8')
+  const migration = await readFile(new URL('../../backend/database/migrations/staff_live_tracking.sql', import.meta.url), 'utf8')
   const [staff, other, resident, admin, report, team] = Array.from({ length: 6 }, (_, i) => `00000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`)
   try {
     await db.exec(`create role anon; create role authenticated; create schema auth;
@@ -20,7 +20,7 @@ test('only assigned active staff can share and only active admins can view curre
     await db.query("insert into public.teams values ($1,'Team Alpha')", [team])
     await db.query("insert into public.reports values ($1,'PW-1','verified',$2,$3,$4)", [report, staff, team, resident])
     await db.exec(migration)
-    await db.exec(await readFile(new URL('../../supabase/resident_live_tracking.sql', import.meta.url), 'utf8'))
+    await db.exec(await readFile(new URL('../../backend/database/migrations/resident_live_tracking.sql', import.meta.url), 'utf8'))
     const runAs = (id, sql, params = []) => db.transaction(async (tx) => {
       await tx.exec('set local role authenticated')
       await tx.query("select set_config('request.jwt.claim.sub', $1, true)", [id])

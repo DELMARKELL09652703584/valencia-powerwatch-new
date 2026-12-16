@@ -3,7 +3,7 @@ services:
   - type: web
     name: valencia-powerwatch-api
     runtime: node
-    rootDir: server
+    rootDir: backend/api
     plan: free
     buildCommand: npm install
     startCommand: npm start
@@ -36,7 +36,7 @@ services:
   - type: web
     name: valencia-powerwatch-new
     runtime: static
-    rootDir: client
+    rootDir: frontend
     buildCommand: npm ci --legacy-peer-deps && npm run build
     staticPublishPath: dist
     headers:

@@ -194,7 +194,7 @@ test('network detector distinguishes offline failures from permanent server erro
 
 test('SQL offline sync migration preserves original timestamp, enforces idempotency, and creates submission notifications', async () => {
   const db = new PGlite()
-  const migration = await readFile(new URL('../../supabase/offline_report_sync.sql', import.meta.url), 'utf8')
+  const migration = await readFile(new URL('../../backend/database/migrations/offline_report_sync.sql', import.meta.url), 'utf8')
   const residentId = '00000000-0000-4000-8000-000000000011'
   const submissionUuid = '50000000-0000-4000-8000-000000000001'
   const originalOfflineTime = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()

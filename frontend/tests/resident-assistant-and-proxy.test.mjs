@@ -143,8 +143,8 @@ test('Express API secures /api/ai/generate, powers /api/chat without leaking key
   upstream.listen(0, '127.0.0.1')
   await once(upstream, 'listening')
   const baseUrl = `http://127.0.0.1:${upstream.address().port}`
-  const serverDir = fileURLToPath(new URL('../../server', import.meta.url))
-  const apiProcess = spawn(process.execPath, ['index.js'], {
+  const serverDir = fileURLToPath(new URL('../../backend/api', import.meta.url))
+  const apiProcess = spawn(process.execPath, ['src/index.js'], {
     cwd: serverDir,
     env: {
       ...process.env,

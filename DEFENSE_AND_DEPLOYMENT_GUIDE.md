@@ -3,14 +3,14 @@
 ## 1. Live Backend Hosting on Render (Web Push, SMS/Email Alerts, Secure AI Proxy & Chatbot)
 
 `render.yaml` is configured for both services:
-1. **`valencia-powerwatch-api`** (`server/index.js` Node Web Service)
-2. **`valencia-powerwatch-new`** (`client/` Static Site PWA)
+1. **`valencia-powerwatch-api`** (`backend/api/src/index.js` Node Web Service)
+2. **`valencia-powerwatch-new`** (`frontend/` Static Site PWA)
 
 ### Setup Steps in Render Dashboard:
-1. Open **Render Dashboard → Blueprints → New Blueprint Instance** (or create a Web Service manually with Root Directory `server`, Build Command `npm install`, Start Command `npm start`, Health Check `/api/health`).
+1. Open **Render Dashboard → Blueprints → New Blueprint Instance** (or create a Web Service manually with Root Directory `backend/api`, Build Command `npm install`, Start Command `npm start`, Health Check `/api/health`).
 2. Generate VAPID keys once locally in PowerShell/Terminal:
    ```powershell
-   npx --prefix server web-push generate-vapid-keys
+   npx --prefix backend/api web-push generate-vapid-keys
    ```
 3. Set these **Environment Variables** on **`valencia-powerwatch-api`** (never commit secrets to git):
    - `SUPABASE_URL` = your Supabase Project URL
@@ -37,10 +37,10 @@
 ## 2. Supabase SQL Editor Verification Before Defense
 
 Run any missing idempotent migrations in **Supabase Dashboard → SQL Editor** in this order (skip if already applied):
-1. `supabase/offline_report_sync.sql` *(offline outbox sync + idempotency)*
-2. `supabase/push_and_alert_triggers.sql` *(`push_subscriptions` + `alert_deliveries` + dispatch/nearby/arrival triggers)*
-3. `supabase/harden_public_security_and_demo_tags.sql` *(`is_demo` tags + PII-stripped `public_outage_map`)*
-4. Run the read-only queries in `supabase/prepare_defense_clean_data.sql` to verify live vs. sample/demo report counts before the defense demo.
+1. `backend/database/migrations/offline_report_sync.sql` *(offline outbox sync + idempotency)*
+2. `backend/database/migrations/push_and_alert_triggers.sql` *(`push_subscriptions` + `alert_deliveries` + dispatch/nearby/arrival triggers)*
+3. `backend/database/migrations/harden_public_security_and_demo_tags.sql` *(`is_demo` tags + PII-stripped `public_outage_map`)*
+4. Run the read-only queries in `backend/database/seeds-and-checks/prepare_defense_clean_data.sql` to verify live vs. sample/demo report counts before the defense demo.
 
 ---
 

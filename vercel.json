@@ -1,7 +1,7 @@
 {
-  "installCommand": "cd client && npm install --legacy-peer-deps",
-  "buildCommand": "cd client && npm run build",
-  "outputDirectory": "client/dist",
+  "installCommand": "cd frontend && npm install --legacy-peer-deps",
+  "buildCommand": "cd frontend && npm run build",
+  "outputDirectory": "frontend/dist",
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }
   ]

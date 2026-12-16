@@ -50,7 +50,7 @@ test('push alert helpers route URLs, decode VAPID keys, and filter user preferen
 
 test('SQL triggers notify staff teams, residents nearby/on dispatch/arrival, and matching barangay residents', async () => {
   const db = new PGlite()
-  const migration = await readFile(new URL('../../supabase/push_and_alert_triggers.sql', import.meta.url), 'utf8')
+  const migration = await readFile(new URL('../../backend/database/migrations/push_and_alert_triggers.sql', import.meta.url), 'utf8')
   const ids = {
     resident: '00000000-0000-4000-8000-000000000001',
     otherResident: '00000000-0000-4000-8000-000000000002',
@@ -304,8 +304,8 @@ test('Express push config and alert dispatch enforce admin authorization and rel
   upstream.listen(0, '127.0.0.1')
   await once(upstream, 'listening')
   const baseUrl = `http://127.0.0.1:${upstream.address().port}`
-  const serverDir = fileURLToPath(new URL('../../server', import.meta.url))
-  const apiProcess = spawn(process.execPath, ['index.js'], {
+  const serverDir = fileURLToPath(new URL('../../backend/api', import.meta.url))
+  const apiProcess = spawn(process.execPath, ['src/index.js'], {
     cwd: serverDir,
     env: {
       ...process.env,

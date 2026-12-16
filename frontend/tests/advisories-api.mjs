@@ -60,8 +60,8 @@ const database = createServer((req, res) => {
   return json([], 404)
 })
 
-const spawnApi = (databaseUrl) => spawn(process.execPath, ['index.js'], {
-  cwd: resolve(repo, 'server'),
+const spawnApi = (databaseUrl) => spawn(process.execPath, ['src/index.js'], {
+  cwd: resolve(repo, 'backend/api'),
   env: { ...process.env, PORT: '0', SUPABASE_URL: databaseUrl, SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key' },
   stdio: ['ignore', 'pipe', 'inherit'],
 })
