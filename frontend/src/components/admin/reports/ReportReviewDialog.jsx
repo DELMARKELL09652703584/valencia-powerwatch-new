@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Clock,
   Flag,
+  FileText,
   FlaskConical,
   MapPin,
   Megaphone,
@@ -18,6 +19,7 @@ import {
   Sparkles,
   Truck,
   User,
+  UserCheck,
   Users as UsersIcon,
   XCircle,
 } from 'lucide-react'
@@ -61,8 +63,9 @@ export function ReportDetailsGrid({
   assignedTeamName,
   resolvedByName,
 }) {
-  const submittedFormatted = formatShortDateTime(report.createdAt, report.date || 'Unknown')
-  const noticedText = report.startedTime || report.date || 'Not specified'
+  const { t } = useLanguage()
+  const submittedFormatted = formatShortDateTime(report.createdAt, report.date || t('Unknown'))
+  const noticedText = report.startedTime || report.date || t('Not specified')
   const statusKey = String(report.rawStatus ?? getReportStageMeta(report).dbStatus).toLowerCase()
   const resolvedFormatted =
     statusKey === 'resolved' && report.resolvedAt
@@ -74,54 +77,60 @@ export function ReportDetailsGrid({
   const responderLabel = resolvedByName || assignedStaffName
 
   return (
-    <div className="@container overflow-hidden rounded-xl border border-brand-line/80 bg-brand-paper/35 divide-y divide-brand-line/60">
-      {/* Row 1: Reporter & Timeline */}
-      <div className="grid grid-cols-1 gap-3 p-3.5 @[400px]:grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)] @[400px]:items-start">
-        <div className="min-w-0">
+    <div className="@container overflow-hidden rounded-2xl border border-brand-line bg-white shadow-xs divide-y divide-brand-line/70">
+      {/* Row 1: Reporter & Incident Timing */}
+      <div className="grid grid-cols-1 gap-3 p-3.5 @[420px]:grid-cols-2 @[420px]:items-stretch">
+        <div className="flex min-w-0 flex-col justify-center rounded-xl border border-brand-line/70 bg-brand-paper/55 p-3">
           <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-brand-muted">
             <User className="size-3.5 shrink-0 text-brand-blue" aria-hidden="true" />
-            <span>Reported By</span>
+            <span>{t('Reported by')}</span>
           </div>
-          <p className="mt-1 text-sm font-bold text-brand-navy break-words">
-            {report.residentName || 'Unknown resident'}
+          <p className="mt-1.5 text-sm font-bold text-brand-navy break-words">
+            {report.residentName || t('Unknown resident')}
           </p>
         </div>
 
-        <dl className="space-y-1.5 text-xs">
-          <div className="flex items-baseline justify-between gap-3">
-            <dt className="shrink-0 font-medium text-brand-muted">First noticed</dt>
-            <dd className="text-right font-semibold tabular-nums text-brand-ink">
-              {noticedText}
-            </dd>
+        <div className="min-w-0 rounded-xl border border-brand-line/70 bg-brand-paper/55 p-3">
+          <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-brand-muted">
+            <Clock className="size-3.5 shrink-0 text-brand-blue" aria-hidden="true" />
+            <span>{t('Incident timing')}</span>
           </div>
-          <div className="flex items-baseline justify-between gap-3">
-            <dt className="shrink-0 font-medium text-brand-muted">Submitted</dt>
-            <dd className="text-right font-semibold tabular-nums text-brand-ink">
-              {submittedFormatted}
-            </dd>
-          </div>
-          {resolvedFormatted && (
-            <div className="flex items-baseline justify-between gap-3">
-              <dt className="shrink-0 font-medium text-emerald-700">Resolved</dt>
-              <dd className="text-right font-semibold tabular-nums text-emerald-800">
-                {resolvedFormatted}
+          <dl className="mt-1.5 space-y-1 text-xs">
+            <div className="flex items-baseline justify-between gap-2">
+              <dt className="shrink-0 font-medium text-brand-muted">{t('First noticed')}</dt>
+              <dd className="text-right font-semibold tabular-nums text-brand-navy">
+                {noticedText}
               </dd>
             </div>
-          )}
-        </dl>
+            <div className="flex items-baseline justify-between gap-2">
+              <dt className="shrink-0 font-medium text-brand-muted">{t('Submitted')}</dt>
+              <dd className="text-right font-semibold tabular-nums text-brand-navy">
+                {submittedFormatted}
+              </dd>
+            </div>
+            {resolvedFormatted && (
+              <div className="flex items-baseline justify-between gap-2">
+                <dt className="shrink-0 font-medium text-emerald-700">{t('Resolved')}</dt>
+                <dd className="text-right font-semibold tabular-nums text-emerald-800">
+                  {resolvedFormatted}
+                </dd>
+              </div>
+            )}
+          </dl>
+        </div>
       </div>
 
-      {/* Row 2: Location & Geotag */}
+      {/* Row 2: Location & Pin Details */}
       <div className="space-y-2.5 p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1.5">
             <MapPin className="size-3.5 shrink-0 text-brand-blue" aria-hidden="true" />
             <span className="text-[10px] font-bold uppercase tracking-wider text-brand-muted">
-              Location
+              {t('Location')}
             </span>
             <span className="text-brand-line" aria-hidden="true">·</span>
             <span className="truncate text-sm font-bold text-brand-navy">
-              {report.barangay ? `Brgy. ${report.barangay}` : 'Barangay not specified'}
+              {report.barangay ? `Brgy. ${report.barangay}` : t('Barangay not specified')}
             </span>
           </div>
 
@@ -129,71 +138,91 @@ export function ReportDetailsGrid({
             className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
               isGps
                 ? 'border border-emerald-200 bg-emerald-50 text-emerald-700'
-                : 'border border-slate-200 bg-white text-slate-700'
+                : 'border border-slate-200 bg-slate-50 text-slate-700'
             }`}
           >
             <span className={`size-1.5 shrink-0 rounded-full ${isGps ? 'bg-emerald-500' : 'bg-slate-400'}`} />
-            {isGps ? (gpsAccuracy ? `GPS Verified (±${gpsAccuracy}m)` : 'GPS Verified') : 'Manual Pin'}
+            {isGps
+              ? gpsAccuracy
+                ? t('GPS Verified (±{meters}m)', { meters: gpsAccuracy })
+                : t('GPS Verified')
+              : t('Manual Pin')}
           </span>
         </div>
 
-        <dl className="grid grid-cols-1 gap-2.5 text-xs @[400px]:grid-cols-[minmax(0,0.75fr)_minmax(0,1.45fr)]">
-          <div className="min-w-0">
-            <dt className="text-[10px] font-semibold uppercase tracking-wide text-brand-muted">
-              Nearest Landmark
+        <dl className="grid grid-cols-1 gap-3 text-xs @[420px]:grid-cols-2">
+          <div className="min-w-0 rounded-xl border border-brand-line/70 bg-brand-paper/55 p-3">
+            <dt className="text-[10px] font-bold uppercase tracking-wider text-brand-muted">
+              {t('Nearest landmark')}
             </dt>
-            <dd className="mt-0.5 font-medium text-brand-ink break-words">
-              {report.landmark || 'None provided'}
+            <dd className={`mt-1 break-words font-medium ${report.landmark ? 'text-brand-navy' : 'italic text-brand-muted'}`}>
+              {report.landmark || t('None provided')}
             </dd>
           </div>
-          <div className="min-w-0">
-            <dt className="text-[10px] font-semibold uppercase tracking-wide text-brand-muted">
-              Pinned Address
+          <div className="min-w-0 rounded-xl border border-brand-line/70 bg-brand-paper/55 p-3">
+            <dt className="text-[10px] font-bold uppercase tracking-wider text-brand-muted">
+              {t('Pinned address')}
             </dt>
-            <dd className="mt-0.5 font-medium leading-snug text-brand-ink break-words">
-              {report.pinnedLocation || 'Not provided'}
+            <dd className="mt-1 font-medium leading-snug text-brand-navy break-words">
+              {report.pinnedLocation || t('Not provided')}
             </dd>
           </div>
         </dl>
       </div>
 
       {/* Row 3: Field Assignment & Responder */}
-      <div className="grid grid-cols-1 gap-3 p-3.5 @[400px]:grid-cols-2 @[400px]:items-center">
-        <div className="min-w-0">
+      <div className="grid grid-cols-1 gap-3 p-3.5 @[420px]:grid-cols-2 @[420px]:items-stretch">
+        <div className="min-w-0 rounded-xl border border-brand-line/70 bg-brand-paper/55 p-3">
           <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-brand-muted">
             <Truck className="size-3.5 shrink-0 text-brand-blue" aria-hidden="true" />
-            <span>Field Team</span>
+            <span>{t('Field team')}</span>
           </div>
-          <div className="mt-1.5">
+          <div className="mt-2">
             {assignedTeamName ? (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-brand-blue/25 bg-brand-blue/10 px-2.5 py-1 text-xs font-bold text-brand-blue">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-brand-blue/25 bg-blue-50 px-2.5 py-1 text-xs font-bold text-brand-blue">
                 <UsersIcon className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>{assignedTeamName}</span>
               </span>
+            ) : assignedStaffName ? (
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-brand-muted">
+                {t('Direct technician dispatch')}
+              </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
+              <span className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold ${
+                statusKey === 'rejected' || statusKey === 'pending'
+                  ? 'border-slate-200 bg-white text-slate-600'
+                  : 'border-amber-200 bg-amber-50 text-amber-800'
+              }`}>
                 {statusKey === 'rejected'
-                  ? 'Not dispatched'
+                  ? t('Not dispatched')
                   : statusKey === 'pending'
-                  ? 'Pending verification'
-                  : 'Awaiting Team Dispatch'}
+                  ? t('Pending verification')
+                  : t('Awaiting dispatch')}
               </span>
             )}
           </div>
         </div>
 
-        <div className="min-w-0">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-brand-muted">
-            {resolvedByName ? 'Resolved By' : 'Assigned Lineman'}
+        <div className="min-w-0 rounded-xl border border-brand-line/70 bg-brand-paper/55 p-3">
+          <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-brand-muted">
+            <UserCheck className="size-3.5 shrink-0 text-brand-blue" aria-hidden="true" />
+            <span>{resolvedByName ? t('Resolved by') : t('Assigned technician')}</span>
           </div>
-          <p className="mt-1.5 text-xs font-semibold text-brand-navy break-words">
-            {responderLabel ||
-              (assignedTeamName
-                ? 'Team-wide dispatch'
-                : statusKey === 'rejected'
-                ? 'Closed'
-                : 'Unassigned')}
-          </p>
+          <div className="mt-2">
+            {responderLabel ? (
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800 break-words">
+                {responderLabel}
+              </span>
+            ) : (
+              <span className="inline-flex items-center rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600">
+                {assignedTeamName
+                  ? t('Team-wide dispatch')
+                  : statusKey === 'rejected'
+                  ? t('Closed')
+                  : t('Unassigned')}
+              </span>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -364,11 +393,12 @@ export function ReportReviewDialog({
                 </div>
               )}
 
-              {/* Section 1: Incident Dossier Metadata */}
+              {/* Section 1: Report Summary Metadata */}
               <section>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-[11px] font-bold uppercase tracking-wider text-brand-muted">
-                    Incident Dossier
+                  <h3 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-muted">
+                    <FileText className="size-3.5 text-brand-blue" aria-hidden="true" />
+                    <span>{t('Report Summary')}</span>
                   </h3>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {onToggleDemoFlag && !selectedReport.masterReference && !selectedReport.linkedRefs?.length && (
@@ -378,14 +408,14 @@ export function ReportReviewDialog({
                         size="xs"
                         onClick={onToggleDemoFlag}
                         disabled={isSubmitting}
-                        className={`gap-1 rounded-lg px-2.5 text-[11px] font-bold cursor-pointer ${
+                        className={`pw-interactive h-7.5 gap-1 rounded-xl px-2.5 text-[11px] font-bold cursor-pointer ${
                           selectedReport.isDemo
                             ? 'border-purple-300 bg-purple-50 text-purple-800 hover:bg-purple-100'
                             : 'border-brand-line bg-white text-brand-muted hover:bg-brand-paper hover:text-brand-ink'
                         }`}
                       >
                         <FlaskConical className="size-3" aria-hidden="true" />
-                        {selectedReport.isDemo ? 'Unmark Demo' : 'Mark as Demo'}
+                        {selectedReport.isDemo ? t('Unmark Demo') : t('Mark as Demo')}
                       </Button>
                     )}
                     <Button
@@ -394,7 +424,7 @@ export function ReportReviewDialog({
                       size="xs"
                       onClick={onToggleDuplicateFlag}
                       disabled={isSubmitting || Boolean(selectedReport.masterReference)}
-                      className={`gap-1 rounded-lg px-2.5 text-[11px] font-bold cursor-pointer ${
+                      className={`pw-interactive h-7.5 gap-1 rounded-xl px-2.5 text-[11px] font-bold cursor-pointer ${
                         selectedReport.isDuplicate
                           ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
                           : 'border-brand-line bg-white text-brand-muted hover:bg-brand-paper hover:text-brand-ink'
@@ -402,8 +432,8 @@ export function ReportReviewDialog({
                     >
                       <Flag className="size-3" aria-hidden="true" />
                       {selectedReport.isDuplicate
-                        ? 'Remove duplicate flag'
-                        : 'Flag as duplicate'}
+                        ? t('Remove duplicate flag')
+                        : t('Flag as duplicate')}
                     </Button>
                   </div>
                 </div>
