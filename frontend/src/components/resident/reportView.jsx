@@ -213,7 +213,7 @@ export function AlreadyReportedBadge() {
   return (
     <Badge
       variant="outline"
-      className="h-auto shrink-0 rounded-full border-red-300 bg-red-100 px-2.5 py-0.5 text-[10px] font-bold text-[#b42318]"
+      className="h-auto shrink-0 rounded-full border-blue-300 bg-blue-100 px-2.5 py-0.5 text-[10px] font-bold text-brand-blue"
     >
       <Flag className="mr-0.5 inline size-3" strokeWidth={2.25} aria-hidden="true" />
       {t('Already reported')}
@@ -221,53 +221,28 @@ export function AlreadyReportedBadge() {
   )
 }
 
-export function AlreadyReportedBanner({ match, fallbackReference = '', allowLocationChangeHint = false }) {
+export function AlreadyReportedBanner({ match }) {
   const { t } = useLanguage()
   const report = match?.report
-  const reference = report?.id || fallbackReference
-  if (!reference) return null
-
-  let message
-  if (!report) {
-    message = t('You already have an active report for this incident ({reference}). Duplicate submissions are blocked until your existing report is resolved or closed.', {
-      reference,
-    })
-  } else if (allowLocationChangeHint && match.reason === 'same-barangay-type') {
-    message = t('You already have an active {type} report in Brgy. {barangay} ({reference}). If this incident is in a different area, update the location in the next step.', {
-      type: t(report.outageType),
-      barangay: report.barangay,
-      reference,
-    })
-  } else if (match.reason === 'nearby-pin') {
-    message = t('This pin is within {distance} m of your active report ({reference} · {type} in Brgy. {barangay}). You can only report an incident once while your report is active.', {
-      distance: match.distanceMeters ?? 0,
-      reference,
-      type: t(report.outageType),
-      barangay: report.barangay,
-    })
-  } else {
-    message = t('You already reported this {type} in Brgy. {barangay} ({reference}). You can only report an incident once while your report is active.', {
-      type: t(report.outageType),
-      barangay: report.barangay,
-      reference,
-    })
-  }
+  if (!report) return null
+  const reference = report.id
+  const message = t('You can still submit this report, even for the same incident.')
 
   return (
     <div
       role="status"
-      className="rounded-2xl border border-red-200 bg-red-50/90 p-3.5 text-red-950 shadow-xs"
+      className="rounded-2xl border border-blue-200 bg-blue-50/90 p-3.5 text-blue-950 shadow-xs"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <AlreadyReportedBadge />
         {report && <ReportStatusBadge tone={report.tone} status={report.status} />}
       </div>
-      <p className="mt-2 text-xs font-medium leading-relaxed text-[#7f1d1d]">{message}</p>
-      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-red-200/80 pt-2">
-        <span className="text-[11px] font-bold tracking-wide text-[#b42318]">{reference}</span>
+      <p className="mt-2 text-xs font-medium leading-relaxed text-brand-navy">{message}</p>
+      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-blue-200/80 pt-2">
+        <span className="text-[11px] font-bold tracking-wide text-brand-blue">{reference}</span>
         <a
           href={`/community/reports/${encodeURIComponent(reference)}`}
-          className="inline-flex items-center gap-0.5 text-xs font-extrabold text-[#b42318] no-underline hover:underline"
+          className="inline-flex items-center gap-0.5 text-xs font-extrabold text-brand-blue no-underline hover:underline"
         >
           {t('View existing report')}
           <ChevronRight className="size-3.5" aria-hidden="true" />

@@ -1,3 +1,8 @@
+import { useLanguage } from '../../lib/i18n'
+import { useIncidentRefresh } from '../../lib/useIncidentRefresh'
+import { wakeAlertQueue } from '../../lib/pushAlerts'
+import { saveOrders } from '../../lib/workOrders'
+import { supabase } from '../../lib/supabase'
 import { Check, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import AdminNavbar from '../../components/admin/navbar'
@@ -14,6 +19,7 @@ import {
   dispatchReportToTeam,
   getAdminAccess,
   loadAllReports,
+  refreshReview,
   loadStaff,
   setReportDemoFlag,
   setReportDuplicateFlag,
@@ -24,6 +30,7 @@ import { loadTeams } from '../../lib/teams'
 import { detectDuplicateClusters } from '../../lib/adminAiAssistant'
 
 export default function AdminReports() {
+  const { t } = useLanguage()
   const [reports, setReports] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -94,6 +101,15 @@ export default function AdminReports() {
     }
   }
 
+  useIncidentRefresh(selectedReport?.managed ? selectedReport.id : null, async () => {
+    if (isSubmitting) return
+    const latest = await refreshReview(selectedReport.id)
+    const merge = row => row?.id === latest.id && Date.parse(latest.updatedAt) >= Date.parse(row.updatedAt)
+      ? { ...row, ...latest } : row
+    setSelectedReport(merge)
+    setReports(rows => rows.map(merge))
+  })
+
   const reload = () => {
     setLoadError('')
     setIsLoading(true)
@@ -102,10 +118,12 @@ export default function AdminReports() {
 
   useEffect(() => {
     let active = true
-    loadAllReports()
+    loadAllReports({ review: true })
       .then((savedReports) => {
         if (active) {
           setReports(savedReports)
+          setSelectedReport(current => current ? savedReports.find(row => row.id === current.id) || current : null)
+          setDetectedClusters([])
           // AUTOMATIC DUPLICATE DETECTION: scans as soon as reports load
           if (savedReports && savedReports.length >= 2) {
             setIsScanningDuplicates(true)
@@ -141,7 +159,7 @@ export default function AdminReports() {
   useEffect(() => {
     loadStaff().then(setStaff)
     loadTeams().then(setTeams).catch(() => {})
-  }, [])
+  }, [reloadKey])
 
   const staffNames = useMemo(
     () => Object.fromEntries(staff.map((member) => [member.id, member.full_name || member.email])),
@@ -184,7 +202,7 @@ export default function AdminReports() {
       if (stageKey === 'submitted' || stageKey === 'pending') summary.Submitted += 1
       else if (stageKey === 'verified') {
         summary.Verified += 1
-        summary.unassignedVerified += 1
+        if (!report.masterReference) summary.unassignedVerified += 1
       } else if (stageKey === 'dispatched') summary.Dispatched += 1
       else if (stageKey === 'arrived') summary.Arrived += 1
       else if (stageKey === 'resolved') summary.Resolved += 1
@@ -192,7 +210,7 @@ export default function AdminReports() {
 
       if (report.isDuplicate) summary['Flagged duplicates'] += 1
       if (
-        String(report.priority ?? '').toLowerCase() === 'high' &&
+        !report.masterReference && String(report.priority ?? '').toLowerCase() === 'high' &&
         stageKey !== 'resolved' &&
         stageKey !== 'rejected'
       ) {
@@ -220,7 +238,7 @@ export default function AdminReports() {
       const matchesBarangay =
         barangayFilter === 'All' || report.barangay === barangayFilter
       const assignedName = staffNames[report.assignedStaffId] ?? ''
-      const assignedTeam = teamNames[report.assignedTeamId] ?? ''
+      const assignedTeam = report.teamIds?.map(id => teamNames[id]).join(' ') || teamNames[report.assignedTeamId] || ''
       const matchesQuery =
         !normalizedQuery ||
         [
@@ -280,7 +298,28 @@ export default function AdminReports() {
     }
   }
 
-  const handleVerify = async () => {
+  const handleVerify = async (related = []) => {
+    if (selectedReport.managed) {
+      setIsSubmitting(true)
+      setActionError('')
+      try {
+        const { data, error } = await supabase.rpc('verify_incident', { p_reference: selectedReport.id, p_related: related })
+        if (error) throw error
+        if (!selectedReport.isDemo) wakeAlertQueue()
+        setSelectedReport({
+          ...selectedReport,
+          ...(selectedReport.rawStatus === 'pending' ? { stage: 'verified', tone: 'verified', status: t('Verified'), progress: 2, rawStatus: 'verified' } : {}),
+          isDuplicate: data.is_duplicate,
+          updatedAt: data.updated_at,
+          linkedRefs: [...selectedReport.linkedRefs, ...related],
+        })
+        reload()
+        showToast(t('Verified. Review the repair orders and announcement status.'))
+      } catch {
+        setActionError(t('Review changed. Refresh and check the selected reports.'))
+      } finally { setIsSubmitting(false) }
+      return
+    }
     const updated = await applyUpdate('verified', selectedReport?.assignedStaffId)
     if (!updated) return
     setSelectedReport((current) => ({ ...current, ...updated }))
@@ -289,12 +328,25 @@ export default function AdminReports() {
   }
 
   const handleReject = async () => {
-    const updated = await applyUpdate('rejected', null)
+    const updated = await applyUpdate('rejected', selectedReport.managed ? undefined : null)
     if (!updated) return
     setConfirmingReject(false)
     setSelectedReport(null)
     reload()
     showToast('Report rejected.')
+  }
+
+  const handleOrders = async orders => {
+    setIsSubmitting(true)
+    setActionError('')
+    try {
+      await saveOrders(selectedReport, orders, t)
+      setSelectedReport(null)
+      reload()
+      showToast(t('Repair orders updated.'))
+    } catch (error) {
+      setActionError(error.message?.includes('Schedule conflict') ? t('This crew already has work during that window.') : t('Refresh and check the selected crews and times.'))
+    } finally { setIsSubmitting(false) }
   }
 
   const handleDispatchTeam = async () => {
@@ -426,16 +478,16 @@ export default function AdminReports() {
                       <div className="flex items-center justify-between text-xs font-bold">
                         <span className="text-brand-navy">Brgy. {cluster.barangay}</span>
                         <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] text-amber-800">
-                          {Math.round(cluster.confidence * 100)}% match · {cluster.duplicateIds.length} duplicate(s)
+                          {cluster.confidence == null ? t('Suggested match') : Math.round(cluster.confidence * 100) + '%'} · {cluster.duplicateIds.length} duplicate(s)
                         </span>
                       </div>
                       <p className="text-[11px] leading-relaxed text-brand-muted">
-                        {cluster.reason}
+                        {cluster.reason || t('Review the nearby reports before linking them.')}
                       </p>
                       <div className="flex items-center justify-between pt-1 border-t border-brand-line/50">
-                        <span className="font-mono text-[10px] text-brand-muted">
-                          Master: #{cluster.masterReportId}
-                        </span>
+                        <button type="button" className="cursor-pointer text-xs font-bold text-brand-blue underline" onClick={() => openReview(reports.find(r => r.id === cluster.masterReportId))}>
+                          {t('Review incident')} · {cluster.masterReportId}
+                        </button>
                         <Button
                           type="button"
                           size="xs"
@@ -546,6 +598,9 @@ export default function AdminReports() {
         </main>
 
         <ReportReviewDialog
+          key={selectedReport?.id + '-' + selectedReport?.linkedRefs?.length + '-' + selectedReport?.orders?.map(j => j.id + j.state + j.changed_at).join()}
+          reports={reports}
+          onOrders={handleOrders}
           selectedReport={selectedReport}
           onClose={() => {
             setConfirmingReject(false)

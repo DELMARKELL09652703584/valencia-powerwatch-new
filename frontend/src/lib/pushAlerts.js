@@ -368,9 +368,14 @@ export function shouldDeliverNotificationRow(row, prefs = {}) {
   if (prefs.devicePushEnabled === false) return false
   if (row.type === 'assignment') return prefs.staff?.newAssignments !== false
   if (row.type === 'announcement') return prefs.outageAlerts !== false
-  if (row.type === 'schedule') return Boolean(prefs.scheduledReminders)
+  if (row.type === 'schedule') return row.schedule_id ? true : Boolean(prefs.scheduledReminders)
   if (row.type === 'report_status') return prefs.reportStatusUpdates !== false
   return true
+}
+
+// Only request a flush. The API derives destinations and text from committed notifications.
+export function wakeAlertQueue() {
+  return dispatchExternalAlertNotice({ eventType: 'process_queue' })
 }
 
 export async function dispatchExternalAlertNotice({
@@ -382,7 +387,7 @@ export async function dispatchExternalAlertNotice({
   recipientUserIds = [],
   client = supabase,
 } = {}) {
-  if (!apiUrl || !client || !title) return null
+  if (!apiUrl || !client || (!title && eventType !== 'process_queue')) return null
   try {
     const { data } = await client.auth.getSession()
     const token = data?.session?.access_token
@@ -450,7 +455,7 @@ export function startPhoneAlertWatcher(client = supabase) {
     try {
       const { data } = await client
         .from('notifications')
-        .select('id, type, title, body, report_reference, read_at, created_at')
+        .select('*')
         .eq('user_id', currentUid)
         .is('read_at', null)
         .order('created_at', { ascending: false })

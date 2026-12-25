@@ -122,6 +122,8 @@ try {
   if (process.env.UI_TEST_SCREENSHOT) { await page.waitForTimeout(500); await page.screenshot({ path: process.env.UI_TEST_SCREENSHOT }) }
   await page.getByRole('dialog').locator('input[type="file"]').setInputFiles({ name: 'proof.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('test') })
   assert.equal(await page.getByRole('button', { name: 'Save update' }).isDisabled(), true)
+  await page.locator('#staff-remarks').fill('Inspecting the damaged line')
+  assert.equal(await page.getByRole('button', { name: 'Save update' }).isEnabled(), true, 'Progress evidence can be saved with remarks')
   await page.getByRole('button', { name: 'Remove attachment 1' }).click()
   assert.equal(await page.getByRole('button', { name: 'Save update' }).isEnabled(), true)
   await page.getByRole('dialog').getByRole('button', { name: /Resolved/ }).click()

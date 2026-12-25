@@ -4,7 +4,7 @@ import { dispatchExternalAlertNotice } from './pushAlerts'
 import { isDemoRecord } from './reportStages'
 
 const apiUrl = import.meta.env?.VITE_POWERWATCH_API_URL?.trim().replace(/\/+$/, '')
-const announcementColumns = 'id, title, body, barangay, category, published_at, created_at'
+const announcementColumns = 'id, title, body, barangay, category, published_at, created_at, is_demo'
 
 function requireClient() {
   if (!supabase) throw new Error('Supabase is not configured.')
@@ -93,17 +93,15 @@ export async function createAnnouncement(form) {
   const client = requireClient()
   const payload = announcementRow(form)
 
-  const { data, error } = await client
-    .from('announcements')
-    .insert(payload)
-    .select(announcementColumns)
-    .single()
+  const { data, error } = form.draftId
+    ? await client.rpc('decide_advisory', { p_draft: form.draftId, p_publish: true, p_title: payload.title, p_body: payload.body })
+    : await client.from('announcements').insert(payload).select(announcementColumns).single()
 
   if (error) throw error
   const created = toAnnouncement(data)
-  if (!form.isDemo && ['advisory', 'maintenance', 'restoration'].includes(created.category)) {
+  if (!created.isDemo && !form.isDemo && ['advisory', 'maintenance', 'restoration'].includes(created.category)) {
     dispatchExternalAlertNotice({
-      eventType: 'emergency_advisory',
+      eventType: created.category === 'maintenance' ? 'scheduled_advisory' : 'emergency_advisory',
       barangay: created.barangay,
       title: created.title,
       body: created.body,
@@ -125,9 +123,9 @@ export async function updateAnnouncement(id, form) {
 
   if (error) throw error
   const created = toAnnouncement(data)
-  if (!form.isDemo && ['advisory', 'maintenance', 'restoration'].includes(created.category)) {
+  if (!created.isDemo && !form.isDemo && ['advisory', 'maintenance', 'restoration'].includes(created.category)) {
     dispatchExternalAlertNotice({
-      eventType: 'emergency_advisory',
+      eventType: created.category === 'maintenance' ? 'scheduled_advisory' : 'emergency_advisory',
       barangay: created.barangay,
       title: created.title,
       body: created.body,

@@ -1,3 +1,4 @@
+import { OrderSummary } from '../../components/common/RepairActivity'
 import {
   Check,
   ClipboardList,
@@ -154,10 +155,11 @@ export default function StaffHome() {
         currentJob.id,
         statusKey,
         currentJob.assignedStaffId,
-        statusKey === 'resolved' && evidenceFiles.length > 0
-          ? evidenceFiles.map((file) => ({ file, label: 'Resolution evidence', type: file.type }))
+        evidenceFiles.length > 0
+          ? evidenceFiles.map((file) => ({ file, label: t('Repair evidence'), type: file.type }))
           : [],
         {
+          orderId: currentJob.order?.id,
           staffRemarks: updateForm.remarks.trim(),
           restorationEta: updateForm.eta.trim(),
           staffName: userProfile?.fullName || staffName,
@@ -176,7 +178,7 @@ export default function StaffHome() {
         updateResult.queued
           ? t('Update saved offline — will sync automatically when connected.')
           : statusKey === 'resolved'
-            ? t('Marked as resolved. Live location sharing stopped.')
+            ? t('Work completed. Live location sharing stopped.')
             : t('Status updated: In field.'),
       )
     } catch (error) {
@@ -325,7 +327,7 @@ export default function StaffHome() {
               <ReportStatusBadge tone={currentJob.tone} status={currentJob.status} />
             </div>
 
-            {/* Unified 5-Stage Progress Tracker */}
+            <OrderSummary report={currentJob} />
             <div className="relative z-10 mt-3">
               <ReportTimeline progress={currentJob.progress} tone={currentJob.tone} inverse />
             </div>
@@ -346,7 +348,7 @@ export default function StaffHome() {
               <button
                 type="button"
                 onClick={() => {
-                  setUpdateForm({ remarks: currentJob.staffRemarks || '', eta: currentJob.restorationEta || '' })
+                  setUpdateForm({ remarks: '', eta: currentJob.restorationEta || '' })
                   setSelectedStatus(currentJob.tone === 'resolved' ? 'resolved' : 'verified')
                   setShowStatusModal(true)
                 }}
@@ -477,8 +479,8 @@ export default function StaffHome() {
                 )
               })}
               <ResolutionEvidenceInput files={evidenceFiles} onChange={setEvidenceFiles} disabled={isSubmitting} />
-              {selectedStatus !== 'resolved' && evidenceFiles.length > 0 && <p role="status" className="text-xs text-brand-muted">{t('Proof can only be saved with a resolved update. Remove the attachment or select Resolved.')}</p>}
-              <button type="button" onClick={() => handleSetStatus(selectedStatus)} disabled={isSubmitting || (selectedStatus !== 'resolved' && evidenceFiles.length > 0)} className="pw-interactive flex min-h-12 w-full items-center justify-center rounded-xl bg-brand-blue px-4 text-sm font-bold text-white hover:bg-brand-navy disabled:opacity-60 cursor-pointer">{t(isSubmitting ? 'Updating…' : 'Save update')}</button>
+              {selectedStatus !== 'resolved' && !updateForm.remarks.trim() && (evidenceFiles.length > 0 || Boolean(currentJob.order)) && <p role="status" className="text-xs text-brand-muted">{t('Add remarks to document repair progress.')}</p>}
+              <button type="button" onClick={() => handleSetStatus(selectedStatus)} disabled={isSubmitting || (selectedStatus !== 'resolved' && !updateForm.remarks.trim() && (evidenceFiles.length > 0 || Boolean(currentJob.order)))} className="pw-interactive flex min-h-12 w-full items-center justify-center rounded-xl bg-brand-blue px-4 text-sm font-bold text-white hover:bg-brand-navy disabled:opacity-60 cursor-pointer">{t(isSubmitting ? 'Updating…' : 'Save update')}</button>
               {isSubmitting && (
                 <p className="pt-1 text-center text-[11px] font-semibold text-brand-muted">{t('Updating…')}</p>
               )}

@@ -1,3 +1,4 @@
+import { AreaSelection } from '../../components/admin/AreaSelection'
 import {
   CalendarClock,
   Check,
@@ -211,11 +212,7 @@ function AdminSchedules() {
         if (!active) return
         setBarangays(rows)
         setBarangayError('')
-        setForm((current) => (
-          current.barangay === '' || rows.some((barangay) => barangay.name === current.barangay)
-            ? current
-            : { ...current, barangay: '' }
-        ))
+
       })
       .catch(() => {
         if (active) {
@@ -236,7 +233,7 @@ function AdminSchedules() {
   const barangayOptions = useMemo(() => {
     const names = new Set(barangays.map((barangay) => barangay.name))
     schedules.forEach((schedule) => {
-      if (schedule.barangay) names.add(schedule.barangay)
+      schedule.barangay?.split(',').forEach(name => names.add(name.trim()))
     })
     return ['All barangays', ...names]
   }, [barangays, schedules])
@@ -245,7 +242,7 @@ function AdminSchedules() {
     const search = query.trim().toLowerCase()
     const matchesQuery = !search || [schedule.title, schedule.barangay, schedule.type, schedule.description].some((value) => (value || '').toLowerCase().includes(search))
     // Multi-barangay outages are shown for every barangay filter.
-    const matchesBarangay = barangayFilter === 'All barangays' || !schedule.barangay || schedule.barangay === barangayFilter
+    const matchesBarangay = barangayFilter === 'All barangays' || !schedule.barangay || schedule.barangay?.split(',').some(name => name.trim() === barangayFilter)
     const matchesStatus = statusFilter === 'All' || derivedStatus(schedule) === statusFilter
     return matchesQuery && matchesBarangay && matchesStatus
   }), [schedules, query, barangayFilter, statusFilter])
@@ -593,23 +590,8 @@ function AdminSchedules() {
 
               <div className="grid gap-3.5 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <label htmlFor="schedule-barangay" className="block text-xs font-semibold text-brand-ink">
-                    Affected area <span className="font-normal text-brand-muted">(optional)</span>
-                  </label>
-                  <select
-                    id="schedule-barangay"
-                    name="barangay"
-                    value={form.barangay}
-                    onChange={updateForm}
-                    className="h-10 w-full rounded-xl border border-brand-line bg-white px-3 text-sm text-brand-ink outline-none transition-colors focus:border-brand-blue cursor-pointer"
-                  >
-                    <option value="">Multiple barangays</option>
-                    {barangays.map((barangay) => (
-                      <option key={barangay.code ?? barangay.name} value={barangay.name}>
-                        Brgy. {barangay.name}
-                      </option>
-                    ))}
-                  </select>
+                  <AreaSelection value={form.barangay} areas={barangays} locked={false}
+                    onChange={barangay => setForm(current => ({ ...current, barangay }))} />
                 </div>
 
                 <div className="space-y-1.5">

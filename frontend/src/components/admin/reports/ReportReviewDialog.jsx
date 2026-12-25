@@ -1,3 +1,8 @@
+import { RepairOrders } from './RepairOrders'
+import { IncidentReview } from './IncidentReview'
+import { RepairHistory } from '../../common/RepairActivity'
+import { sameIncident } from '../../../lib/incidents'
+import { useLanguage } from '../../../lib/i18n'
 import {
   AlertCircle,
   AlertTriangle,
@@ -196,6 +201,8 @@ export function ReportDetailsGrid({
 }
 
 export function ReportReviewDialog({
+  reports = [],
+  onOrders,
   selectedReport,
   onClose,
   staff,
@@ -218,6 +225,8 @@ export function ReportReviewDialog({
   onToggleDuplicateFlag,
   onToggleDemoFlag,
 }) {
+  const { t } = useLanguage()
+  const [related, setRelated] = useState([])
   const [isGeneratingDispatch, setIsGeneratingDispatch] = useState(false)
   const [dispatchRecommendation, setDispatchRecommendation] = useState(null)
 
@@ -226,6 +235,7 @@ export function ReportReviewDialog({
   const statusKey = String(
     selectedReport.rawStatus ?? getReportStageMeta(selectedReport).dbStatus,
   ).toLowerCase()
+  const candidates = reports.filter(row => sameIncident(selectedReport, row))
   const matchedCluster = detectedClusters.find(
     (c) => c.masterReportId === selectedReport.id || c.duplicateIds?.includes(selectedReport.id),
   )
@@ -326,7 +336,7 @@ export function ReportReviewDialog({
                   <div className="flex items-center justify-between gap-2">
                     <span className="flex items-center gap-1.5 font-bold text-amber-900 text-xs">
                       <Sparkles className="size-3.5 text-amber-600" aria-hidden="true" />
-                      AI Auto-Detected Duplicate Cluster ({Math.round(matchedCluster.confidence * 100)}% match)
+                      {t('Suggested match')} {matchedCluster.confidence != null && Math.round(matchedCluster.confidence * 100) + '%'}
                     </span>
                     <Badge className="bg-amber-200 text-amber-900 border-0 text-[10px] font-bold">
                       {isMaster ? 'Master Incident' : 'Duplicate Candidate'}
@@ -344,7 +354,7 @@ export function ReportReviewDialog({
                         type="button"
                         size="xs"
                         onClick={onToggleDuplicateFlag}
-                        disabled={isSubmitting}
+                        disabled={isSubmitting || Boolean(selectedReport.masterReference)}
                         className="h-6 rounded-md bg-amber-600 px-2.5 text-[10px] font-bold text-white hover:bg-amber-700 cursor-pointer"
                       >
                         Flag as Duplicate
@@ -361,7 +371,7 @@ export function ReportReviewDialog({
                     Incident Dossier
                   </h3>
                   <div className="flex flex-wrap items-center gap-1.5">
-                    {onToggleDemoFlag && (
+                    {onToggleDemoFlag && !selectedReport.masterReference && !selectedReport.linkedRefs?.length && (
                       <Button
                         type="button"
                         variant="outline"
@@ -383,7 +393,7 @@ export function ReportReviewDialog({
                       variant="outline"
                       size="xs"
                       onClick={onToggleDuplicateFlag}
-                      disabled={isSubmitting}
+                      disabled={isSubmitting || Boolean(selectedReport.masterReference)}
                       className={`gap-1 rounded-lg px-2.5 text-[11px] font-bold cursor-pointer ${
                         selectedReport.isDuplicate
                           ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
@@ -409,6 +419,8 @@ export function ReportReviewDialog({
 
               <Separator className="bg-brand-line" />
 
+              <IncidentReview teamNames={teamNames} staffNames={staffNames} report={selectedReport} candidates={candidates} related={related} setRelated={setRelated} busy={isSubmitting} onVerify={onVerify} />
+              <RepairHistory report={selectedReport} />
               {/* Section 2: Resident Description & Notes */}
               <section>
                 <h3 className="text-[11px] font-bold uppercase tracking-wider text-brand-muted">
@@ -455,7 +467,7 @@ export function ReportReviewDialog({
               )}
 
               {/* Section 4: Field Operations & Dispatch Command (When Verified) */}
-              {statusKey === 'verified' && (
+              {statusKey === 'verified' && !selectedReport.masterReference && (
                 <>
                   <Separator className="bg-brand-line" />
                   <section className="space-y-3.5">
@@ -524,7 +536,9 @@ export function ReportReviewDialog({
                       </div>
                     </div>
 
-                    {/* Dispatch Field Team Selection */}
+                    {selectedReport.managed ? (
+                      <RepairOrders report={selectedReport} staff={staff} teams={teams} staffId={staffId} setStaffId={setStaffId} busy={isSubmitting} save={onOrders} />
+                    ) : (
                     <div className="rounded-xl border border-brand-line bg-brand-paper/30 p-4 space-y-3">
                       <div>
                         <label
@@ -596,6 +610,7 @@ export function ReportReviewDialog({
                         </details>
                       </div>
                     </div>
+                    )}
                   </section>
                 </>
               )}
@@ -757,12 +772,12 @@ export function ReportReviewDialog({
                     </Button>
                     <Button
                       type="button"
-                      onClick={onVerify}
+                      onClick={() => onVerify(related)}
                       disabled={isSubmitting}
                       className="pw-interactive h-9 flex-1 sm:flex-initial gap-1.5 rounded-xl bg-brand-blue px-5 text-xs font-bold text-white shadow-sm hover:bg-brand-navy cursor-pointer"
                     >
                       <Check className="size-4" strokeWidth={2.5} aria-hidden="true" />
-                      Verify report
+                      {related.length ? t('Verify and link ({count})', { count: related.length }) : t('Verify report')}
                     </Button>
                   </div>
                 </div>
@@ -805,9 +820,9 @@ export function ReportReviewDialog({
                 </div>
               )}
 
-              {statusKey === 'verified' && (
+              {statusKey === 'verified' && !selectedReport.masterReference && (
                 <div className="flex items-center justify-between gap-3">
-                  {selectedReport.assignedTeamId && teamNames[selectedReport.assignedTeamId] ? (
+                  {selectedReport.assignedStaffId && !selectedReport.assignedTeamId ? <strong className="text-xs">{staffNames[selectedReport.assignedStaffId]}</strong> : selectedReport.assignedTeamId && teamNames[selectedReport.assignedTeamId] ? (
                     <div className="flex items-center gap-2 text-xs font-semibold text-brand-navy">
                       <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
                       <span>
@@ -832,6 +847,7 @@ export function ReportReviewDialog({
                 </div>
               )}
 
+              {selectedReport.masterReference && statusKey === 'verified' && <Button onClick={onClose}>{t('Close')}</Button>}
               {statusKey === 'resolved' && (
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2 text-xs font-semibold text-emerald-800">

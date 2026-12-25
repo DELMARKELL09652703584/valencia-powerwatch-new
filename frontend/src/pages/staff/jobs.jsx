@@ -1,3 +1,4 @@
+import { OrderSummary, RepairHistory } from '../../components/common/RepairActivity'
 import {
   AlertTriangle,
   Check,
@@ -152,10 +153,11 @@ export default function StaffJobs() {
         report.id,
         statusKey,
         report.assignedStaffId,
-        statusKey === 'resolved' && evidenceFiles.length > 0
-          ? evidenceFiles.map((file) => ({ file, label: 'Resolution evidence', type: file.type }))
+        evidenceFiles.length > 0
+          ? evidenceFiles.map((file) => ({ file, label: t('Repair evidence'), type: file.type }))
           : [],
         {
+          orderId: report.order?.id,
           staffRemarks: updateForm.remarks.trim(),
           restorationEta: updateForm.eta.trim(),
           staffName: userProfile?.fullName,
@@ -174,7 +176,7 @@ export default function StaffJobs() {
         updateResult.queued
           ? t('Update saved offline — will sync automatically when connected.')
           : statusKey === 'resolved'
-            ? t('Marked as resolved. Live location sharing stopped.')
+            ? t('Work completed. Live location sharing stopped.')
             : t('Status updated: In field.'),
       )
     } catch (error) {
@@ -186,7 +188,7 @@ export default function StaffJobs() {
 
   const jobs = filteredJobs
   const openStatus = (report) => {
-    setUpdateForm({ remarks: report.staffRemarks || '', eta: report.restorationEta || '' })
+    setUpdateForm({ remarks: '', eta: report.restorationEta || '' })
     setSelectedStatus(report.tone === 'resolved' ? 'resolved' : 'verified')
     setStatusJob(report)
   }
@@ -315,7 +317,7 @@ export default function StaffJobs() {
                   </span>
                 </div>
 
-                {/* Unified 5-Stage Progress */}
+                <OrderSummary report={report} />
                 <ReportTimeline progress={report.progress} tone={report.tone} />
 
                 {/* Step Subtitle Caption */}
@@ -430,6 +432,7 @@ export default function StaffJobs() {
 
             <EvidenceGallery photos={reviewJob.photos} />
             <StaffActivityRecord report={reviewJob} />
+            <RepairHistory report={reviewJob} />
             <LinkedReports report={reviewJob} reports={reports} />
 
             {reviewJob.tone !== 'resolved' && (
@@ -508,8 +511,8 @@ export default function StaffJobs() {
                 )
               })}
               <ResolutionEvidenceInput files={evidenceFiles} onChange={setEvidenceFiles} disabled={isSubmitting} />
-              {selectedStatus !== 'resolved' && evidenceFiles.length > 0 && <p role="status" className="text-xs text-brand-muted">{t('Proof can only be saved with a resolved update. Remove the attachment or select Resolved.')}</p>}
-              <button type="button" onClick={() => handleSetStatus(statusJob, selectedStatus)} disabled={isSubmitting || (selectedStatus !== 'resolved' && evidenceFiles.length > 0)} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-brand-blue px-4 text-sm font-bold text-white disabled:opacity-60">{t(isSubmitting ? 'Updating…' : 'Save update')}</button>
+              {selectedStatus !== 'resolved' && !updateForm.remarks.trim() && (evidenceFiles.length > 0 || Boolean(statusJob.order)) && <p role="status" className="text-xs text-brand-muted">{t('Add remarks to document repair progress.')}</p>}
+              <button type="button" onClick={() => handleSetStatus(statusJob, selectedStatus)} disabled={isSubmitting || (selectedStatus !== 'resolved' && !updateForm.remarks.trim() && (evidenceFiles.length > 0 || Boolean(statusJob.order)))} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-brand-blue px-4 text-sm font-bold text-white disabled:opacity-60">{t(isSubmitting ? 'Updating…' : 'Save update')}</button>
               {isSubmitting && (
                 <p className="pt-1 text-center text-[11px] font-semibold text-brand-muted">{t('Updating…')}</p>
               )}

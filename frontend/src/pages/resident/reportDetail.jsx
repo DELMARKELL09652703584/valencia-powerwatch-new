@@ -1,3 +1,6 @@
+import { IssueTags } from '../../components/common/IncidentFields'
+import { ResidentWork } from '../../components/common/RepairActivity'
+import { useIncidentRefresh } from '../../lib/useIncidentRefresh'
 import { ChevronLeft, Copy, Image as ImageIcon, MapPin, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Skeleton } from '../../components/ui/skeleton'
@@ -44,6 +47,10 @@ export default function ResidentReportDetail({ reportId }) {
   const [loadError, setLoadError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
 
+  useIncidentRefresh(report?.managed ? reportId : null, async () => {
+    const latest = await loadReport(reportId)
+    if (latest?.id === reportId) setReport(previous => previous?.id === latest.id ? latest : previous)
+  })
   useEffect(() => {
     let active = true
 
@@ -160,14 +167,14 @@ export default function ResidentReportDetail({ reportId }) {
                   {t('A field staff member confirmed arrival at the reported pin.')}
                 </p>
               )}
-              {report.isDuplicate && (
+              {report.masterReference && (
                 <div
                   role="note"
                   className="mt-3.5 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-amber-950"
                 >
                   <Copy className="mt-0.5 size-4 shrink-0 text-amber-700" aria-hidden="true" />
                   <div className="min-w-0 text-[11px] leading-4 sm:text-xs sm:leading-5">
-                    <p className="font-bold">{t('Marked as duplicate report')}</p>
+                    <p className="font-bold">{t('Linked to incident {id}', { id: report.masterReference })}</p>
                     <p className="mt-0.5 text-amber-900/90">
                       {t('An administrator linked this report to an existing incident in the same area so field crews can coordinate a single response. Updates on the incident still apply here.')}
                     </p>
@@ -175,11 +182,12 @@ export default function ResidentReportDetail({ reportId }) {
                 </div>
               )}
             </article>
-
-            {isVerifiedWorkflowStage(report.tone) && <StaffTrackingMap report={report} />}
+            <ResidentWork report={report} />
+            {!report.masterReference && isVerifiedWorkflowStage(report.tone) && <StaffTrackingMap report={report} />}
 
             <section className="rounded-2xl border border-brand-line bg-white p-3.5 sm:p-5" aria-labelledby="report-info-heading">
               <h2 id="report-info-heading" className="text-sm font-extrabold text-brand-navy">{t('What you reported')}</h2>
+              <IssueTags value={report.issueTags} />
               <dl className="mt-3 grid gap-3 text-xs sm:grid-cols-2">
                 {[
                   [t('Type'), t(report.outageType)],

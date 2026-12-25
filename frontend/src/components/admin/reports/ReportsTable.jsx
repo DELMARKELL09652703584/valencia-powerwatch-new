@@ -62,7 +62,7 @@ export function ReportsTable({
     {!isLoading && !loadError && visibleReports.length > 0 && (
       <div className="space-y-3 bg-brand-paper/60 p-3 lg:hidden" aria-label="Report list">
         {visibleReports.map((report) => {
-          const assigned = teamNames[report.assignedTeamId] || staffNames[report.assignedStaffId] || 'Unassigned'
+          const assigned = report.masterReference || report.teamIds?.map(id => teamNames[id]).join(', ') || teamNames[report.assignedTeamId] || staffNames[report.assignedStaffId] || 'Unassigned'
           const suggestedDuplicate = detectedClusters.some((cluster) => cluster.duplicateIds?.includes(report.id))
           return (
             <article key={report.id} className="pw-fade-up rounded-2xl border border-brand-line bg-white p-4 shadow-sm">
@@ -294,7 +294,9 @@ export function ReportsTable({
                 </TableCell>
 
                 <TableCell className="hidden px-2.5 md:table-cell">
-                  {report.assignedTeamId && teamNames[report.assignedTeamId] ? (
+                  {report.masterReference || report.teamIds?.length > 1 ? (
+                    <span className="text-xs font-semibold text-brand-blue">{report.masterReference || report.teamIds.map(id => teamNames[id]).join(', ')}</span>
+                  ) : report.assignedTeamId && teamNames[report.assignedTeamId] ? (
                     <span
                       className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-800"
                       title={teamNames[report.assignedTeamId]}

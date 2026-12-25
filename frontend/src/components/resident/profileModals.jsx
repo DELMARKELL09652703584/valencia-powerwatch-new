@@ -1,39 +1,7 @@
 import { Check, X, MapPin } from 'lucide-react'
 import { languages, useLanguage } from '../../lib/i18n'
 
-const valenciaBarangays = [
-  'Guinoyuran',
-  'Poblacion',
-  'Bagontapay',
-  'Bantuanon',
-  'Barobo',
-  'Batangan',
-  'Catumbalon',
-  'Colonia',
-  'Concepcion',
-  'Dagat-Kidavao',
-  'Dampas',
-  'Datu Salumay',
-  'Kahaponan',
-  'Laligan',
-  'Lilingayon',
-  'Lourdes',
-  'Lumbayao',
-  'Lumbo',
-  'Lurugan',
-  'Mabuhay',
-  'Mailag',
-  'Mt. Nebo',
-  'Musuan',
-  'Pinatilan',
-  'San Carlos',
-  'San Isidro',
-  'Sinayawan',
-  'Sugod',
-  'Tongantongan',
-  'Tugaya',
-  'Vintar',
-]
+import { valenciaBarangays } from '../../lib/geo'
 
 export function ResidentProfileModals({
   activeModal,

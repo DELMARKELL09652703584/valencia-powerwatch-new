@@ -141,7 +141,9 @@ export default function ResidentNotifications() {
           body: row.body,
           when: row.createdAt,
           read: !isUnreadOnArrival,
-          href: row.reportReference ? `/community/reports/${row.reportReference}` : null,
+          href: row.reportReference ? '/community/reports/' + row.reportReference
+            : row.type === 'schedule' ? '/community/schedule'
+              : row.type === 'announcement' ? '/community/announcements' : null,
         }
       }),
     ]
@@ -150,6 +152,7 @@ export default function ResidentNotifications() {
 
     if (preferences?.outageAlerts !== false) {
       announcements.forEach((row) => {
+        if (stored.some(entry => entry.type === 'announcement' && entry.title.endsWith(row.title))) return
         const isRead =
           arrivalLastSeen > 0
             ? new Date(row.publishedAt).getTime() <= arrivalLastSeen
@@ -169,6 +172,7 @@ export default function ResidentNotifications() {
 
     if (preferences?.scheduledReminders) {
       schedules.forEach((row) => {
+        if (stored.some(entry => entry.type === 'schedule' && entry.title === row.title && entry.body.includes(row.date))) return
         list.push({
           id: `schedule-${row.id}`,
           kind: 'schedule',

@@ -1,5 +1,4 @@
 import { supabase } from './supabase'
-import { formatErrorMessage } from './errors'
 
 function requireClient() {
   if (!supabase) throw new Error('Supabase is not configured.')
@@ -61,26 +60,10 @@ export async function updateAdminUser(id, fields) {
   if ('idNumber' in fields) payload.id_number = (fields.idNumber || '').trim() || null
   if ('position' in fields) payload.position = (fields.position || '').trim() || null
   if ('teamId' in fields || 'barangayCode' in fields) {
-    const { error } = await client.rpc('set_staff_assignment', {
-      p_user_id: id,
-      p_team_id: fields.teamId || null,
-      p_barangay_code: fields.barangayCode || null,
-    })
-    if (error) throw error
+    payload.team_id = fields.teamId || null
+    payload.coverage_barangay_code = fields.barangayCode || null
   }
-
-  if (Object.keys(payload).length === 0) throw new Error('Nothing to update.')
-
-  let { data, error } = await client
-    .from('users')
-    .update(payload)
-    .eq('id', id)
-    .select('*')
-    .single()
-
-  if (error && ('teamId' in fields || 'barangayCode' in fields)) {
-    throw new Error(`Assignment was saved, but profile details were not: ${formatErrorMessage(error, 'check profile permissions.')}`)
-  }
+  const { data, error } = await client.rpc('edit_staff_profile', { p_id: id, p_fields: payload })
   if (error) throw error
   return toAdminUser(data)
 }

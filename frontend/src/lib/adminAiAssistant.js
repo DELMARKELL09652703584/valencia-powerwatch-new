@@ -1,10 +1,11 @@
+import { candidateGroups } from './incidents'
 // Valencia PowerWatch — Admin AI Assistant Suite
 // Powers AI Duplicate Incident Clustering, Public Advisory Trilingual Generation,
 // Smart Dispatch & Restoration ETA Prediction, and Executive Situation Briefings.
 import { executeGeminiRequest, isAiEndpointConfigured } from './aiClient'
 
 /**
- * Helper to call Gemini via secure backend proxy (or optional client key) with JSON response format
+ * Helper to call Gemini via authenticated backend proxy with JSON response format
  */
 async function callGeminiJson({ systemInstruction, prompt, temperature = 0.2 }) {
   if (!isAiEndpointConfigured()) return null
@@ -37,35 +38,13 @@ async function callGeminiJson({ systemInstruction, prompt, temperature = 0.2 }) 
 export async function detectDuplicateClusters({ reports = [] }) {
   if (!reports || reports.length < 2) return []
 
-  // Pre-filter: Group candidates that share the same barangay and occurred within 3 hours
-  const activeReports = reports.filter(
-    (r) => String(r.status || '').toLowerCase() !== 'rejected',
-  )
-
-  const barangayGroups = {}
-  activeReports.forEach((report) => {
-    const bg = report.barangay || 'Unknown'
-    if (!barangayGroups[bg]) barangayGroups[bg] = []
-    barangayGroups[bg].push(report)
-  })
-
-  const candidatePairs = []
-  Object.entries(barangayGroups).forEach(([bg, group]) => {
-    if (group.length > 1) {
-      candidatePairs.push({
-        barangay: bg,
-        items: group.slice(0, 8).map((r) => ({
-          id: r.id,
-          outageType: r.outageType,
-          notes: r.notes || r.description || '',
-          landmark: r.landmark || '',
-          createdAt: r.createdAt || r.date || '',
-          components: r.aiVerification?.detectedComponents || [],
-          priority: r.priority,
-        })),
-      })
-    }
-  })
+  const candidatePairs = candidateGroups(reports).map(group => ({
+    barangay: group[0].barangay,
+    items: group.map(r => ({
+      id: r.id, outageType: r.outageType, createdAt: r.createdAt, priority: r.priority,
+      components: r.aiVerification?.detectedComponents || [],
+    })),
+  }))
 
   if (candidatePairs.length === 0) return []
 
@@ -97,33 +76,16 @@ If no duplicates are found, return { "clusters": [] }.
   const prompt = `Analyze these candidate groups from Valencia City:\n${JSON.stringify(candidatePairs, null, 2)}`
   const result = await callGeminiJson({ systemInstruction, prompt })
 
-  if (result && Array.isArray(result.clusters)) {
-    return result.clusters.filter((c) => c.duplicateIds?.length > 0)
-  }
-
-  // Fallback heuristic: If Gemini is offline, cluster reports in the same barangay sharing the same outage type
-  const fallbackClusters = []
-  candidatePairs.forEach(({ barangay, items }) => {
-    const typeMap = {}
-    items.forEach((item) => {
-      const type = item.outageType || 'General'
-      if (!typeMap[type]) typeMap[type] = []
-      typeMap[type].push(item.id)
-    })
-    Object.entries(typeMap).forEach(([, ids]) => {
-      if (ids.length > 1) {
-        fallbackClusters.push({
-          barangay,
-          masterReportId: ids[0],
-          duplicateIds: ids.slice(1),
-          confidence: 0.85,
-          reason: `Reports share the same barangay (${barangay}) and outage type submitted in close succession.`,
-        })
-      }
-    })
+  // AI explains candidate groups. Only locally validated report IDs can be acted on.
+  return candidatePairs.map(({ barangay, items }) => {
+    const [masterReportId, ...duplicateIds] = items.map(row => row.id)
+    const hint = Array.isArray(result?.clusters) && result.clusters.find(c => c?.masterReportId === masterReportId)
+    return {
+      barangay, masterReportId, duplicateIds,
+      confidence: Number.isFinite(hint?.confidence) ? Math.max(0, Math.min(1, hint.confidence)) : null,
+      reason: typeof hint?.reason === 'string' ? hint.reason : '',
+    }
   })
-
-  return fallbackClusters
 }
 
 /**

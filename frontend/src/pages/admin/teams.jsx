@@ -1,3 +1,4 @@
+import { Personnel } from '../../components/admin/Personnel'
 import {
   AlertTriangle,
   Check,
@@ -43,7 +44,7 @@ import {
 
 function TeamStatusBadge({ status, activeJobCount }) {
   const s = String(status || '').toLowerCase()
-  if (s === 'dispatched' || activeJobCount > 0) {
+  if (s === 'dispatched' || (activeJobCount > 0 && s !== 'offline')) {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-brand-blue">
         <span className="size-1.5 rounded-full bg-brand-blue animate-pulse" />
@@ -114,9 +115,10 @@ export default function AdminTeams() {
 
     async function fetchData() {
       if (!supabase) return [[], []]
-      const [teamsData, { data: staffData }] = await Promise.all([
+      const [teamsData, { data: staffData }, { data: orders }] = await Promise.all([
         loadTeams(),
-        supabase.from('users').select('id, full_name, email, position').neq('role', 'resident'),
+        supabase.from('users').select('id, full_name, email, position, is_active, team_id, notification_preferences').eq('role', 'staff'),
+        supabase.from('job_orders').select('team_id, staff_id').eq('state', 'assigned'),
       ])
 
       const staffFormatted = (staffData || []).map((u) => ({
@@ -124,6 +126,10 @@ export default function AdminTeams() {
         name: u.full_name || u.email?.split('@')[0] || 'Staff',
         email: u.email,
         position: u.position || '',
+        active: u.is_active,
+        teamId: u.team_id,
+        onDuty: u.notification_preferences?.staff?.onDuty !== false && !teamsData.some(team => team.id === u.team_id && team.status === 'offline'),
+        jobs: (orders ?? []).filter(j => j.staff_id === u.id || (u.team_id && j.team_id === u.team_id)).length,
       }))
 
       return [teamsData, staffFormatted]
@@ -303,7 +309,7 @@ export default function AdminTeams() {
               }
             />
 
-            {/* Main Table / Grid Card matching barangay.jsx */}
+            <Personnel staff={staffList} teams={teams} reload={reload} />
             <section className="pw-card pw-fade-up pw-stagger-1 overflow-hidden">
               {/* Filter Toolbar */}
               <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between border-b border-brand-line">

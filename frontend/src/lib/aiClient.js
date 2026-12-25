@@ -6,21 +6,13 @@ function getBackendUrl() {
   return import.meta.env?.VITE_POWERWATCH_API_URL?.trim().replace(/\/+$/, '') || ''
 }
 
-function getClientGeminiKey() {
-  const rawKey = import.meta.env?.VITE_GEMINI_API_KEY || ''
-  return (rawKey.includes('VITE_') ? rawKey.split('VITE_')[0] : rawKey).trim()
-}
-
 function getModelName() {
   const raw = import.meta.env?.VITE_GEMINI_MODEL || DEFAULT_MODEL
   return raw.trim() || DEFAULT_MODEL
 }
 
-/**
- * Returns true when either the secure backend AI proxy or an optional client Gemini key is present.
- */
 export function isAiEndpointConfigured() {
-  return Boolean(getBackendUrl() || getClientGeminiKey())
+  return Boolean(getBackendUrl())
 }
 
 async function getAccessToken() {
@@ -33,11 +25,7 @@ async function getAccessToken() {
   }
 }
 
-/**
- * Calls Gemini via the authenticated Express backend proxy first so production
- * deployments never expose GEMINI_API_KEY in client JS bundles, falling back to
- * an optional client key only if provided.
- */
+// All model requests use the authenticated API. Callers retain local rule fallbacks.
 export async function executeGeminiRequest({
   contents,
   systemInstruction,
@@ -76,48 +64,11 @@ export async function executeGeminiRequest({
           return { ok: false, data: null, status: response.status, via: 'proxy' }
         }
       } catch {
-        // Fall through to optional client key when proxy is unreachable
+        // Use the caller's offline fallback.
       }
     }
   }
-
-  const clientKey = getClientGeminiKey()
-  if (!clientKey) {
-    return { ok: false, data: null, status: 503, via: 'unconfigured' }
-  }
-
-  const requestBody = Array.isArray(contents) && contents.length > 0
-    ? { contents, generationConfig }
-    : {
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              ...(systemInstruction ? [{ text: systemInstruction }] : []),
-              { text: prompt || '' },
-            ],
-          },
-        ],
-        generationConfig,
-      }
-
-  try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${clientKey}`
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(requestBody),
-      signal: AbortSignal.timeout(timeoutMs),
-    })
-
-    if (!response.ok) {
-      return { ok: false, data: null, status: response.status, via: 'direct' }
-    }
-    const data = await response.json()
-    return { ok: true, data, status: response.status, via: 'direct' }
-  } catch {
-    return { ok: false, data: null, status: 0, via: 'direct' }
-  }
+  return { ok: false, data: null, status: 503, via: 'unconfigured' }
 }
 
 /**

@@ -392,11 +392,6 @@ export async function dismissOutboxItem(id, { userId = activeUserId, storage = d
 }
 
 function formatOfflineFailure(error) {
-  if (error?.code === 'ALREADY_REPORTED') {
-    return error.existingReference
-      ? `You already reported this incident (${error.existingReference}). Duplicate submissions are not allowed.`
-      : 'You already reported this incident. Duplicate submissions are not allowed.'
-  }
   return formatErrorMessage(error, 'This offline update could not be synced.')
 }
 
@@ -415,7 +410,7 @@ async function runSingleOutboxItem(item, executors) {
       item.payload.status,
       item.payload.assignedStaffId,
       resolutionFiles,
-      item.payload.extra ?? {},
+      { ...item.payload.extra, offlineActionId: item.id },
     )
   }
   throw new Error(`Unsupported offline action: ${item.kind}`)
@@ -572,6 +567,7 @@ export function toOfflinePendingReport(item) {
     progress: meta.progress,
     statusSummary: meta.summary,
     outageType: payload.outageType || 'Power interruption',
+    issueTags: payload.issueTags ?? [],
     priority: payload.priority || 'medium',
     startedTime: payload.startedTime || '',
     notes: payload.notes || '',

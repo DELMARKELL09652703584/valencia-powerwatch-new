@@ -1,3 +1,4 @@
+import { isPushEndpoint, startAlertWorker } from "./alertWorker.js"
 import express from "express"
 import dotenv from "dotenv"
 import { setVapidDetails, sendNotification } from "web-push"
@@ -28,7 +29,7 @@ const vapidSubject = process.env.WEB_PUSH_SUBJECT?.trim() || "mailto:admin@valen
 const webPushWebhookUrl = process.env.WEB_PUSH_WEBHOOK_URL?.trim() || ""
 const smsWebhookUrl = process.env.ALERT_SMS_WEBHOOK_URL?.trim() || ""
 const emailWebhookUrl = process.env.ALERT_EMAIL_WEBHOOK_URL?.trim() || ""
-const geminiApiKey = (process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || "").trim()
+const geminiApiKey = (process.env.GEMINI_API_KEY || "").trim()
 const defaultGeminiModel = (process.env.GEMINI_MODEL || process.env.VITE_GEMINI_MODEL || "gemini-2.5-flash").trim()
 
 const nativePushReady = Boolean(vapidPublicKey && vapidPrivateKey)
@@ -48,7 +49,7 @@ if (!supabaseUrl || !supabaseKey) {
 
 const authOptions = { persistSession: false, autoRefreshToken: false }
 const supabase = createClient(supabaseUrl, supabaseKey, { auth: authOptions })
-const announcementColumns = "id, title, body, barangay, category, published_at, created_at"
+const announcementColumns = "id, title, body, barangay, category, published_at, created_at, is_demo"
 
 // Lightweight in-memory rate limit for public assistant requests per IP.
 const chatBuckets = new Map()
@@ -77,6 +78,7 @@ function resolveNotificationUrl(eventType, reportReference) {
   if (reportReference) {
     return `/community/reports/${encodeURIComponent(reportReference)}`
   }
+  if (eventType === "scheduled_advisory") return "/community/schedule"
   if (eventType === "emergency_advisory") return "/community/announcements"
   return "/community/notifications"
 }
@@ -211,6 +213,7 @@ async function sendNativeWebPushBatch(client, pushSubs, payload) {
             keys: { p256dh: sub.p256dh, auth: sub.auth },
           },
           JSON.stringify(payload),
+          { timeout: 10000 },
         )
         sentCount += 1
       } catch (err) {
@@ -239,6 +242,25 @@ async function sendNativeWebPushBatch(client, pushSubs, payload) {
   }
 }
 
+const workerEnabled = process.env.POWERWATCH_ALERT_WORKER === "true" && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY)
+let wakeWorker
+if (workerEnabled) {
+  const worker = createClient(supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: authOptions })
+  wakeWorker = startAlertWorker(worker, (devices, payload, recipients) => {
+    if (webPushWebhookUrl) return sendWebhookAlert(webPushWebhookUrl, { ...payload, ...recipients, subscriptions: devices })
+    if (nativePushReady) return sendNativeWebPushBatch(worker, devices, payload)
+    return { status: "skipped", providerMessage: "Web Push not configured" }
+  }, Boolean(webPushWebhookUrl), row => {
+    const notice = { deliveryId: row.id, eventType: row.event_type, barangay: row.barangay }
+    if (row.channel === "sms") return sendWebhookAlert(smsWebhookUrl, {
+      ...notice, to: row.recipient_contact, recipientName: row.recipient_label, title: row.title, message: row.body,
+    })
+    return sendWebhookAlert(emailWebhookUrl, {
+      ...notice, to: [row.recipient_contact], subject: row.title, text: row.body,
+    })
+  })
+}
+
 app.post("/api/alerts/dispatch", smallJson, async (req, res) => {
   res.set("Cache-Control", "no-store")
 
@@ -263,6 +285,15 @@ app.post("/api/alerts/dispatch", smallJson, async (req, res) => {
       .maybeSingle()
 
     if (profileError) throw profileError
+    // Staff may wake the queue but cannot choose recipients or message content.
+    if (req.body?.eventType === "process_queue") {
+      if (!profile?.is_active || !["admin", "staff"].includes(profile.role)) {
+        return res.status(403).json({ error: "Active staff or admin required." })
+      }
+      if (!wakeWorker) return res.status(503).json({ error: "Alert worker is disabled." })
+      void wakeWorker()
+      return res.status(202).json({ ok: true, queued: true })
+    }
     if (profile?.role !== "admin" || !profile.is_active) {
       return res.status(403).json({ error: "An active administrator account is required." })
     }
@@ -284,14 +315,33 @@ app.post("/api/alerts/dispatch", smallJson, async (req, res) => {
     const logs = []
     const ids = [...new Set(Array.isArray(recipientUserIds) ? recipientUserIds.filter(Boolean) : [])]
 
-    if (ids.length > 0) {
+    const advisory = ["emergency_advisory", "scheduled_advisory"].includes(eventType)
+    if (advisory && wakeWorker) {
+      void wakeWorker()
+      return res.status(202).json({ ok: true, queued: true, deliveries: [] })
+    }
+    const areas = String(barangay || "").split(",").map(name => name.trim().toLowerCase()).filter(Boolean)
+    if (!workerEnabled && !ids.length && advisory) {
+      const query = client.from("users").select("id,address,notification_preferences").eq("role", "resident").eq("is_active", true)
+      const { data: residents, error } = await query
+      if (error) throw error
+      for (const resident of residents || []) {
+        const prefs = resident.notification_preferences || {}
+        if (prefs.devicePushEnabled === false || prefs.outageAlerts === false) continue
+        if (areas.length && !areas.includes(String(resident.address || "").trim().toLowerCase())) continue
+        ids.push(resident.id)
+      }
+    }
+    if (ids.length > 0 && !(workerEnabled && ["dispatch", "emergency_advisory"].includes(eventType))) {
       const { data: subs } = await client
         .from("push_subscriptions")
         .select("user_id, endpoint, p256dh, auth, mode")
         .in("user_id", ids)
         .eq("is_active", true)
 
-      const pushSubs = (subs ?? []).filter((sub) => sub.mode === "webpush")
+      // A custom relay accepts its own provider's subscription identifiers.
+      // Direct VAPID sends can only connect to supported browser push services.
+      const pushSubs = (subs ?? []).filter((sub) => sub.mode === "webpush" && (webPushWebhookUrl || isPushEndpoint(sub.endpoint)))
       if (pushSubs.length > 0) {
         let pushOutcome
         if (webPushWebhookUrl) {
@@ -301,6 +351,7 @@ app.post("/api/alerts/dispatch", smallJson, async (req, res) => {
             body: cleanBody,
             reportReference,
             subscriptions: pushSubs,
+            recipientUserIds: ids,
           })
         } else if (nativePushReady) {
           pushOutcome = await sendNativeWebPushBatch(client, pushSubs, {
@@ -331,14 +382,15 @@ app.post("/api/alerts/dispatch", smallJson, async (req, res) => {
       }
     }
 
-    if (barangay) {
+    const targets = String(barangay || "").split(",").map(name => name.trim()).filter(Boolean)
+    for (const target of new Set(targets)) {
       const { data: brgy } = await client
         .from("barangays")
         .select("name, captain, contact_number")
-        .ilike("name", String(barangay).trim())
+        .eq("name", target)
         .maybeSingle()
 
-      if (brgy?.contact_number) {
+      if (brgy?.contact_number && brgy.contact_number !== "+63 917 000 0000") {
         const smsOutcome = await sendWebhookAlert(smsWebhookUrl, {
           eventType,
           to: brgy.contact_number,
@@ -364,7 +416,7 @@ app.post("/api/alerts/dispatch", smallJson, async (req, res) => {
     }
 
     const emailList = [...new Set(Array.isArray(recipientEmails) ? recipientEmails.filter(Boolean) : [])]
-    if (emailWebhookUrl && (emailList.length > 0 || eventType === "emergency_advisory")) {
+    if (emailWebhookUrl && (emailList.length > 0 || advisory)) {
       const emailOutcome = await sendWebhookAlert(emailWebhookUrl, {
         eventType,
         to: emailList,

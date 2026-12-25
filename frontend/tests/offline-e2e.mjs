@@ -429,6 +429,8 @@ try {
   // Fill Step 2 Details
   await page.locator('select').first().selectOption('transformer-issue')
   await page.locator('select').nth(1).selectOption('high')
+  await page.getByLabel('Sparks or smoke').check()
+  await page.getByLabel('Flickering lights').check()
   await page.locator('textarea').fill('Transformer sparking heavily during zero cell signal in Guinoyuran')
   await page.getByRole('button', { name: 'Next', exact: true }).click()
 
@@ -484,6 +486,7 @@ try {
   assert.equal(syncedReport.landmark, 'Beside Guinoyuran Barangay Hall')
   assert.equal(syncedReport.notes, 'Transformer sparking heavily during zero cell signal in Guinoyuran')
   assert.equal(syncedReport.priority, 'high')
+  assert.deepEqual(syncedReport.issue_tags, ['sparks', 'flickering'])
   assert.equal(syncedReport.submitted_offline, true)
   assert.ok(syncedReport.client_submission_id, 'client_submission_id idempotency key must be sent')
   assert.equal(syncedReport.photos.length, 1, 'Attached photo must be uploaded and linked')

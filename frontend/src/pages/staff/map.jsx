@@ -583,6 +583,7 @@ export default function StaffMap() {
         cardJob.assignedStaffId,
         evidenceFiles.map((file) => ({ file, label: 'Resolution evidence', type: file.type })),
         {
+          orderId: cardJob.order?.id,
           staffName: userProfile?.fullName,
           teamName: userProfile?.teamName,
           assignedTeamId: cardJob.assignedTeamId,
@@ -597,7 +598,7 @@ export default function StaffMap() {
       showToast(
         updateResult.queued
           ? t('Resolution saved offline — will sync automatically when connected.')
-          : t('Marked as resolved. Live location sharing stopped.'),
+          : t('Work completed. Live location sharing stopped.'),
       )
     } catch (error) {
       showToast(t(formatErrorMessage(error, 'We could not update this report. Check your connection and try again.')))
@@ -1060,7 +1061,7 @@ export default function StaffMap() {
                       disabled={isSubmitting}
                       className="pw-interactive flex h-11 items-center justify-center rounded-2xl bg-brand-yellow px-3 text-xs font-bold text-brand-navy shadow-xs hover:bg-[#f5cb00] disabled:opacity-60 cursor-pointer"
                     >
-                      {t('Mark resolved')}
+                      {cardJob.order ? t('Complete work order') : t('Mark resolved')}
                     </button>
                   </div>
 

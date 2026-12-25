@@ -124,7 +124,7 @@ export function ResolutionEvidenceInput({
         <div className="flex flex-col justify-center min-w-[120px] max-w-[200px] pr-1">
           <span className={`text-xs font-bold leading-snug truncate ${dark ? 'text-white' : 'text-brand-navy'}`}>
             {fileList.length === 0
-              ? t('Attach proof of fix')
+              ? t('Repair evidence')
               : t('{count} of {max} attached', { count: fileList.length, max: maxFiles })}
           </span>
           <span className={`text-[11px] leading-tight mt-0.5 truncate ${dark ? 'text-brand-line' : 'text-brand-muted'}`}>

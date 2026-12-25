@@ -76,7 +76,7 @@ function ReportCard({ report, onDismissOffline, style }) {
           )}
         </div>
       )}
-      {report.isDuplicate && (
+      {report.masterReference && (
         <p className="mt-2.5 flex items-start gap-1.5 rounded-xl border border-amber-200 bg-amber-50/90 px-2.5 py-2 text-[11px] font-medium leading-4 text-amber-900 sm:text-xs sm:leading-5">
           <Copy className="mt-0.5 size-3.5 shrink-0 text-amber-700" aria-hidden="true" />
           <span>{t('Linked to an existing report in your area — crews are coordinating one response.')}</span>

@@ -43,13 +43,13 @@ export async function loadActiveReportCounts() {
 
   const { data, error } = await supabase
     .from('reports')
-    .select('barangay')
+    .select('barangay, master_reference')
     .in('status', ['pending', 'verified'])
 
   if (error) return {}
 
   return (data ?? []).reduce((counts, row) => {
-    if (row.barangay) counts[row.barangay] = (counts[row.barangay] ?? 0) + 1
+    if (row.barangay && !row.master_reference) counts[row.barangay] = (counts[row.barangay] ?? 0) + 1
     return counts
   }, {})
 }

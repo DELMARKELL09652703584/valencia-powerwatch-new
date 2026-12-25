@@ -46,7 +46,7 @@ stable
 as $$
   select exists (
     select 1 from public.users
-    where id = (select auth.uid()) and role = 'admin'
+    where id = (select auth.uid()) and role = 'admin' and is_active
   );
 $$;
 

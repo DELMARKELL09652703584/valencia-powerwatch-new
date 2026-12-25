@@ -1,3 +1,4 @@
+import { ResidentVerification } from '../../components/common/ResidentVerification'
 import {
   Calendar,
   Check,
@@ -292,6 +293,8 @@ export default function ResidentProfile() {
             <Pencil className="size-4.5" />
           </button>
         </section>
+
+        <ResidentVerification key={userId} userId={userId} />
 
         {/* ACCOUNT SECTION */}
         <section className="pw-fade-up pw-stagger-1 mt-6">

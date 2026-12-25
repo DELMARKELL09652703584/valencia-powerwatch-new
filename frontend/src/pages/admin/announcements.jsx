@@ -1,3 +1,5 @@
+import { AreaSelection } from '../../components/admin/AreaSelection'
+import { AdvisoryDrafts, PublishingSetting } from '../../components/admin/AdvisoryDrafts'
 import { Check, Megaphone, Pencil, Plus, Search, Sparkles, Trash2, X, XCircle } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import AdminNavbar from '../../components/admin/navbar'
@@ -120,6 +122,7 @@ export default function AdminAnnouncements() {
   const [pageSize, setPageSize] = useState(10)
   const [isFormOpen, setIsFormOpen] = useState(initialData.isOpen)
   const [editingId, setEditingId] = useState(null)
+  const [draftId, setDraftId] = useState(null)
   const [deletingAnnouncement, setDeletingAnnouncement] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -150,8 +153,8 @@ export default function AdminAnnouncements() {
           ...prev,
           title: result.title || prev.title,
           body: result.body || prev.body,
-          category: result.category || prev.category,
-          barangay: result.barangay || prev.barangay,
+          category: draftId ? prev.category : result.category || prev.category,
+          barangay: draftId ? prev.barangay : result.barangay || prev.barangay,
         }))
         showToast('AI draft generated! You can review or edit.')
       }
@@ -206,11 +209,7 @@ export default function AdminAnnouncements() {
         if (!active) return
         setBarangays(rows)
         setBarangayError('')
-        setForm((current) => (
-          current.barangay === '' || rows.some((barangay) => barangay.name === current.barangay)
-            ? current
-            : { ...current, barangay: '' }
-        ))
+
       })
       .catch(() => {
         if (active) {
@@ -230,7 +229,7 @@ export default function AdminAnnouncements() {
   const barangayOptions = useMemo(() => {
     const names = new Set(barangays.map((barangay) => barangay.name))
     announcements.forEach((announcement) => {
-      if (announcement.barangay) names.add(announcement.barangay)
+      announcement.barangay?.split(',').forEach(name => names.add(name.trim()))
     })
     return ['All barangays', ...names]
   }, [barangays, announcements])
@@ -239,7 +238,7 @@ export default function AdminAnnouncements() {
     const search = query.trim().toLowerCase()
     const matchesQuery = !search || [announcement.title, announcement.body, announcement.barangay, announcement.category].some((value) => (value || '').toLowerCase().includes(search))
     const matchesCategory = categoryFilter === 'All categories' || announcement.category === categoryFilter
-    const matchesBarangay = barangayFilter === 'All barangays' || announcement.barangay === barangayFilter
+    const matchesBarangay = barangayFilter === 'All barangays' || announcement.barangay?.split(',').some(name => name.trim() === barangayFilter)
     return matchesQuery && matchesCategory && matchesBarangay
   }), [announcements, query, categoryFilter, barangayFilter])
 
@@ -255,6 +254,7 @@ export default function AdminAnnouncements() {
   }
 
   function openCreate() {
+    setDraftId(null)
     setEditingId(null)
     setForm(emptyForm())
     setFormError('')
@@ -262,6 +262,7 @@ export default function AdminAnnouncements() {
   }
 
   function openEdit(announcement) {
+    setDraftId(null)
     setEditingId(announcement.id)
     setForm(formFromAnnouncement(announcement))
     setFormError('')
@@ -282,7 +283,8 @@ export default function AdminAnnouncements() {
         setAnnouncements((current) => current.map((row) => (row.id === updated.id ? updated : row)))
         showToast('Announcement updated.')
       } else {
-        const created = await createAnnouncement(payload)
+        const created = await createAnnouncement({ ...payload, draftId })
+        if (draftId) setReloadKey(v => v + 1)
         setAnnouncements((current) => [created, ...current])
         setForm(emptyForm(created.barangay ?? ''))
         showToast('Announcement published to residents.')
@@ -348,6 +350,17 @@ export default function AdminAnnouncements() {
                 </Button>
               }
             />
+
+            <PublishingSetting />
+            <AdvisoryDrafts key={reloadKey} openDraft={(id, draft) => {
+              setEditingId(null)
+              setDraftId(id)
+              setForm(draft)
+              setFormError('')
+              setAiCause(draft.body)
+              setIsAiDrafterOpen(false)
+              setIsFormOpen(true)
+            }} />
 
             <section className="pw-card pw-fade-up pw-stagger-1 overflow-hidden">
               <div className="border-b border-brand-line p-4">
@@ -655,6 +668,7 @@ export default function AdminAnnouncements() {
                   <select
                     id="announcement-category"
                     name="category"
+                    disabled={Boolean(draftId)}
                     value={form.category}
                     onChange={updateForm}
                     className="h-10 w-full rounded-xl border border-brand-line bg-white px-3 text-sm text-brand-ink outline-none transition-colors focus:border-brand-blue cursor-pointer"
@@ -668,23 +682,8 @@ export default function AdminAnnouncements() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="announcement-barangay" className="block text-xs font-semibold text-brand-ink">
-                    Affected area <span className="font-normal text-brand-muted">(optional)</span>
-                  </label>
-                  <select
-                    id="announcement-barangay"
-                    name="barangay"
-                    value={form.barangay}
-                    onChange={updateForm}
-                    className="h-10 w-full rounded-xl border border-brand-line bg-white px-3 text-sm text-brand-ink outline-none transition-colors focus:border-brand-blue cursor-pointer"
-                  >
-                    <option value="">All barangays</option>
-                    {barangays.map((barangay) => (
-                      <option key={barangay.code ?? barangay.name} value={barangay.name}>
-                        Brgy. {barangay.name}
-                      </option>
-                    ))}
-                  </select>
+                  <AreaSelection value={form.barangay} areas={barangays} locked={Boolean(draftId)}
+                    onChange={barangay => setForm(current => ({ ...current, barangay }))} />
                 </div>
               </div>
 

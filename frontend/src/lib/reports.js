@@ -1,6 +1,7 @@
+import { workDetails, recordUpdate } from './workOrders'
 import { submitArrivalCoords, validateArrivalPosition } from './arrival'
 import { ensureOnlineSessionForSync, getResilientUserId } from './offlineSession'
-import { dispatchExternalAlertNotice } from './pushAlerts'
+import { dispatchExternalAlertNotice, wakeAlertQueue } from './pushAlerts'
 import { distanceMeters } from './routing'
 import { supabase } from './supabase'
 import {
@@ -106,7 +107,7 @@ function photoPaths(rows) {
 function toReport(row, urls, arrivals = {}) {
   const createdAt = new Date(row.created_at)
   const arrivedAt = arrivals[row.id] ?? null
-  const stage = deriveReportStage(row, arrivedAt)
+  const stage = deriveReportStage(row.master_reference ? { ...row, stage: row.linked_stage } : row, arrivedAt)
   const meta = getReportStageMeta(stage)
   const typeLabel = outageLabels[row.outage_type] ?? 'Power interruption'
   const hasCoordinates = row.latitude != null && row.longitude != null &&
@@ -128,6 +129,8 @@ function toReport(row, urls, arrivals = {}) {
     staffArrivedAt: arrivedAt,
     staffRemarks: row.staff_remarks ?? '',
     restorationEta: row.restoration_eta ?? '',
+    masterReference: row.master_reference ?? null,
+    managed: Object.hasOwn(row, "master_reference"),
     isDuplicate: Boolean(row.is_duplicate),
     isDemo: isDemoRecord(row),
     rawStatus: row.status ?? 'pending',
@@ -142,6 +145,7 @@ function toReport(row, urls, arrivals = {}) {
     description: `Reported at ${createdAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}. ${meta.summary}`,
     outageType: typeLabel,
     outageTypeId: row.outage_type ?? '',
+    issueTags: row.issue_tags ?? [],
     startedTime: row.started_time,
     notes: row.notes ?? '',
     barangay: row.barangay,
@@ -218,15 +222,6 @@ export function findMatchingResidentIncident(existingReports, candidate) {
   }
 
   return null
-}
-
-function createAlreadyReportedError(reference, existingReport = null) {
-  const ref = reference || existingReport?.id || ''
-  const error = new Error(ref ? `ALREADY_REPORTED:${ref}` : 'ALREADY_REPORTED')
-  error.code = 'ALREADY_REPORTED'
-  error.existingReference = ref
-  error.existingReport = existingReport
-  return error
 }
 
 export async function loadActiveResidentReports() {
@@ -366,8 +361,18 @@ export async function loadPublicOutages() {
   }
 }
 
+// Only refresh the open review. Re-running AI on every update is unnecessary.
+export async function refreshReview(reference) {
+  const { data, error } = await supabase.from('reports').select('*').eq('reference', reference).single()
+  if (error) throw error
+  const [urls, arrivals, details] = await Promise.all([
+    signedUrls(photoPaths([data])), reportArrivals([data]), workDetails([data]),
+  ])
+  return { ...toReport(data, urls, arrivals), ...details[data.id] }
+}
+
 // Admin: every resident report, newest first.
-export async function loadAllReports() {
+export async function loadAllReports({ review = false, operations = false } = {}) {
   if (!supabase) return []
 
   const { data, error } = await supabase
@@ -377,12 +382,12 @@ export async function loadAllReports() {
 
   if (error) throw error
 
-  const rows = data ?? []
+  const rows = (data ?? []).filter(row => review || !row.master_reference)
   const urls = await signedUrls(photoPaths(rows))
-
+  const details = review || operations ? await workDetails(rows, review) : {}
   const names = await residentNames(rows)
   const arrivals = await reportArrivals(rows)
-  return rows.map((row) => ({ ...toReport(row, urls, arrivals), residentName: names[row.user_id] ?? '' }))
+  return rows.map((row) => ({ ...toReport(row, urls, arrivals), ...details[row.id], residentName: names[row.user_id] ?? '' }))
 }
 
 // Older deployments may not have the optional arrival migration yet. Existing
@@ -423,33 +428,24 @@ export async function loadAssignedReports() {
   }
 
   try {
-    // Check if staff belongs to a team
-    const { data: userRow } = await supabase
-      .from('users')
-      .select('team_id')
-      .eq('id', userId)
-      .maybeSingle()
-
-    const teamId = userRow?.team_id
-
-    let query = supabase.from('reports').select('*')
-    if (teamId) {
-      query = query.or(`assigned_staff_id.eq.${userId},assigned_team_id.eq.${teamId}`)
-    } else {
-      query = query.eq('assigned_staff_id', userId)
-    }
-
-    const { data, error } = await query.order('created_at', { ascending: false })
+    // Report RLS includes the direct assignee and every authorized supporting team.
+    const { data, error } = await supabase.from('reports').select('*').order('created_at', { ascending: false })
 
     if (error) throw error
 
     const rows = data ?? []
     // Rejected reports never reach the field crew.
-    const assigned = rows.filter((row) => row.status !== 'rejected')
+    const assigned = rows.filter(row => row.status !== 'rejected' && (row.assigned_staff_id || row.assigned_team_id || row.status === 'resolved'))
     const names = await residentNames(assigned)
     const urls = await signedUrls(photoPaths(assigned))
     const arrivals = await reportArrivals(assigned)
-    const mapped = assigned.map((row) => ({ ...toReport(row, urls, arrivals), residentName: names[row.user_id] ?? '' }))
+    const details = await workDetails(assigned)
+    const mapped = assigned.map(row => {
+      const info = details[row.id]
+      const finished = info?.order?.state === 'completed' && row.status === 'verified'
+      const displayed = finished ? { ...row, status: 'resolved', resolved_at: info.order.changed_at } : row
+      return { ...toReport(displayed, urls, arrivals), ...info, orderOnly: finished, residentName: names[row.user_id] ?? '' }
+    })
     await writeCachedPortalItems(cacheKey, mapped)
     return mergeStaffOfflineState(mapped, queuedItems)
   } catch (error) {
@@ -491,9 +487,19 @@ export async function loadReport(reference) {
     if (error) throw error
     if (!data) return null
 
-    const urls = await signedUrls(photoPaths([data]))
+    const activity = Object.hasOwn(data, 'master_reference') && ['verified', 'resolved'].includes(data.status)
+      ? await supabase.rpc('resident_repair_activity', { p_reference: reference }) : null
+    const updates = activity?.data?.updates || []
+    const paths = updates.flatMap(entry => entry.evidence.map(file => file.path))
+    const urls = await signedUrls([...new Set([...photoPaths([data]), ...paths])])
     const arrivals = await reportArrivals([data])
-    return toReport(data, urls, arrivals)
+    return {
+      ...toReport(data, urls, arrivals),
+      orders: activity?.data?.orders || [],
+      updates: updates.map(entry => ({
+        ...entry, evidence: entry.evidence.map(file => ({ ...file, dataUrl: urls[file.path] })),
+      })),
+    }
   } catch (error) {
     if (isOfflineNetworkError(error)) {
       const cached = await readCachedPortalItems(cacheKey)
@@ -527,7 +533,7 @@ function validSubmittedIso(value) {
   return new Date(parsed).toISOString()
 }
 
-async function uploadEvidence(userId, photos) {
+async function uploadEvidence(userId, photos, operationId) {
   const uploaded = []
 
   try {
@@ -535,7 +541,8 @@ async function uploadEvidence(userId, photos) {
       const isVideo = photo.type?.startsWith('video/')
       const contentType = photo.type || 'image/jpeg'
       const extension = isVideo ? (videoExtensions[contentType] ?? 'mp4') : 'jpg'
-      const path = `${userId}/${crypto.randomUUID()}.${extension}`
+      const fileId = operationId ? operationId + '-' + uploaded.length : crypto.randomUUID()
+      const path = userId + '/' + fileId + '.' + extension
       const blob =
         photo.file ??
         photo.blob ??
@@ -545,13 +552,13 @@ async function uploadEvidence(userId, photos) {
         .from(EVIDENCE_BUCKET)
         .upload(path, blob, { contentType })
 
-      if (error) throw error
+      if (error && !(operationId && (String(error.statusCode) === '409' || error.error === 'Duplicate'))) throw error
       uploaded.push({ path, label: photo.label, kind: isVideo ? 'video' : 'image' })
     }
 
     return uploaded
   } catch (error) {
-    if (uploaded.length > 0) {
+    if (!operationId && uploaded.length > 0) {
       await supabase.storage.from(EVIDENCE_BUCKET).remove(uploaded.map((photo) => photo.path))
     }
     throw error
@@ -577,12 +584,6 @@ export async function addReport(data) {
       ])
       return toReport(alreadySynced, urls, arrivals)
     }
-  }
-
-  const activeReports = await loadActiveResidentReports()
-  const duplicateMatch = findMatchingResidentIncident(activeReports, data)
-  if (duplicateMatch) {
-    throw createAlreadyReportedError(duplicateMatch.report.id, duplicateMatch.report)
   }
 
   const uploadedPhotos = await uploadEvidence(userId, data.photos ?? [])
@@ -612,6 +613,7 @@ export async function addReport(data) {
 
   try {
     let insertPayload = { ...basePayload }
+    if (data.issueTags?.length) insertPayload.issue_tags = data.issueTags
     if (data.aiVerification) insertPayload.ai_metadata = data.aiVerification
     if (data.clientSubmissionId) insertPayload.client_submission_id = data.clientSubmissionId
     if (data.submittedOffline) insertPayload.submitted_offline = true
@@ -625,6 +627,7 @@ export async function addReport(data) {
     // Graceful fallback if optional migration columns (ai_metadata, client_submission_id, submitted_offline) are absent
     if (error && /column .* does not exist|could not find .* column|PGRST204/i.test(error.message ?? '')) {
       const stripped = { ...insertPayload }
+      if (/issue_tags/i.test(error.message)) delete stripped.issue_tags
       if (/ai_metadata/i.test(error.message)) delete stripped.ai_metadata
       if (/client_submission_id/i.test(error.message)) delete stripped.client_submission_id
       if (/submitted_offline/i.test(error.message)) delete stripped.submitted_offline
@@ -666,10 +669,6 @@ export async function addReport(data) {
       if (httpStatus && typeof error === 'object' && !error.status) {
         error.status = httpStatus
       }
-      const duplicateErrorMatch = error.message?.match(/ALREADY_REPORTED:([^\s]+)/i)
-      if (duplicateErrorMatch || error.message?.includes('ALREADY_REPORTED')) {
-        throw createAlreadyReportedError(duplicateErrorMatch?.[1] ?? '')
-      }
       throw error
     }
     return toReport(row, {})
@@ -697,7 +696,7 @@ export async function loadStaff() {
   if (!supabase) return []
 
   const client = requireClient()
-  const { data, error } = await client.from('users').select('id, full_name, email, role, position, is_active').order('created_at', { ascending: false })
+  const { data, error } = await client.from('users').select('id, full_name, email, role, position, is_active, team_id, notification_preferences').order('created_at', { ascending: false })
   if (error) return []
 
   return (data ?? []).filter((user) => (user.role || '').toLowerCase() === 'staff')
@@ -706,7 +705,25 @@ export async function loadStaff() {
 export async function updateReportStatus(reference, status, assignedStaffId, resolutionFiles = [], extra = {}) {
   const client = requireClient()
   const userId = await currentUserId()
-  const uploaded = await uploadEvidence(userId, resolutionFiles)
+  // A pre-upgrade IndexedDB entry has no order ID. RLS limits this lookup to
+  // the signed-in crew. Never move a queued update from one order to another.
+  if (extra.offlineActionId && !extra.orderId) {
+    const { data, error } = await client.from('job_orders').select('id,reports!inner(reference)')
+      .eq('reports.reference', reference).eq('state', 'assigned').limit(1)
+    if (error && !['PGRST205', '42P01'].includes(error.code)) throw error
+    if (data?.[0]?.id) {
+      extra = {
+        ...extra,
+        orderId: data[0].id,
+        updateId: isUuid(extra.offlineActionId) ? extra.offlineActionId : crypto.randomUUID(),
+      }
+    }
+  }
+  const uploaded = await uploadEvidence(userId, resolutionFiles, extra.updateId)
+  if (extra.orderId) {
+    const row = await recordUpdate(client, reference, status, extra, uploaded)
+    return toReport(row, {})
+  }
 
   // Tag resolution evidence with uploader attribution
   if (uploaded.length > 0) {
@@ -752,7 +769,7 @@ export async function updateReportStatus(reference, status, assignedStaffId, res
     .single()
 
   // Graceful fallback if optional migration columns aren't in DB yet
-  if (error && (extra.staffRemarks !== undefined || extra.restorationEta !== undefined || status === 'resolved' || extra.assignedTeamId !== undefined)) {
+  if (error && ['42703', 'PGRST204'].includes(error.code) && (extra.staffRemarks !== undefined || extra.restorationEta !== undefined || status === 'resolved' || extra.assignedTeamId !== undefined)) {
     const retry = await client
       .from('reports')
       .update(basePayload)
@@ -770,6 +787,7 @@ export async function updateReportStatus(reference, status, assignedStaffId, res
     throw error
   }
 
+  if (!data.is_demo) wakeAlertQueue()
   if (status === 'resolved' || status === 'rejected') {
     await stopStaffLiveSharing(client)
   }
@@ -869,10 +887,16 @@ export async function stopStaffLiveSharing(client = supabase) {
   }
 }
 
+async function confirmAndNotify(client, reference, coords) {
+  const arrival = await submitArrivalCoords(client, reference, coords)
+  wakeAlertQueue()
+  return arrival
+}
+
 function getOfflineExecutors() {
   return {
     addReport,
-    confirmArrivalCoords: (payload) => submitArrivalCoords(requireClient(), payload.reportId, payload.coords),
+    confirmArrivalCoords: (payload) => confirmAndNotify(requireClient(), payload.reportId, payload.coords),
     updateReportStatus,
   }
 }
@@ -892,21 +916,7 @@ export async function addReportOrQueue(data) {
     ...(clientSubmissionId ? { clientSubmissionId } : {}),
   }
 
-  const checkOfflineDuplicate = async () => {
-    const queuedItems = await getOutboxItems(userId)
-    const cachedResident = await readCachedPortalItems(`resident_reports:${userId}`)
-    const queuedReports = queuedItems
-      .filter((item) => item.kind === 'resident_report')
-      .map(toOfflinePendingReport)
-    const activeCached = (cachedResident ?? []).filter(isActiveResidentReport)
-    const match = findMatchingResidentIncident([...queuedReports, ...activeCached], reportPayload)
-    if (match) {
-      throw createAlreadyReportedError(match.report.id, match.report)
-    }
-  }
-
   if (!isOnlineStatus()) {
-    await checkOfflineDuplicate()
     const item = await enqueueOfflineAction({
       userId,
       kind: 'resident_report',
@@ -920,7 +930,6 @@ export async function addReportOrQueue(data) {
     return { queued: false, report }
   } catch (error) {
     if (!isOfflineNetworkError(error)) throw error
-    await checkOfflineDuplicate()
     const item = await enqueueOfflineAction({
       userId,
       kind: 'resident_report',
@@ -947,7 +956,7 @@ export async function confirmArrivalOrQueue(client = supabase, reportId, positio
   }
 
   try {
-    const arrivedAt = await submitArrivalCoords(activeClient, reportId, coords)
+    const arrivedAt = await confirmAndNotify(activeClient, reportId, coords)
     return { queued: false, arrivedAt }
   } catch (error) {
     if (!isOfflineNetworkError(error) || !userId) throw error
@@ -963,6 +972,7 @@ export async function confirmArrivalOrQueue(client = supabase, reportId, positio
 export async function updateReportStatusOrQueue(reference, status, assignedStaffId, resolutionFiles = [], extra = {}) {
   const userId = await currentUserId()
 
+  if (extra.orderId && !extra.updateId) extra = { ...extra, updateId: crypto.randomUUID() }
   const queueUpdate = async () => {
     if (!userId) throw new Error('You need to sign in again.')
     await enqueueOfflineAction({

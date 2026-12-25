@@ -164,10 +164,11 @@ function groupActiveTeamReports(teams, reports) {
   const map = {}
   reports.forEach((report) => {
     if (!isActiveReportStage(report.tone)) return
-    const ownerTeamId = report.assignedTeamId || memberToTeamId[report.assignedStaffId]
-    if (!ownerTeamId) return
-    if (!map[ownerTeamId]) map[ownerTeamId] = []
-    map[ownerTeamId].push(report)
+    const ids = report.teamIds?.length ? report.teamIds : [report.assignedTeamId || memberToTeamId[report.assignedStaffId]]
+    for (const id of ids.filter(Boolean)) {
+      if (!map[id]) map[id] = []
+      map[id].push(report)
+    }
   })
 
   // Active verified/dispatched/arrived jobs take priority over submitted ones.
@@ -343,7 +344,7 @@ export default function AdminMap() {
   useEffect(() => {
     let active = true
 
-    Promise.all([loadAllReports(), loadTeams()])
+    Promise.all([loadAllReports({ operations: true }), loadTeams()])
       .then(([reportRows, teamRows]) => {
         if (!active) return
         setReports(reportRows)
@@ -396,7 +397,7 @@ export default function AdminMap() {
     if (refreshInFlightRef.current) return
     refreshInFlightRef.current = true
     try {
-      const [reportRows, teamRows] = await Promise.all([loadAllReports(), loadTeams()])
+      const [reportRows, teamRows] = await Promise.all([loadAllReports({ operations: true }), loadTeams()])
       setReports(reportRows)
       setTeams(teamRows)
       setNowMs(Date.now())

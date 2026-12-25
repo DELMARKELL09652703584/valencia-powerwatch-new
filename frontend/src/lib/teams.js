@@ -8,13 +8,14 @@ function requireClient() {
 function toTeam(row, members = [], activeJobCount = 0) {
   return {
     id: row.id,
+    isDemo: Boolean(row.is_demo),
     name: row.name,
     description: row.description || '',
     leaderId: row.leader_id || null,
     leaderName: row.leader?.full_name || row.leader?.email || '',
     contactNumber: row.contact_number || '',
     vehiclePlate: row.vehicle_plate || '',
-    status: row.status || 'available',
+    status: row.status === 'offline' ? 'offline' : activeJobCount ? 'dispatched' : 'available',
     lastKnownLocation: row.last_known_location || null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -43,7 +44,8 @@ export async function loadTeams() {
       status,
       last_known_location,
       created_at,
-      updated_at
+      updated_at,
+      is_demo
     `)
     .order('name', { ascending: true })
 
@@ -53,7 +55,7 @@ export async function loadTeams() {
   const { data: staffData } = await client
     .from('users')
     .select('id, full_name, email, role, position, contact_number, team_id')
-    .neq('role', 'resident')
+    .eq('role', 'staff')
 
   const staffByTeam = (staffData || []).reduce((acc, user) => {
     if (user.team_id) {
@@ -70,12 +72,10 @@ export async function loadTeams() {
   }, {})
 
   // 3. Fetch active reports count per team (pending or verified)
-  const { data: reportsData } = await client
-    .from('reports')
-    .select('assigned_team_id')
-    .in('status', ['pending', 'verified'])
-    .not('assigned_team_id', 'is', null)
-
+  const { data: jobs, error: jobError } = await client.from('job_orders').select('team_id').eq('state', 'assigned')
+  const reportsData = jobError
+    ? (await client.from('reports').select('assigned_team_id').in('status', ['pending', 'verified'])).data
+    : jobs.map(j => ({ assigned_team_id: j.team_id }))
   const activeReportsByTeam = (reportsData || []).reduce((acc, report) => {
     if (report.assigned_team_id) {
       acc[report.assigned_team_id] = (acc[report.assigned_team_id] || 0) + 1
@@ -157,22 +157,11 @@ export async function deleteTeam(id) {
 // Assign a staff member to a team
 export async function assignStaffToTeam(userId, teamId) {
   const client = requireClient()
-  const { data, error } = await client
-    .from('users')
-    .update({ team_id: teamId || null })
-    .eq('id', userId)
-    .select()
-    .single()
-
-  if (error) {
-    const rpc = await client.rpc('assign_staff_team', {
-      p_user_id: userId,
-      p_team_id: teamId || null,
-    })
-    if (!rpc.error) return { id: userId, team_id: teamId || null }
-    throw error
-  }
-  return data
+  const { error } = await client.rpc('assign_staff_team', {
+    p_user_id: userId, p_team_id: teamId || null,
+  })
+  if (error) throw error
+  return { id: userId, team_id: teamId || null }
 }
 
 // Update a team's real-time GPS location ("Aha na sila")

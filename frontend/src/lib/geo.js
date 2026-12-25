@@ -1,7 +1,8 @@
 // Valencia City Center Coordinates
 export const VALENCIA_CENTER = [7.9042, 125.0961]
 
-// Official 31 Barangays of Valencia City. Reports without a captured pin are
+// Existing operational directory. See PANEL_REVISIONS.md for seed discrepancies.
+// Reports without a captured pin are
 // plotted (and routed) at their barangay center instead.
 export const barangayCenters = [
   { name: 'Poblacion', lat: 7.9095, lng: 125.0935, households: 8420 },
@@ -36,6 +37,8 @@ export const barangayCenters = [
   { name: 'Lurugan', lat: 7.8780, lng: 125.0980, households: 1050 },
   { name: 'Mabuhay', lat: 7.9420, lng: 125.0920, households: 1350 },
 ]
+
+export const valenciaBarangays = barangayCenters.map(b => b.name).sort()
 
 function normalizePlaceName(value) {
   return (value ?? '').trim().toLowerCase().replace(/\s+/g, ' ')

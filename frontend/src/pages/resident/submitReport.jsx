@@ -1,3 +1,4 @@
+import { IssueTags } from '../../components/common/IncidentFields'
 import {
   AlertTriangle,
   Camera,
@@ -38,39 +39,7 @@ import { AlreadyReportedBanner } from '../../components/resident/reportView'
 import { SubmitReportSuccess } from '../../components/resident/submitReportSuccess'
 import { analyzeEvidenceWithAI, getAiCooldownRemaining } from '../../lib/evidenceAiAnalyzer'
 
-const valenciaBarangays = [
-  'Guinoyuran',
-  'Poblacion',
-  'Bagontapay',
-  'Bantuanon',
-  'Barobo',
-  'Batangan',
-  'Catumbalon',
-  'Colonia',
-  'Concepcion',
-  'Dagat-Kidavao',
-  'Dampas',
-  'Datu Salumay',
-  'Kahaponan',
-  'Laligan',
-  'Lilingayon',
-  'Lourdes',
-  'Lumbayao',
-  'Lumbo',
-  'Lurugan',
-  'Mabuhay',
-  'Mailag',
-  'Mt. Nebo',
-  'Musuan',
-  'Pinatilan',
-  'San Carlos',
-  'San Isidro',
-  'Sinayawan',
-  'Sugod',
-  'Tongantongan',
-  'Tugaya',
-  'Vintar',
-]
+import { valenciaBarangays } from '../../lib/geo'
 
 // OSM sometimes spells these differently from the barangay list.
 const barangayAliases = {
@@ -264,6 +233,7 @@ export default function SubmitReport() {
   const [step, setStep] = useState(1) // 1, 2, 3, 4, or 5 (success)
 
   // Form State (supports optional pre-fill query params from ResidentAssistant)
+  const [issueTags, setIssueTags] = useState([])
   const [outageType, setOutageType] = useState(() => {
     const typeParam = new URLSearchParams(window.location.search).get('type') || ''
     return outageTypes.some((item) => item.id === typeParam) ? typeParam : ''
@@ -326,7 +296,6 @@ export default function SubmitReport() {
   const [cooldownSeconds, setCooldownSeconds] = useState(0)
   const [publicOutages, setPublicOutages] = useState([])
   const [activeResidentReports, setActiveResidentReports] = useState([])
-  const [blockedSubmission, setBlockedSubmission] = useState(null)
 
   useEffect(() => {
     let active = true
@@ -344,8 +313,6 @@ export default function SubmitReport() {
   }, [])
 
   const submissionSignature = `${outageType}|${barangay}|${coordinates?.latitude ?? ''}|${coordinates?.longitude ?? ''}`
-  const blockedExistingReference =
-    blockedSubmission?.signature === submissionSignature ? blockedSubmission.reference : ''
   const activeSubmitError =
     submitError && (!submitError.signature || submitError.signature === submissionSignature)
       ? submitError
@@ -364,7 +331,6 @@ export default function SubmitReport() {
     outageTypeId: outageType,
     coordinates,
   })
-  const isDuplicateBlocked = Boolean(alreadyReportedMatch || blockedExistingReference)
 
   useEffect(() => {
     if (cooldownSeconds <= 0) return
@@ -640,7 +606,7 @@ export default function SubmitReport() {
   // Handle Submission
   const handleSubmit = async (event) => {
     event.preventDefault()
-    if (!confirmed || !isNoticedAtValid || isSubmitting || isProcessingPhoto || isDuplicateBlocked) return
+    if (!confirmed || !isNoticedAtValid || isSubmitting || isProcessingPhoto) return
     if (!outageType || !noticedAt || !pinnedLocation) return
 
     setIsSubmitting(true)
@@ -661,6 +627,7 @@ export default function SubmitReport() {
         }),
         outageType: typeLabel,
         outageTypeId: outageType,
+        issueTags,
         priority,
         submittedAt: now.toISOString(),
         startedTime: formatNoticedAt(noticedAt, locale),
@@ -701,30 +668,10 @@ export default function SubmitReport() {
       setReportReference(submission.report?.id ?? submission.queueItem?.offlineReference ?? 'OFFLINE')
       setStep(5)
     } catch (error) {
-      if (error?.code === 'ALREADY_REPORTED') {
-        const ref = error.existingReference || ''
-        if (ref) setBlockedSubmission({ reference: ref, signature: submissionSignature })
-        loadActiveResidentReports()
-          .then((rows) => setActiveResidentReports(rows || []))
-          .catch(() => {})
-        setSubmitError(
-          ref
-            ? {
-                key: 'You already reported this incident ({reference}). Duplicate submissions are not allowed.',
-                values: { reference: ref },
-                signature: submissionSignature,
-              }
-            : {
-                key: 'You already reported this incident. Duplicate submissions are not allowed.',
-                signature: submissionSignature,
-              },
-        )
-      } else {
-        setSubmitError({
-          key: formatErrorMessage(error, 'We could not save this report. Check your connection and try again.'),
-          signature: submissionSignature,
-        })
-      }
+      setSubmitError({
+        key: formatErrorMessage(error, 'We could not save this report. Check your connection and try again.'),
+        signature: submissionSignature,
+      })
     } finally {
       setIsSubmitting(false)
     }
@@ -1147,10 +1094,11 @@ export default function SubmitReport() {
               {!outageType && (
                 <p className="mt-1.5 text-[11px] text-brand-warning">{t('Choose the type that best matches what happened.')}</p>
               )}
+              <IssueTags value={issueTags} onChange={setIssueTags} />
             </section>
 
             {alreadyReportedMatch && (
-              <AlreadyReportedBanner match={alreadyReportedMatch} allowLocationChangeHint />
+              <AlreadyReportedBanner match={alreadyReportedMatch} />
             )}
 
             {/* Priority */}
@@ -1329,7 +1277,7 @@ export default function SubmitReport() {
                       })}
                     </p>
                     <p className="text-[11px] text-amber-700/90 mt-0.5">
-                      {t('You can still submit your report if your specific street or issue is different.')}
+                      {t('You can still submit this report, even for the same incident.')}
                     </p>
                   </div>
                 </div>
@@ -1385,6 +1333,7 @@ export default function SubmitReport() {
                       : t('Not selected')}
                   </strong>
                 </div>
+                <IssueTags value={issueTags} />
                 <div className="flex justify-between gap-3">
                   <span className="text-brand-muted">{t('Priority')}</span>
                   <strong className="text-right text-brand-ink">{t(priorityLabels[priority] ?? priority)}</strong>
@@ -1444,11 +1393,8 @@ export default function SubmitReport() {
               </div>
             </div>
 
-            {isDuplicateBlocked ? (
-              <AlreadyReportedBanner
-                match={alreadyReportedMatch}
-                fallbackReference={blockedExistingReference}
-              />
+            {alreadyReportedMatch ? (
+              <AlreadyReportedBanner match={alreadyReportedMatch} />
             ) : activeBarangayReportsCount > 0 && (
               <div className="pw-fade-up flex items-start gap-2 rounded-2xl border border-amber-200/80 bg-amber-50/70 p-3 text-amber-900 text-xs shadow-xs">
                 <AlertTriangle className="size-4 shrink-0 text-amber-600 mt-0.5" />
@@ -1547,7 +1493,7 @@ export default function SubmitReport() {
                 isProcessingPhoto ||
                 isAnalyzingAi ||
                 (step === 2 && (!outageType || !isNoticedAtValid)) ||
-                (step === 3 && (!pinnedLocation.trim() || Boolean(alreadyReportedMatch)))
+                (step === 3 && (!pinnedLocation.trim()))
               }
               className="min-h-12 flex-1 rounded-2xl bg-brand-blue py-3 text-sm font-bold text-white shadow-xs hover:bg-brand-navy active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center gap-1 disabled:cursor-not-allowed disabled:opacity-60"
             >
@@ -1557,17 +1503,17 @@ export default function SubmitReport() {
           ) : (
             <button
               type="button"
-              disabled={!confirmed || isSubmitting || isProcessingPhoto || isDuplicateBlocked}
+              disabled={!confirmed || isSubmitting || isProcessingPhoto}
               onClick={handleSubmit}
               className={`min-h-12 flex-1 rounded-2xl py-3 text-sm font-black shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2 ${
-                confirmed && !isSubmitting && !isProcessingPhoto && !isDuplicateBlocked
+                confirmed && !isSubmitting && !isProcessingPhoto
                   ? 'bg-brand-yellow text-brand-navy hover:bg-brand-yellow active:scale-[0.99]'
                   : 'bg-brand-line text-brand-muted cursor-not-allowed'
               }`}
             >
               <Send className="size-3.5 fill-current" />
               <span>
-                {isSubmitting ? t('Submitting…') : isDuplicateBlocked ? t('Already reported') : t('Submit report')}
+                {isSubmitting ? t('Submitting…') : t('Submit report')}
               </span>
             </button>
           )}

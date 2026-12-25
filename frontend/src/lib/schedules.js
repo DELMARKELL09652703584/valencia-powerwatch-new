@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { dispatchExternalAlertNotice } from './pushAlerts'
 import { isOfflineNetworkError, isOnlineStatus, readCachedPortalItems, writeCachedPortalItems } from './offlineQueue'
 import { isDemoRecord } from './reportStages'
 
@@ -120,6 +121,19 @@ export async function createSchedule(form) {
   return toSchedule(data)
 }
 
+function notifySchedule(data) {
+  const schedule = toSchedule(data)
+  if (schedule.status === 'published' && !schedule.isDemo) {
+    dispatchExternalAlertNotice({
+      eventType: 'scheduled_advisory',
+      title: schedule.title,
+      body: [schedule.date, schedule.timeLabel + ' PHT', schedule.description].filter(Boolean).join(' · '),
+      barangay: schedule.barangay,
+    })
+  }
+  return schedule
+}
+
 export async function updateSchedule(id, form) {
   const client = requireClient()
 
@@ -131,7 +145,7 @@ export async function updateSchedule(id, form) {
     .single()
 
   if (error) throw error
-  return toSchedule(data)
+  return notifySchedule(data)
 }
 
 export async function deleteSchedule(id) {
@@ -150,5 +164,5 @@ export async function setScheduleStatus(id, status) {
     .single()
 
   if (error) throw error
-  return toSchedule(data)
+  return notifySchedule(data)
 }

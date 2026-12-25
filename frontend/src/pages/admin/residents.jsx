@@ -1,3 +1,6 @@
+import { ResidentReview } from '../../components/admin/ResidentReview'
+import { ReviewSelfie } from '../../components/common/ResidentVerification'
+import { useLanguage } from '../../lib/i18n'
 import { ChevronDown, ChevronUp, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import AdminNavbar from '../../components/admin/navbar'
@@ -26,6 +29,7 @@ import { supabase } from '../../lib/supabase'
 function toResident(u) {
   return {
     id: u.id,
+    request: u.request, reviews: u.reviews,
     name: u.full_name || u.email?.split('@')[0] || 'User',
     email: u.email,
     // Registration records the home barangay in `address`
@@ -36,6 +40,7 @@ function toResident(u) {
 }
 
 function AdminResidents() {
+  const { t } = useLanguage()
   const [residents, setResidents] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -65,7 +70,13 @@ function AdminResidents() {
         .eq('role', 'resident')
         .order('created_at', { ascending: false })
       if (error) throw error
-      return data || []
+      const { data: requests } = await supabase.from('resident_verifications').select('id,user_id,status,object_path').order('submitted_at', { ascending: false })
+      const latest = new Map()
+      for (const row of requests || []) if (!latest.has(row.user_id)) latest.set(row.user_id, row)
+      const { data: reviews } = await supabase.from('resident_reviews').select('id,resident_id,reason,flagged,created_at').order('created_at', { ascending: false })
+      return (data || []).map(user => ({
+        ...user, request: latest.get(user.id), reviews: (reviews || []).filter(row => row.resident_id === user.id),
+      }))
     }
 
     fetchResidents()
@@ -258,6 +269,9 @@ function AdminResidents() {
                       </TableHead>
 
                       <TableHead className="h-11 px-5 text-[11px] font-bold uppercase tracking-wider text-brand-muted">
+                        {t('Account verification')}
+                      </TableHead>
+                      <TableHead className="h-11 px-5 text-[11px] font-bold uppercase tracking-wider text-brand-muted">
                         JOINED
                       </TableHead>
                     </TableRow>
@@ -282,6 +296,10 @@ function AdminResidents() {
                           {resident.contactNumber}
                         </TableCell>
                         <TableCell className="px-5 py-4 text-xs text-brand-muted whitespace-nowrap">
+                          <ReviewSelfie request={resident.request} name={resident.name} reload={reload} />
+                          <ResidentReview resident={resident} reload={reload} />
+                        </TableCell>
+                        <TableCell className="px-5 py-4 text-xs text-brand-muted whitespace-nowrap">
                           {resident.joined}
                         </TableCell>
                       </TableRow>
@@ -289,7 +307,7 @@ function AdminResidents() {
 
                     {isLoading && (
                       <TableRow>
-                        <TableCell colSpan={5} className="p-4">
+                        <TableCell colSpan={6} className="p-4">
                           <div role="status" className="space-y-3">
                             <span className="sr-only">Loading residents…</span>
                             {[0, 1, 2, 3].map((index) => (
@@ -308,7 +326,7 @@ function AdminResidents() {
 
                     {!isLoading && loadError && (
                       <TableRow>
-                        <TableCell colSpan={5} className="h-36 text-center">
+                        <TableCell colSpan={6} className="h-36 text-center">
                           <p className="text-sm font-bold text-[#b42318]">{loadError}</p>
                           <button
                             type="button"
@@ -324,7 +342,7 @@ function AdminResidents() {
                     {!isLoading && !loadError && visibleResidents.length === 0 && (
                       <TableRow>
                         <TableCell
-                          colSpan={5}
+                          colSpan={6}
                           className="h-36 text-center text-sm text-brand-muted"
                         >
                           No residents found matching this filter combination.
