@@ -15,6 +15,22 @@ function formatPhotoTime(value) {
   })
 }
 
+function cleanEvidenceLabel(photo, index) {
+  const kindWord = photo?.kind === 'video' ? 'Video' : 'Photo'
+  const raw = String(photo?.label || '').trim()
+  if (!raw) return `${kindWord} ${index + 1}`
+  const stem = raw.replace(/\.[a-z0-9]{2,5}$/i, '')
+  if (
+    /^\d[\d_-]{7,}$/.test(stem) ||
+    /^[0-9a-f]{16,}$/i.test(stem) ||
+    /^[0-9a-f-]{24,}$/i.test(stem) ||
+    /^(?:img|vid|file|evidence|media)[_-]?\d{6,}$/i.test(stem)
+  ) {
+    return `${kindWord} ${index + 1}`
+  }
+  return raw
+}
+
 export function ReportEvidenceGallery({ report }) {
   const photos = report.photos ?? []
   const [expandedIndex, setExpandedIndex] = useState(null)
@@ -68,7 +84,7 @@ export function ReportEvidenceGallery({ report }) {
               <span className="truncate font-medium">
                 {expandedPhoto.uploadedBy === 'staff'
                   ? `${expandedPhoto.uploadedByName || 'Field crew'}${expandedPhoto.teamName ? ` · ${expandedPhoto.teamName}` : ''}`
-                  : expandedPhoto.label || `Photo ${expandedIndex + 1}`}
+                  : cleanEvidenceLabel(expandedPhoto, expandedIndex)}
               </span>
             </div>
             {formatPhotoTime(expandedPhoto.uploadedAt) && (
@@ -85,7 +101,7 @@ export function ReportEvidenceGallery({ report }) {
           const isStaff = photo.uploadedBy === 'staff'
           const captionTitle = isStaff
             ? `${photo.uploadedByName || 'Field crew'}${photo.teamName ? ` (${photo.teamName})` : ''}`
-            : photo.label || `Photo ${index + 1}`
+            : cleanEvidenceLabel(photo, index)
           const uploadedLabel = formatPhotoTime(photo.uploadedAt)
 
           if (!photo.dataUrl) {

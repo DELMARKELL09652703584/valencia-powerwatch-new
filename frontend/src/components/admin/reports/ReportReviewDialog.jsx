@@ -829,24 +829,35 @@ export function ReportReviewDialog({
               )}
 
               {statusKey === 'verified' && !selectedReport.masterReference && (
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   {selectedReport.staffIds?.length && !selectedReport.assignedTeamId ? (
-                    <strong className="text-xs">
-                      {selectedReport.staffIds.map((id) => staffNames[id]).filter(Boolean).join(', ')}
-                    </strong>
+                    <div className="flex items-center gap-2 text-xs font-semibold text-brand-navy">
+                      <span className="size-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
+                      <span>
+                        {t('Dispatched to')}{' '}
+                        <strong>
+                          {selectedReport.staffIds.map((id) => staffNames[id]).filter(Boolean).join(', ')}
+                        </strong>
+                      </span>
+                    </div>
                   ) : selectedReport.assignedStaffId && !selectedReport.assignedTeamId ? (
-                    <strong className="text-xs">{staffNames[selectedReport.assignedStaffId]}</strong>
+                    <div className="flex items-center gap-2 text-xs font-semibold text-brand-navy">
+                      <span className="size-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
+                      <span>
+                        {t('Dispatched to')} <strong>{staffNames[selectedReport.assignedStaffId]}</strong>
+                      </span>
+                    </div>
                   ) : selectedReport.assignedTeamId && teamNames[selectedReport.assignedTeamId] ? (
                     <div className="flex items-center gap-2 text-xs font-semibold text-brand-navy">
-                      <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+                      <span className="size-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
                       <span>
-                        Dispatched to <strong>{teamNames[selectedReport.assignedTeamId]}</strong>
+                        {t('Dispatched to')} <strong>{teamNames[selectedReport.assignedTeamId]}</strong>
                       </span>
                     </div>
                   ) : (
                     <div className="flex items-center gap-2 text-xs font-medium text-amber-800">
                       <AlertCircle className="size-4 text-amber-600 shrink-0" aria-hidden="true" />
-                      <span>Awaiting team dispatch — select a field crew in the dossier above.</span>
+                      <span>{t('Awaiting dispatch — select a field team or technician above.')}</span>
                     </div>
                   )}
                   <Button
@@ -854,9 +865,9 @@ export function ReportReviewDialog({
                     variant="outline"
                     size="sm"
                     onClick={onClose}
-                    className="h-8.5 rounded-lg px-4 text-xs font-bold cursor-pointer"
+                    className="pw-interactive h-9 rounded-xl px-4 text-xs font-bold cursor-pointer"
                   >
-                    Close
+                    {t('Close')}
                   </Button>
                 </div>
               )}

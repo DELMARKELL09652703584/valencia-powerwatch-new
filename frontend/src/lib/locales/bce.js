@@ -836,4 +836,16 @@ export default {
   'Stop voice input': 'Ihulog ang voice input',
   'Quick-fill': 'Andam i-report',
   'Sync': 'I-sync',
+  'Optional resident identity check': 'Opsyonal nga pagsusi sa pagkatawo sa residente',
+  'Select affected barangays': 'Pilia ang mga apektadong barangay',
+  'Clear': 'I-clear',
+  'On': 'Naka-on',
+  'Off': 'Naka-off',
+  'Review prepared public updates before publishing to residents.':
+    'Susiha ang giandam nga mga publikong update sa dili pa i-publish sa mga residente.',
+  'Verification & Review': 'Beripikasyon ug Pagsusi',
+  'Work order status': 'Kahimtang sa work order',
+  'Dispatched to': 'Gi-dispatch ngadto sa',
+  'Awaiting dispatch — select a field team or technician above.':
+    'Naghulat og dispatch — pilia ang usa ka field team o technician sa ibabaw.',
 }
