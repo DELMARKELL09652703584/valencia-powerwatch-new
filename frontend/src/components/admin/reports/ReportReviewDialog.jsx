@@ -522,33 +522,42 @@ export function ReportReviewDialog({
                       )}
                     </div>
 
-                    {/* AI Smart Dispatch & Repair Guidance */}
-                    <div className="rounded-xl border border-amber-200/90 bg-amber-50/60 p-3.5 text-xs space-y-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="flex items-center gap-1.5 font-bold text-brand-navy text-xs">
-                          <Sparkles className="size-3.5 text-amber-600" aria-hidden="true" />
-                          AI Smart Dispatch & Repair Guidance
+                    {/* AI Dispatch Guidance (compact bar, expands on analysis) */}
+                    <div className="rounded-xl border border-amber-200/90 bg-amber-50/70 px-3 py-2 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 font-bold text-brand-navy">
+                          <Sparkles className="size-3.5 shrink-0 text-amber-600" aria-hidden="true" />
+                          <span>AI Dispatch Guidance</span>
                         </span>
-                        <Button
-                          type="button"
-                          size="xs"
-                          variant="outline"
-                          onClick={handleGetAiDispatch}
-                          disabled={isGeneratingDispatch}
-                          className="h-6.5 gap-1 rounded-md border-amber-300 bg-white px-2.5 text-[10px] font-bold text-amber-900 hover:bg-amber-100 cursor-pointer shadow-2xs"
-                        >
-                          <Sparkles className={`size-3 ${isGeneratingDispatch ? 'animate-spin' : ''}`} aria-hidden="true" />
-                          {isGeneratingDispatch ? 'Analyzing…' : dispatchRecommendation ? 'Re-analyze' : 'Analyze Dispatch'}
-                        </Button>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <a
+                            href={`/admin/announcements?barangay=${encodeURIComponent(selectedReport.barangay || '')}&cause=${encodeURIComponent(selectedReport.outageType || '')}`}
+                            className="inline-flex h-7 items-center gap-1 rounded-lg border border-brand-blue/25 bg-white px-2.5 text-[11px] font-bold text-brand-blue hover:bg-blue-50"
+                          >
+                            <Megaphone className="size-3" aria-hidden="true" />
+                            Draft Advisory
+                          </a>
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="outline"
+                            onClick={handleGetAiDispatch}
+                            disabled={isGeneratingDispatch}
+                            className="h-7 gap-1 rounded-lg border-amber-300 bg-white px-2.5 text-[11px] font-bold text-amber-900 hover:bg-amber-100 cursor-pointer shadow-2xs"
+                          >
+                            <Sparkles className={`size-3 ${isGeneratingDispatch ? 'animate-spin' : ''}`} aria-hidden="true" />
+                            {isGeneratingDispatch ? 'Analyzing…' : dispatchRecommendation ? 'Re-analyze' : 'Analyze Dispatch'}
+                          </Button>
+                        </div>
                       </div>
 
-                      {dispatchRecommendation ? (
-                        <div className="pw-fade-up space-y-2 pt-1 text-xs">
+                      {dispatchRecommendation && (
+                        <div className="pw-fade-up mt-2 space-y-1.5 border-t border-amber-200/70 pt-2 text-xs">
                           <div className="flex items-center gap-1.5 font-semibold text-brand-navy">
                             <Clock className="size-3.5 text-brand-blue" aria-hidden="true" />
                             <span>Suggested Repair ETA: <strong className="text-amber-900">{dispatchRecommendation.suggestedEta}</strong></span>
                           </div>
-                          <div className="rounded-lg border border-amber-200/60 bg-white/80 p-2.5 text-brand-ink leading-relaxed">
+                          <div className="rounded-lg border border-amber-200/60 bg-white/85 p-2 text-brand-ink leading-relaxed">
                             <p className="font-semibold text-brand-navy text-[11px]">Recommended Lineman Instructions:</p>
                             <p className="mt-0.5 text-xs text-brand-ink">{dispatchRecommendation.suggestedRemarks}</p>
                           </div>
@@ -556,22 +565,7 @@ export function ReportReviewDialog({
                             {dispatchRecommendation.reasoning}
                           </p>
                         </div>
-                      ) : (
-                        <p className="text-[11px] text-brand-muted leading-relaxed">
-                          Click &ldquo;Analyze Dispatch&rdquo; to predict realistic restoration hours and generate technical instructions for the field team.
-                        </p>
                       )}
-
-                      <div className="pt-1.5 border-t border-amber-200/60 flex items-center justify-between text-[11px]">
-                        <span className="text-brand-muted">Need to notify residents?</span>
-                        <a
-                          href={`/admin/announcements?barangay=${encodeURIComponent(selectedReport.barangay || '')}&cause=${encodeURIComponent(selectedReport.outageType || '')}`}
-                          className="inline-flex items-center gap-1 font-bold text-brand-blue hover:underline"
-                        >
-                          <Megaphone className="size-3" aria-hidden="true" />
-                          Draft Public Advisory
-                        </a>
-                      </div>
                     </div>
 
                     {selectedReport.managed ? (
