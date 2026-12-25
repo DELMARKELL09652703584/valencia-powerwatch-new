@@ -850,4 +850,6 @@ export default {
   'Dispatched to': 'Na-dispatch sa',
   'Awaiting dispatch — select a field team or technician above.':
     'Naghihintay ng dispatch — pumili ng field team o technician sa itaas.',
+  'Assign field teams': 'Mag-assign ng mga field team',
+  '{count} selected': '{count} ang napili',
 }

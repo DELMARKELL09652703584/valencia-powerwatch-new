@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AlertTriangle, CheckSquare, ChevronDown, ClipboardList, Users, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckSquare, ChevronDown, ClipboardList, Truck, Users, XCircle } from 'lucide-react'
 import { Button } from '../../ui/button'
 import { useLanguage } from '../../../lib/i18n'
 import { manilaTime } from '../../../lib/incidents'
@@ -92,76 +92,97 @@ export function RepairOrders({ report, teams, staff, busy, save }) {
         )}
       </div>
 
-      <div className="space-y-2">
-        {crew.map(team => {
-          const value = selected[team.id]
-          const job = active.find(j => j.team_id === team.id)
-          const isOffline = team.status === 'offline'
-          const readyCount = staff.filter(
-            s => s.team_id === team.id && s.is_active && s.notification_preferences?.staff?.onDuty !== false,
-          ).length
-          return (
-            <div
-              key={team.id}
-              className={`space-y-2 rounded-xl border p-3 transition-colors ${
-                value
-                  ? 'border-brand-blue bg-blue-50/40'
-                  : 'border-brand-line bg-white hover:border-brand-blue/40'
-              }`}
-            >
-              <label className={`flex min-h-8 items-center gap-2.5 ${busy || (!value && isOffline) ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'}`}>
-                <input
-                  type="checkbox"
-                  className="size-4 shrink-0 rounded accent-brand-blue"
-                  disabled={busy || (!value && isOffline)}
-                  checked={Boolean(value)}
-                  onChange={() => {
-                    const next = { ...selected }
-                    if (value) delete next[team.id]
-                    else next[team.id] = windowFor(job)
-                    setSelected(next)
-                  }}
-                />
-                <span className="min-w-0 flex-1 font-bold text-brand-navy">
-                  {team.name}{' '}
-                  {job && (
-                    <span className="ml-1 rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-brand-blue">
-                      #{job.order_number}
-                    </span>
-                  )}
-                </span>
-                <span
-                  className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-                    isOffline
-                      ? 'border-slate-200 bg-slate-100 text-slate-600'
-                      : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+      <details
+        className="group rounded-xl border border-brand-line bg-white p-3"
+        open={Boolean(active.some(j => j.team_id) || report.assignedTeamId)}
+      >
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-bold text-brand-navy select-none [&::-webkit-details-marker]:hidden">
+          <span className="inline-flex items-center gap-2">
+            <Truck size={14} className="text-brand-blue" aria-hidden="true" />
+            <span>{t('Assign field teams')}</span>
+          </span>
+          <span className="inline-flex items-center gap-2">
+            {entries.length > 0 && (
+              <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-brand-blue">
+                {t('{count} selected', { count: entries.length })}
+              </span>
+            )}
+            <ChevronDown size={15} className="shrink-0 text-brand-muted transition-transform group-open:rotate-180" aria-hidden="true" />
+          </span>
+        </summary>
+        <div className="mt-3 space-y-2.5 border-t border-brand-line/70 pt-3">
+          <div className="space-y-2">
+            {crew.map(team => {
+              const value = selected[team.id]
+              const job = active.find(j => j.team_id === team.id)
+              const isOffline = team.status === 'offline'
+              const readyCount = staff.filter(
+                s => s.team_id === team.id && s.is_active && s.notification_preferences?.staff?.onDuty !== false,
+              ).length
+              return (
+                <div
+                  key={team.id}
+                  className={`space-y-2 rounded-xl border p-2.5 transition-colors ${
+                    value
+                      ? 'border-brand-blue bg-blue-50/40'
+                      : 'border-brand-line bg-brand-paper/40 hover:border-brand-blue/40'
                   }`}
                 >
-                  {isOffline
-                    ? t('Offline')
-                    : t('{ready} on duty · {jobs} jobs', { ready: readyCount, jobs: team.activeJobCount })}
-                </span>
-              </label>
-              {value && <Schedule value={value} onChange={v => setSelected({ ...selected, [team.id]: v })} />}
-            </div>
-          )
-        })}
-      </div>
+                  <label className={`flex min-h-8 items-center gap-2.5 ${busy || (!value && isOffline) ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'}`}>
+                    <input
+                      type="checkbox"
+                      className="size-4 shrink-0 rounded accent-brand-blue"
+                      disabled={busy || (!value && isOffline)}
+                      checked={Boolean(value)}
+                      onChange={() => {
+                        const next = { ...selected }
+                        if (value) delete next[team.id]
+                        else next[team.id] = windowFor(job)
+                        setSelected(next)
+                      }}
+                    />
+                    <span className="min-w-0 flex-1 font-bold text-brand-navy">
+                      {team.name}{' '}
+                      {job && (
+                        <span className="ml-1 rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-brand-blue">
+                          #{job.order_number}
+                        </span>
+                      )}
+                    </span>
+                    <span
+                      className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                        isOffline || readyCount === 0
+                          ? 'border-slate-200 bg-slate-100 text-slate-600'
+                          : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                      }`}
+                    >
+                      {isOffline
+                        ? t('Offline')
+                        : t('{ready} on duty · {jobs} jobs', { ready: readyCount, jobs: team.activeJobCount })}
+                    </span>
+                  </label>
+                  {value && <Schedule value={value} onChange={v => setSelected({ ...selected, [team.id]: v })} />}
+                </div>
+              )
+            })}
+          </div>
 
-      {(!validTimes || !validStaffTimes) && (
-        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-semibold text-red-700">
-          {t('Enter both times with the end after the start.')}
-        </p>
-      )}
+          {!validTimes && (
+            <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-semibold text-red-700">
+              {t('Enter both times with the end after the start.')}
+            </p>
+          )}
 
-      <Button
-        type="button"
-        className="pw-interactive h-10 rounded-xl bg-brand-blue px-4 text-xs font-bold text-white hover:bg-brand-navy disabled:bg-slate-200 disabled:text-slate-500 cursor-pointer"
-        disabled={busy || !entries.length || !validTimes || unavailable}
-        onClick={() => save(entries.map(([team_id, v]) => ({ team_id, ...scheduleFields(v) })))}
-      >
-        {t('Save team assignments')}
-      </Button>
+          <Button
+            type="button"
+            className="pw-interactive h-10 rounded-xl bg-brand-blue px-4 text-xs font-bold text-white hover:bg-brand-navy disabled:bg-slate-200 disabled:text-slate-500 cursor-pointer"
+            disabled={busy || !entries.length || !validTimes || unavailable}
+            onClick={() => save(entries.map(([team_id, v]) => ({ team_id, ...scheduleFields(v) })))}
+          >
+            {t('Save team assignments')}
+          </Button>
+        </div>
+      </details>
 
       <details
         className="group rounded-xl border border-brand-line bg-white p-3"
@@ -172,7 +193,14 @@ export function RepairOrders({ report, teams, staff, busy, save }) {
             <Users size={14} className="text-brand-blue" aria-hidden="true" />
             <span>{t('Assign technicians instead')}</span>
           </span>
-          <ChevronDown size={15} className="shrink-0 text-brand-muted transition-transform group-open:rotate-180" aria-hidden="true" />
+          <span className="inline-flex items-center gap-2">
+            {staffEntries.length > 0 && (
+              <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-brand-blue">
+                {t('{count} selected', { count: staffEntries.length })}
+              </span>
+            )}
+            <ChevronDown size={15} className="shrink-0 text-brand-muted transition-transform group-open:rotate-180" aria-hidden="true" />
+          </span>
         </summary>
         <div className="mt-3 space-y-2.5 border-t border-brand-line/70 pt-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -245,6 +273,11 @@ export function RepairOrders({ report, teams, staff, busy, save }) {
               )
             })}
           </div>
+          {!validStaffTimes && (
+            <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-semibold text-red-700">
+              {t('Enter both times with the end after the start.')}
+            </p>
+          )}
           <Button
             type="button"
             className="pw-interactive h-10 rounded-xl bg-brand-blue px-4 text-xs font-bold text-white hover:bg-brand-navy disabled:bg-slate-200 disabled:text-slate-500 cursor-pointer"
