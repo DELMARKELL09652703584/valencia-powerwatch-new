@@ -62,7 +62,7 @@ export function ReportsTable({
     {!isLoading && !loadError && visibleReports.length > 0 && (
       <div className="space-y-3 bg-brand-paper/60 p-3 lg:hidden" aria-label="Report list">
         {visibleReports.map((report) => {
-          const assigned = report.masterReference || report.teamIds?.map(id => teamNames[id]).join(', ') || teamNames[report.assignedTeamId] || staffNames[report.assignedStaffId] || 'Unassigned'
+          const assigned = report.masterReference || report.teamIds?.map(id => teamNames[id]).filter(Boolean).join(', ') || teamNames[report.assignedTeamId] || report.staffIds?.map(id => staffNames[id]).filter(Boolean).join(', ') || staffNames[report.assignedStaffId] || 'Unassigned'
           const suggestedDuplicate = detectedClusters.some((cluster) => cluster.duplicateIds?.includes(report.id))
           return (
             <article key={report.id} className="pw-fade-up rounded-2xl border border-brand-line bg-white p-4 shadow-sm">
@@ -228,7 +228,9 @@ export function ReportsTable({
         {!isLoading &&
           !loadError &&
           visibleReports.map((report) => {
-            const assignedName = staffNames[report.assignedStaffId]
+            const assignedName = report.staffIds?.length
+              ? report.staffIds.map((id) => staffNames[id]).filter(Boolean).join(', ')
+              : staffNames[report.assignedStaffId]
             const rowStageKey = String(report.tone ?? 'submitted').toLowerCase()
 
             return (

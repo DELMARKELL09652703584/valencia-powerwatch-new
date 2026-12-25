@@ -21,7 +21,11 @@ export async function workDetails(rows, review = false) {
         orders: jobs,
         packet: packets.data?.find(packet => packet.report_id === id),
         teamIds: current.map(j => j.team_id).filter(Boolean),
-        ...(current.length && { assignedTeamId: current[0].team_id, assignedStaffId: current[0].staff_id }),
+        staffIds: current.map(j => j.staff_id).filter(Boolean),
+        ...(current.length && {
+          assignedTeamId: current.find(j => j.team_id)?.team_id ?? null,
+          assignedStaffId: current.find(j => j.staff_id)?.staff_id ?? null,
+        }),
         order: current[0] || jobs.find(j => j.state === 'completed'),
         updates: history.data.filter(u => u.report_id === id),
       }
@@ -61,7 +65,7 @@ export async function saveOrders(report, orders, t) {
       reportReference: report.id,
       title: t('Response team dispatched'),
       body: report.id + ' · ' + report.barangay,
-      recipientUserIds: [data.user_id, data.assigned_staff_id].filter(Boolean),
+      recipientUserIds: [...new Set([data.user_id, data.assigned_staff_id, ...orders.map(o => o.staff_id)].filter(Boolean))],
     })
   }
 }

@@ -410,8 +410,16 @@ export function ReportReviewDialog({
                 <div className="mt-2.5">
                   <ReportDetailsGrid
                     report={selectedReport}
-                    assignedStaffName={staffNames[selectedReport.assignedStaffId]}
-                    assignedTeamName={teamNames[selectedReport.assignedTeamId]}
+                    assignedStaffName={
+                      selectedReport.staffIds?.length
+                        ? selectedReport.staffIds.map((id) => staffNames[id]).filter(Boolean).join(', ')
+                        : staffNames[selectedReport.assignedStaffId]
+                    }
+                    assignedTeamName={
+                      selectedReport.teamIds?.length
+                        ? selectedReport.teamIds.map((id) => teamNames[id]).filter(Boolean).join(', ')
+                        : teamNames[selectedReport.assignedTeamId]
+                    }
                     resolvedByName={resolvedByName}
                   />
                 </div>
@@ -537,7 +545,7 @@ export function ReportReviewDialog({
                     </div>
 
                     {selectedReport.managed ? (
-                      <RepairOrders report={selectedReport} staff={staff} teams={teams} staffId={staffId} setStaffId={setStaffId} busy={isSubmitting} save={onOrders} />
+                      <RepairOrders report={selectedReport} staff={staff} teams={teams} busy={isSubmitting} save={onOrders} />
                     ) : (
                     <div className="rounded-xl border border-brand-line bg-brand-paper/30 p-4 space-y-3">
                       <div>
@@ -822,7 +830,13 @@ export function ReportReviewDialog({
 
               {statusKey === 'verified' && !selectedReport.masterReference && (
                 <div className="flex items-center justify-between gap-3">
-                  {selectedReport.assignedStaffId && !selectedReport.assignedTeamId ? <strong className="text-xs">{staffNames[selectedReport.assignedStaffId]}</strong> : selectedReport.assignedTeamId && teamNames[selectedReport.assignedTeamId] ? (
+                  {selectedReport.staffIds?.length && !selectedReport.assignedTeamId ? (
+                    <strong className="text-xs">
+                      {selectedReport.staffIds.map((id) => staffNames[id]).filter(Boolean).join(', ')}
+                    </strong>
+                  ) : selectedReport.assignedStaffId && !selectedReport.assignedTeamId ? (
+                    <strong className="text-xs">{staffNames[selectedReport.assignedStaffId]}</strong>
+                  ) : selectedReport.assignedTeamId && teamNames[selectedReport.assignedTeamId] ? (
                     <div className="flex items-center gap-2 text-xs font-semibold text-brand-navy">
                       <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
                       <span>

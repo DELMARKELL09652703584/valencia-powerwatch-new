@@ -30,15 +30,29 @@ function valid(value) {
   return (!value.start && !value.end) || (value.start && value.end && value.start < value.end)
 }
 
-export function RepairOrders({ report, teams, staff, staffId, setStaffId, busy, save }) {
+export function RepairOrders({ report, teams, staff, busy, save }) {
   const { t } = useLanguage()
   const active = (report.orders || []).filter(j => j.state === 'assigned')
   const [selected, setSelected] = useState(() => Object.fromEntries(active.filter(j => j.team_id).map(j => [j.team_id, windowFor(j)])))
-  const [direct, setDirect] = useState(() => windowFor(active.find(j => j.staff_id)))
+  const [selectedStaff, setSelectedStaff] = useState(() => Object.fromEntries(active.filter(j => j.staff_id).map(j => [j.staff_id, windowFor(j)])))
   const entries = Object.entries(selected)
+  const staffEntries = Object.entries(selectedStaff)
   const validTimes = entries.every(([, value]) => valid(value))
+  const validStaffTimes = staffEntries.every(([, value]) => valid(value))
   const crew = teams.filter(team => team.isDemo === report.isDemo)
+  const activeTechs = staff.filter(s => s.is_active !== false)
+  const allTechsSelected = activeTechs.length > 0 && activeTechs.every(s => Boolean(selectedStaff[s.id]))
   const unavailable = entries.some(([id]) => !crew.some(team => team.id === id && team.status !== 'offline'))
+  const toggleAllTechs = () => {
+    if (allTechsSelected) {
+      setSelectedStaff({})
+      return
+    }
+    setSelectedStaff(Object.fromEntries(activeTechs.map(s => [
+      s.id,
+      selectedStaff[s.id] || windowFor(active.find(j => j.staff_id === s.id)),
+    ])))
+  }
   return <div className="space-y-3 rounded-xl border border-brand-line bg-brand-paper p-3 text-xs text-brand-navy">
     <div>
       <h4 className="font-bold">{t('Repair orders')} · {report.id}</h4>
@@ -64,23 +78,51 @@ export function RepairOrders({ report, teams, staff, staffId, setStaffId, busy, 
         {value && <Schedule value={value} onChange={v => setSelected({ ...selected, [team.id]: v })} />}
       </div>
     })}
-    {(!validTimes || !valid(direct)) && <p role="alert">{t('Enter both times with the end after the start.')}</p>}
+    {(!validTimes || !validStaffTimes) && <p role="alert">{t('Enter both times with the end after the start.')}</p>}
     <Button type="button" disabled={busy || !entries.length || !validTimes || unavailable}
       onClick={() => save(entries.map(([team_id, v]) => ({ team_id, ...scheduleFields(v) })))}>
       {t('Save team assignments')}
     </Button>
-    <details className="border-t border-brand-line pt-3" open={Boolean(report.assignedStaffId)}>
-      <summary className="cursor-pointer font-bold">{t('Assign an individual instead')}</summary>
+    <details className="border-t border-brand-line pt-3" open={Boolean(active.some(j => j.staff_id) || report.assignedStaffId)}>
+      <summary className="cursor-pointer font-bold">{t('Assign technicians instead')}</summary>
       <div className="mt-2 space-y-2">
-        <select className={control} aria-label={t('Choose a technician')} value={staffId} onChange={e => setStaffId(e.target.value)}>
-          <option value="">{t('Choose a technician')}</option>
-          {staff.filter(s => s.is_active !== false).map(s => <option key={s.id} value={s.id}>
-            {s.full_name || s.email} · {s.notification_preferences?.staff?.onDuty === false ? t('Off duty') : t('On duty')}
-          </option>)}
-        </select>
-        <Schedule value={direct} onChange={setDirect} />
-        <Button type="button" disabled={busy || !staffId || !valid(direct)}
-          onClick={() => save([{ staff_id: staffId, ...scheduleFields(direct) }])}>{t('Save individual assignment')}</Button>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-brand-muted">{t('Select one or more technicians and set a window for each, or leave both times blank for immediate dispatch.')}</p>
+          {activeTechs.length > 0 && (
+            <Button type="button" size="xs" variant="outline" disabled={busy} onClick={toggleAllTechs}>
+              {allTechsSelected ? t('Clear selection') : t('Select all')}
+            </Button>
+          )}
+        </div>
+        {activeTechs.map(member => {
+          const value = selectedStaff[member.id]
+          const job = active.find(j => j.staff_id === member.id)
+          const label = member.full_name || member.email
+          return <div className="space-y-2 rounded-lg bg-white p-2" key={member.id}>
+            <label className="flex min-h-9 cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                className="size-4 accent-brand-blue"
+                aria-label={label}
+                disabled={busy}
+                checked={Boolean(value)}
+                onChange={() => {
+                  const next = { ...selectedStaff }
+                  if (value) delete next[member.id]
+                  else next[member.id] = windowFor(job)
+                  setSelectedStaff(next)
+                }}
+              />
+              <span className="min-w-0 flex-1 font-semibold break-words">{label} {job && '#' + job.order_number}</span>
+              <span className="shrink-0 text-brand-muted">{member.notification_preferences?.staff?.onDuty === false ? t('Off duty') : t('On duty')}</span>
+            </label>
+            {value && <Schedule value={value} onChange={v => setSelectedStaff({ ...selectedStaff, [member.id]: v })} />}
+          </div>
+        })}
+        <Button type="button" disabled={busy || !staffEntries.length || !validStaffTimes}
+          onClick={() => save(staffEntries.map(([staff_id, v]) => ({ staff_id, ...scheduleFields(v) })))}>
+          {t('Save technician assignments')}
+        </Button>
       </div>
     </details>
     {active.length > 0 && <details className="border-t border-brand-line pt-3">

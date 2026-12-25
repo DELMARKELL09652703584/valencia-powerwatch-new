@@ -49,7 +49,15 @@ try {
       const payload = req.method() === 'POST' ? req.postDataJSON() : {}
       if (path.endsWith('/users')) {
         const user = { ...current, role, is_active: true, full_name: role, notification_preferences: {}, team_id: id(7) }
-        return json(one ? user : url.searchParams.get('role') === 'eq.resident' ? [{ id: id(1), email: 'resident@test.local', full_name: 'Resident' }] : [user])
+        const staffRows = [
+          { id: id(3), email: 'staff1@test.local', full_name: 'Tech One', role: 'staff', is_active: true, notification_preferences: {} },
+          { id: id(9), email: 'staff2@test.local', full_name: 'Tech Two', role: 'staff', is_active: true, notification_preferences: {} },
+        ]
+        return json(one ? user : url.searchParams.get('role') === 'eq.resident'
+          ? [{ id: id(1), email: 'resident@test.local', full_name: 'Resident' }]
+          : url.searchParams.get('role') === 'eq.staff'
+            ? staffRows
+            : [user, ...staffRows])
       }
       if (path.endsWith('/resident_verifications')) {
         if (req.method() === 'POST') selfie = { ...payload, status: 'pending', id: id(8) }
@@ -78,8 +86,9 @@ try {
       }
       if (path.endsWith('/job_orders')) return json(role === 'staff' ? orders.slice(1) : orders)
       if (path.endsWith('/save_repair_orders')) {
-        incident.assigned_team_id = id(6)
-        orders.push(...payload.p_orders.map((row, i) => ({ ...row, state: 'assigned', id: id(10 + i), report_id: incident.id, order_number: i + 1 })))
+        incident.assigned_team_id = payload.p_orders.find(row => row.team_id)?.team_id || null
+        incident.assigned_staff_id = payload.p_orders.find(row => row.staff_id)?.staff_id || null
+        orders.splice(0, orders.length, ...payload.p_orders.map((row, i) => ({ ...row, state: 'assigned', id: id(10 + i), report_id: incident.id, order_number: i + 1 })))
         draft = { id: id(12), reference: incident.reference, stage: 'dispatched', barangay: 'Poblacion' }
         return json(incident)
       }
@@ -126,6 +135,20 @@ try {
   await dialog.waitFor({state:'hidden'})
   assert.equal(orders.length,2)
   assert.match(orders[1].starts_at,/08:00:00\+08:00/)
+  await admin.getByRole('button', { name: 'Review', exact: true }).first().click()
+  await dialog.getByText('Assign technicians instead').click()
+  await dialog.getByRole('button', { name: 'Select all' }).click()
+  await dialog.getByText('Save technician assignments').click()
+  await dialog.waitFor({state:'hidden'})
+  assert.deepEqual(orders.map(o => o.staff_id), [id(3), id(9)])
+  await admin.getByRole('button', { name: 'Review', exact: true }).first().click()
+  await dialog.getByRole('checkbox', { name: /Crew 6/ }).check()
+  await dialog.getByRole('checkbox', { name: /Crew 7/ }).check()
+  await dialog.getByLabel('Start (PHT)').nth(1).fill('2027-01-01T08:00')
+  await dialog.getByLabel('End (PHT)').nth(1).fill('2027-01-01T10:00')
+  await dialog.getByText('Save team assignments').click()
+  await dialog.waitFor({state:'hidden'})
+  assert.equal(orders.length,2)
   await admin.goto(base + '/admin/announcements')
   await admin.getByRole('switch', { name: 'Automatically publish incident updates' }).check()
   await admin.getByText(/New updates publish/).waitFor()

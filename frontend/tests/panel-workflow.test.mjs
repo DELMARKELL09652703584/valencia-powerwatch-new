@@ -33,7 +33,7 @@ test('panel migrations on real schemas with Supabase roles, storage and auth stu
     for (const name of ['user','report','notification','barangay','announcement','schedule','feedback','system_setting','role_permission','report_category','audit_log','teams']) await migrate('schema/' + name)
     for (const name of ['secure_staff_provisioning','report_arrivals','staff_live_tracking','resident_live_tracking','offline_report_sync','push_and_alert_triggers','harden_public_security_and_demo_tags']) await migrate('migrations/' + name)
     for (let pass = 0; pass < 2; pass++) {
-      for (const name of ['incident_consolidation','consumer_verification','repair_job_orders','repair_progress_updates','automated_outage_alerts','incident_operations']) await migrate('migrations/' + name)
+      for (const name of ['incident_consolidation','consumer_verification','repair_job_orders','repair_progress_updates','automated_outage_alerts','incident_operations','multi_technician_orders']) await migrate('migrations/' + name)
     }
     for (const uid of [admin,owner,other,alpha,beta,inactive]) await run('insert into auth.users(id,email) values($1,$2)', [uid,uid+'@example.test'])
     await db.exec(`
@@ -203,5 +203,28 @@ test('panel migrations on real schemas with Supabase roles, storage and auth stu
     assert.equal((await run("select * from alert_deliveries where channel='pwa_push' and report_reference=$1 and body like '%rejected%'",[nearby.reference])).length,1)
     await as(owner)
     assert.ok((await run("select * from notifications where report_reference=(select reference from reports where client_submission_id=$1) and type='report_status'",[id(104)])).length)
+    await as(admin)
+    const techMulti = await run('select verify_incident($1,$2)',[nearby.reference,[]]).catch(() => null)
+    assert.equal(techMulti, null)
+    const multiTechIncident = await (async () => {
+      await as(owner)
+      const created = await submit(109, 7.91)
+      await as(admin)
+      await run('select set_report_demo_flag($1,true)',[created.reference])
+      await run('select verify_incident($1,$2)',[created.reference,[]])
+      return created
+    })()
+    await plan([{ staff_id: alpha }, { staff_id: beta }], multiTechIncident.reference)
+    assert.equal((await run("select * from job_orders where report_id=$1 and state='assigned'", [multiTechIncident.id])).length, 2)
+    await as(alpha)
+    assert.equal((await run("select * from job_orders where report_id=$1 and state='assigned'", [multiTechIncident.id])).length, 1)
+    await run('select record_repair_update($1,(select id from job_orders where report_id=$2 and state=\'assigned\' limit 1),$3,true,\'Done alpha\',\'\',\'[]\')', [id(902), multiTechIncident.id, multiTechIncident.reference])
+    await as(admin)
+    assert.equal((await one('select status from reports where id=$1', [multiTechIncident.id])).status, 'verified')
+    await as(beta)
+    assert.equal((await run("select * from job_orders where report_id=$1 and state='assigned'", [multiTechIncident.id])).length, 1)
+    await run('select record_repair_update($1,(select id from job_orders where report_id=$2 and state=\'assigned\' limit 1),$3,true,\'Done beta\',\'\',\'[]\')', [id(903), multiTechIncident.id, multiTechIncident.reference])
+    await as(admin)
+    assert.equal((await one('select status from reports where id=$1', [multiTechIncident.id])).status, 'resolved')
   } finally { await db.close() }
 })

@@ -110,8 +110,8 @@ begin
   for item in select * from jsonb_to_recordset(p_orders) as x(team_id uuid, staff_id uuid, starts_at timestamptz, ends_at timestamptz)
   loop
     if num_nonnulls(item.team_id,item.staff_id) <> 1 or
-      (item.staff_id is not null and (jsonb_array_length(p_orders)>1 or not exists(
-        select 1 from public.users where id=item.staff_id and role='staff' and is_active))) or
+      (item.staff_id is not null and not exists(
+        select 1 from public.users where id=item.staff_id and role='staff' and is_active)) or
       (item.team_id is not null and not exists(select 1 from public.teams where id=item.team_id and status<>'offline'
         and is_demo=r.is_demo))
       then raise exception 'Choose an active staff member or available team'; end if;
