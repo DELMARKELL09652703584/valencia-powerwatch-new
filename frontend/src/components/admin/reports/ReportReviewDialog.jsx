@@ -11,7 +11,6 @@ import {
   Clock,
   Flag,
   FileText,
-  FlaskConical,
   MapPin,
   Megaphone,
   ShieldAlert,
@@ -252,7 +251,6 @@ export function ReportReviewDialog({
   onAssignStaff,
   onDispatchTeam,
   onToggleDuplicateFlag,
-  onToggleDemoFlag,
 }) {
   const { t } = useLanguage()
   const [related, setRelated] = useState([])
@@ -401,23 +399,6 @@ export function ReportReviewDialog({
                     <span>{t('Report Summary')}</span>
                   </h3>
                   <div className="flex flex-wrap items-center gap-1.5">
-                    {onToggleDemoFlag && !selectedReport.masterReference && !selectedReport.linkedRefs?.length && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="xs"
-                        onClick={onToggleDemoFlag}
-                        disabled={isSubmitting}
-                        className={`pw-interactive h-7.5 gap-1 rounded-xl px-2.5 text-[11px] font-bold cursor-pointer ${
-                          selectedReport.isDemo
-                            ? 'border-purple-300 bg-purple-50 text-purple-800 hover:bg-purple-100'
-                            : 'border-brand-line bg-white text-brand-muted hover:bg-brand-paper hover:text-brand-ink'
-                        }`}
-                      >
-                        <FlaskConical className="size-3" aria-hidden="true" />
-                        {selectedReport.isDemo ? t('Unmark Demo') : t('Mark as Demo')}
-                      </Button>
-                    )}
                     <Button
                       type="button"
                       variant="outline"

@@ -21,7 +21,6 @@ import {
   loadAllReports,
   refreshReview,
   loadStaff,
-  setReportDemoFlag,
   setReportDuplicateFlag,
   updateReportStatus,
 } from '../../lib/reports'
@@ -36,7 +35,6 @@ export default function AdminReports() {
   const [loadError, setLoadError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
   const [filter, setFilter] = useState('All')
-  const [demoFilter, setDemoFilter] = useState('all') // 'all' | 'live' | 'demo'
   const [priorityFilter, setPriorityFilter] = useState('All')
   const [barangayFilter, setBarangayFilter] = useState('All')
   const [query, setQuery] = useState('')
@@ -171,22 +169,22 @@ export default function AdminReports() {
     [teams],
   )
 
-  const barangayOptions = useMemo(() => {
-    const unique = new Set()
-    reports.forEach((r) => {
-      if (r.barangay) unique.add(r.barangay)
-    })
-    return ['All', ...Array.from(unique).sort((a, b) => a.localeCompare(b))]
-  }, [reports])
-
-  const demoReportsCount = useMemo(
-    () => reports.filter((report) => report.isDemo).length,
+  const liveReports = useMemo(
+    () => reports.filter((report) => !report.isDemo),
     [reports],
   )
 
+  const barangayOptions = useMemo(() => {
+    const unique = new Set()
+    liveReports.forEach((r) => {
+      if (r.barangay) unique.add(r.barangay)
+    })
+    return ['All', ...Array.from(unique).sort((a, b) => a.localeCompare(b))]
+  }, [liveReports])
+
   const counts = useMemo(() => {
     const summary = {
-      All: reports.length,
+      All: liveReports.length,
       Submitted: 0,
       Verified: 0,
       Dispatched: 0,
@@ -197,7 +195,7 @@ export default function AdminReports() {
       unassignedVerified: 0,
       highPriorityOpen: 0,
     }
-    reports.forEach((report) => {
+    liveReports.forEach((report) => {
       const stageKey = String(report.tone ?? 'submitted').toLowerCase()
       if (stageKey === 'submitted' || stageKey === 'pending') summary.Submitted += 1
       else if (stageKey === 'verified') {
@@ -218,13 +216,11 @@ export default function AdminReports() {
       }
     })
     return summary
-  }, [reports])
+  }, [liveReports])
 
   const visibleReports = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase()
-    return reports.filter((report) => {
-      if (demoFilter === 'live' && report.isDemo) return false
-      if (demoFilter === 'demo' && !report.isDemo) return false
+    return liveReports.filter((report) => {
 
       const stageKey = String(report.tone ?? 'submitted').toLowerCase()
       const matchesFilter =
@@ -254,10 +250,10 @@ export default function AdminReports() {
         ].some((value) => value?.toLowerCase().includes(normalizedQuery))
       return matchesFilter && matchesPriority && matchesBarangay && matchesQuery
     })
-  }, [barangayFilter, demoFilter, filter, priorityFilter, query, reports, staffNames, teamNames])
+  }, [barangayFilter, filter, liveReports, priorityFilter, query, staffNames, teamNames])
 
   const hasActiveFilters =
-    filter !== 'All' || demoFilter !== 'all' || priorityFilter !== 'All' || barangayFilter !== 'All' || query.trim() !== ''
+    filter !== 'All' || priorityFilter !== 'All' || barangayFilter !== 'All' || query.trim() !== ''
 
   const pageCount = Math.max(1, Math.ceil(visibleReports.length / pageSize))
   const safePage = Math.min(page, pageCount)
@@ -269,7 +265,6 @@ export default function AdminReports() {
 
   const clearFilters = () => {
     setFilter('All')
-    setDemoFilter('all')
     setPriorityFilter('All')
     setBarangayFilter('All')
     setQuery('')
@@ -397,29 +392,6 @@ export default function AdminReports() {
     }
   }
 
-  const handleToggleDemoFlag = async () => {
-    if (!selectedReport || isSubmitting) return
-    const nextDemo = !selectedReport.isDemo
-    setIsSubmitting(true)
-    setActionError('')
-    try {
-      await setReportDemoFlag(selectedReport.id, nextDemo)
-      setSelectedReport((current) =>
-        current ? { ...current, isDemo: nextDemo } : current,
-      )
-      setReports((current) =>
-        current.map((row) =>
-          row.id === selectedReport.id ? { ...row, isDemo: nextDemo } : row,
-        ),
-      )
-      showToast(nextDemo ? 'Marked as demo/sample record.' : 'Removed demo/sample tag.')
-    } catch (error) {
-      setActionError(formatErrorMessage(error, 'We could not update the demo marker. Check that the security SQL script was applied.'))
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
   return (
     <SidebarProvider>
       <AdminSidebar activePath="/admin/reports" />
@@ -503,38 +475,6 @@ export default function AdminReports() {
                 </div>
               </div>
             )}
-
-            <div className="pw-card pw-fade-up flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-bold text-brand-muted mr-1">Dataset view:</span>
-                {[
-                  ['all', `All (${reports.length})`],
-                  ['live', `Real / Live (${reports.length - demoReportsCount})`],
-                  ['demo', `Sample / Demo (${demoReportsCount})`],
-                ].map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    aria-pressed={demoFilter === key}
-                    onClick={() => { setDemoFilter(key); setPage(1) }}
-                    className={`pw-interactive rounded-full px-3 py-1 font-semibold cursor-pointer ${
-                      demoFilter === key
-                        ? key === 'demo'
-                          ? 'bg-purple-700 text-white shadow-xs'
-                          : 'bg-brand-blue text-white shadow-xs'
-                        : 'bg-brand-paper text-brand-ink hover:bg-brand-tint/60'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              {demoReportsCount > 0 && demoFilter === 'all' && (
-                <span className="text-[11px] font-medium text-purple-800">
-                  {demoReportsCount} sample/demo record{demoReportsCount === 1 ? '' : 's'} clearly tagged below
-                </span>
-              )}
-            </div>
 
             <Card className="pw-card pw-fade-up pw-stagger-1 gap-0 overflow-hidden py-0">
               <ReportsFilterBar
@@ -624,7 +564,6 @@ export default function AdminReports() {
           onAssignStaff={handleAssignStaff}
           onDispatchTeam={handleDispatchTeam}
           onToggleDuplicateFlag={handleToggleDuplicateFlag}
-          onToggleDemoFlag={handleToggleDemoFlag}
         />
       </SidebarInset>
     </SidebarProvider>

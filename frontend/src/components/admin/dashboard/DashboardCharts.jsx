@@ -94,6 +94,11 @@ export default function DashboardCharts({ overview }) {
     return rawTrends.slice(rawTrends.length - daysCount)
   }, [overview, daysCount])
 
+  const hasTrendActivity = useMemo(
+    () => filteredTrends.some((item) => (item.reports || 0) > 0 || (item.resolved || 0) > 0),
+    [filteredTrends],
+  )
+
   const statusData = useMemo(() => {
     if (overview?.statusDistribution?.length) {
       return overview.statusDistribution
@@ -176,6 +181,20 @@ export default function DashboardCharts({ overview }) {
           </div>
 
           <div className="mt-4">
+            {overview && !hasTrendActivity && (
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-line/80 bg-brand-paper/75 px-3 py-1.5 text-[11px] font-medium text-brand-muted">
+                <span>No new reports logged in the last {daysCount} days.</span>
+                {timeRange !== '30d' && (
+                  <button
+                    type="button"
+                    onClick={() => setTimeRange(timeRange === '7d' ? '14d' : '30d')}
+                    className="font-bold text-brand-blue hover:underline cursor-pointer"
+                  >
+                    View {timeRange === '7d' ? '14D' : '30D'} range
+                  </button>
+                )}
+              </div>
+            )}
             <ChartContainer config={trendChartConfig} className="h-[270px] w-full">
               <AreaChart
                 key={overview ? `trend-${timeRange}` : 'trend-empty'}

@@ -37,7 +37,6 @@ function formatTimeAgo(dateString) {
 
 export default function AdminDashboard() {
   const [overview, setOverview] = useState(null)
-  const [includeDemo, setIncludeDemo] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [briefing, setBriefing] = useState(null)
@@ -45,11 +44,11 @@ export default function AdminDashboard() {
   const [isGeneratingBriefing, setIsGeneratingBriefing] = useState(false)
   const [lastSynced, setLastSynced] = useState(() => new Date())
 
-  const fetchOverview = async (demoOverride = includeDemo) => {
+  const fetchOverview = async () => {
     setIsLoading(true)
     setLoadError('')
     try {
-      const data = await loadAnalyticsOverview({ includeDemo: demoOverride })
+      const data = await loadAnalyticsOverview({ includeDemo: false })
       setOverview(data)
       setLastSynced(new Date())
     } catch {
@@ -96,7 +95,7 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     let active = true
-    loadAnalyticsOverview({ includeDemo })
+    loadAnalyticsOverview({ includeDemo: false })
       .then((data) => {
         if (active) {
           setOverview(data)
@@ -112,36 +111,47 @@ export default function AdminDashboard() {
     return () => {
       active = false
     }
-  }, [includeDemo])
+  }, [])
+
+  const adminCount = overview?.adminUsers ?? 0
+  const totalReports = overview?.reports ?? 0
 
   const metrics = [
     {
       label: 'Active incidents',
       value: overview?.activeIncidents ?? 0,
       detail: overview
-        ? `${overview.pendingReports} submitted · ${overview.verifiedReports} in workflow`
+        ? `${overview.pendingReports} submitted · ${overview.verifiedReports} verified`
         : 'Loading…',
       icon: AlertTriangle,
+      href: '/admin/reports',
+      chip: 'bg-amber-50 text-amber-600 ring-1 ring-amber-200/70',
     },
     {
       label: 'Reports today',
       value: overview?.reportsToday ?? 0,
-      detail: overview ? `${overview.reports} total reports` : 'Loading…',
+      detail: overview ? `${totalReports} total report${totalReports === 1 ? '' : 's'}` : 'Loading…',
       icon: FileText,
+      href: '/admin/reports',
+      chip: 'bg-blue-50 text-brand-blue ring-1 ring-blue-100/80',
     },
     {
-      label: 'Field teams',
+      label: 'Field personnel',
       value: overview?.staffUsers ?? 0,
       detail: overview
-        ? `${overview.adminUsers} admins · ${overview.totalUsers} total users`
+        ? `${adminCount} admin${adminCount === 1 ? '' : 's'} · ${overview.totalUsers} total users`
         : 'Loading…',
       icon: Users,
+      href: '/admin/teams',
+      chip: 'bg-yellow-50 text-amber-700 ring-1 ring-yellow-200/80',
     },
     {
       label: 'Areas monitored',
       value: overview?.barangays ?? 0,
       detail: 'Valencia City coverage',
       icon: MapPin,
+      href: '/admin/barangay',
+      chip: 'bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200/70',
     },
   ]
 
@@ -161,7 +171,7 @@ export default function AdminDashboard() {
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() => fetchOverview(includeDemo)}
+                    onClick={() => fetchOverview()}
                     disabled={isLoading}
                     aria-label="Refresh dashboard"
                     className="h-10 gap-2 rounded-lg border border-brand-line bg-white px-3.5 text-xs font-semibold text-brand-navy hover:bg-brand-paper transition-colors cursor-pointer"
@@ -198,23 +208,6 @@ export default function AdminDashboard() {
             {loadError && (
               <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-semibold text-red-800">
                 {loadError}
-              </div>
-            )}
-
-            {overview && overview.demoReportsCount > 0 && (
-              <div className="pw-fade-up flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-purple-200 bg-purple-50/70 px-4 py-2.5 text-xs text-purple-950">
-                <span>
-                  {includeDemo
-                    ? `Including ${overview.demoReportsCount} sample/demo record${overview.demoReportsCount === 1 ? '' : 's'} in dashboard metrics.`
-                    : `Live defense view: ${overview.demoReportsCount} sample/demo record${overview.demoReportsCount === 1 ? '' : 's'} excluded from metrics.`}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setIncludeDemo((current) => !current)}
-                  className="rounded-lg border border-purple-300 bg-white px-3 py-1 font-bold text-purple-800 hover:bg-purple-100 cursor-pointer"
-                >
-                  {includeDemo ? 'Exclude demo records' : 'Include demo records'}
-                </button>
               </div>
             )}
 
@@ -312,16 +305,17 @@ export default function AdminDashboard() {
 
             {/* KPI Cards */}
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {metrics.map(({ label, value, detail, icon: Icon }, index) => (
-                <section
+              {metrics.map(({ label, value, detail, icon: Icon, href, chip }, index) => (
+                <a
                   key={label}
+                  href={href}
                   style={{ animationDelay: `${index * 55}ms` }}
-                  className="pw-card-interactive pw-fade-up p-5"
+                  className="group pw-card-interactive pw-fade-up block p-5"
                 >
                   <div className="mb-4 flex items-center justify-between gap-2">
-                    <p className="text-[13px] font-semibold text-brand-muted">{label}</p>
-                    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-tint text-brand-blue">
-                      <Icon className="size-4" />
+                    <p className="text-[13px] font-semibold text-brand-muted group-hover:text-brand-navy transition-colors">{label}</p>
+                    <span className={`grid size-9 shrink-0 place-items-center rounded-xl transition-transform duration-150 group-hover:scale-105 ${chip}`}>
+                      <Icon className="size-4" aria-hidden="true" />
                     </span>
                   </div>
                   {isLoading && !overview ? (
@@ -332,10 +326,13 @@ export default function AdminDashboard() {
                   ) : (
                     <>
                       <p className="text-3xl font-bold tracking-tight tabular-nums text-brand-navy">{value}</p>
-                      <p className="mt-1 text-xs font-medium text-brand-muted">{detail}</p>
+                      <div className="mt-1 flex items-center justify-between gap-2">
+                        <p className="text-xs font-medium text-brand-muted">{detail}</p>
+                        <ArrowUpRight className="size-3.5 shrink-0 text-brand-blue opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />
+                      </div>
                     </>
                   )}
-                </section>
+                </a>
               ))}
             </div>
 
@@ -374,7 +371,7 @@ export default function AdminDashboard() {
                     return (
                       <div
                         key={`${item.type}-${index}`}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl px-2 py-3 text-xs transition-all duration-150 hover:bg-brand-paper/80 hover:translate-x-0.5"
+                        className="group flex flex-wrap items-center justify-between gap-3 rounded-xl px-2 py-3 text-xs transition-all duration-150 hover:bg-brand-paper/80 hover:translate-x-0.5"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <span
@@ -399,10 +396,11 @@ export default function AdminDashboard() {
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-3 shrink-0 ml-auto">
+                        <div className="flex items-center gap-2 shrink-0 ml-auto">
                           <span className="font-mono text-[11px] tabular-nums text-brand-muted">
                             {formatTimeAgo(item.when)}
                           </span>
+                          <ArrowUpRight className="size-3.5 text-brand-blue opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />
                         </div>
                       </div>
                     )
