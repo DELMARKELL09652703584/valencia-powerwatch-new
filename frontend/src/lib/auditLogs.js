@@ -1,9 +1,4 @@
-import { supabase } from './supabase'
-
-function requireClient() {
-  if (!supabase) throw new Error('Supabase is not configured.')
-  return supabase
-}
+import { requireSupabaseClient as requireClient } from './supabase'
 
 function toAuditLog(row) {
   return {

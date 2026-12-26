@@ -2,17 +2,10 @@ import { Camera, Maximize2, X } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '../../ui/button'
 import { Card, CardContent } from '../../ui/card'
+import { formatDateTime } from '../../../lib/formatters'
 
 function formatPhotoTime(value) {
-  if (!value) return null
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return null
-  return date.toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
+  return formatDateTime(value, { fallback: null, includeYear: false })
 }
 
 function cleanEvidenceLabel(photo, index) {

@@ -1,3 +1,7 @@
+/**
+ * IndexedDB offline outbox and local portal cache for queuing resident outage
+ * reports, staff arrival confirmations, and status transitions when offline.
+ */
 import { formatErrorMessage } from './errors.js'
 import { getReportStageMeta } from './reportStages.js'
 

@@ -1,19 +1,7 @@
 import { Clock, Link2, MessageSquare } from 'lucide-react'
+import { formatDateTime } from '../../lib/formatters'
 import { localeFor, useLanguage } from '../../lib/i18n'
 import { ReportStatusBadge } from '../resident/reportView'
-
-function formatDateTime(iso, t, locale) {
-  if (!iso) return '—'
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return String(iso)
-  return date.toLocaleString(locale, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
-}
 
 // Resident + resolution evidence (photo/video) for a report.
 export function EvidenceGallery({ photos = [] }) {
@@ -88,13 +76,13 @@ export function StaffActivityRecord({ report }) {
             {report.tone === 'resolved' ? t('Resolved') : t('Last update')}
           </span>
           <span className="font-semibold text-brand-navy">
-            {formatDateTime(report.tone === 'resolved' ? report.resolvedAt : report.updatedAt, t, locale)}
+            {formatDateTime(report.tone === 'resolved' ? report.resolvedAt : report.updatedAt, { locale })}
           </span>
         </div>
       </div>
       <div className="flex items-center gap-1.5 text-[11px] text-brand-muted">
         <Clock className="size-3" />
-        <span>{t('Reported {date}', { date: formatDateTime(report.createdAt, t, locale) })}</span>
+        <span>{t('Reported {date}', { date: formatDateTime(report.createdAt, { locale }) })}</span>
       </div>
     </div>
   )

@@ -1,16 +1,9 @@
 import {
-  AlertTriangle,
-  CheckCircle2,
   Compass,
   Focus,
-  HardHat,
   LocateFixed,
-  MapPin,
   Maximize2,
   Minimize2,
-  Navigation,
-  Truck,
-  X,
 } from 'lucide-react'
 import L from 'leaflet'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -24,11 +17,9 @@ import {
   SidebarProvider,
 } from '../../components/ui/sidebar'
 import { loadAllReports } from '../../lib/reports'
-import { isActiveReportStage, isVerifiedWorkflowStage, REPORT_STAGE_META, REPORT_STAGE_ORDER } from '../../lib/reportStages'
 import { evaluateGpsState, formatGpsTimestamp } from '../../lib/gpsStatus'
 import { loadTeams } from '../../lib/teams'
 import { supabase } from '../../lib/supabase'
-import { ReportDemoBadge } from '../../components/resident/reportView'
 import { VALENCIA_CENTER, barangayCenters, resolveReportCoordinates } from '../../lib/geo'
 import {
   distanceMeters,
@@ -39,245 +30,23 @@ import {
 import { icons } from '../../components/admin/mapData'
 import { FlyToControl } from '../../components/admin/mapControls'
 import TeamTrackingCard from '../../components/admin/TeamTrackingCard'
+import {
+  formatMapPingAge,
+  groupActiveTeamReports,
+  hasValidLocation,
+  makeTeamIcon,
+  reportIcons,
+  STATUS_ORDER,
+  statusMeta,
+} from '../../components/admin/map/mapUtils'
+import { ReportPopup, TeamPopup } from '../../components/admin/map/MapPopups'
+import { AdminMapSidebar } from '../../components/admin/map/AdminMapSidebar'
 
-const STATUS_ORDER = REPORT_STAGE_ORDER
 const OFF_ROUTE_METERS = 120
 const ROUTE_MOVE_THRESHOLD_METERS = 80
 const REROUTE_COOLDOWN_MS = 15000
 const LIVE_POLL_INTERVAL_MS = 10000
 const liveStaffIcon = L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14], html: '<div style="width:28px;height:28px;border:3px solid white;border-radius:50%;background:#16a34a;box-shadow:0 2px 8px #0008"></div>' })
-
-const statusMeta = REPORT_STAGE_META
-
-function hasValidLocation(team) {
-  const loc = team?.lastKnownLocation
-  return Boolean(loc && Number.isFinite(loc.latitude) && Number.isFinite(loc.longitude))
-}
-
-function timeAgo(dateString, nowMs) {
-  if (!dateString) return 'Just now'
-  const date = new Date(dateString)
-  if (Number.isNaN(date.getTime())) return 'Recently'
-  const refNow = Number.isFinite(nowMs) ? nowMs : date.getTime()
-  const diffSec = Math.max(0, Math.floor((refNow - date.getTime()) / 1000))
-  if (diffSec < 60) return 'Just now'
-  const diffMin = Math.floor(diffSec / 60)
-  if (diffMin < 60) return `${diffMin}m ago`
-  const diffHr = Math.floor(diffMin / 60)
-  if (diffHr < 24) return `${diffHr}h ago`
-  return date.toLocaleDateString()
-}
-
-function makeReportIcon(color) {
-  return L.divIcon({
-    className: '',
-    iconSize: [16, 16],
-    iconAnchor: [8, 8],
-    popupAnchor: [0, -8],
-    html: `<div style="width:16px;height:16px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 1px 5px rgba(15,23,42,.35);"></div>`,
-  })
-}
-
-const reportIcons = Object.fromEntries(
-  STATUS_ORDER.map((status) => [status, makeReportIcon(statusMeta[status].color)]),
-)
-
-// Field Team Map Marker ("Aha na sila")
-function makeTeamIcon(team, isTracked = false) {
-  const isDispatched = team.status === 'dispatched'
-  const isAvailable = team.status === 'available'
-  const bg = isTracked ? '#24449a' : isDispatched ? '#2563eb' : isAvailable ? '#16a34a' : '#64748b'
-
-  const truckSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>`
-
-  const pingHtml = isTracked || isDispatched
-    ? `<span style="position:absolute;inset:-4px;border-radius:9999px;background:#3b82f6;opacity:0.6;animation:ping 1.5s cubic-bezier(0,0,.2,1) infinite;"></span>`
-    : ''
-
-  const borderStyle = isTracked
-    ? 'border:3px solid #ffd500;box-shadow:0 0 0 4px rgba(36,68,154,0.28), 0 4px 12px rgba(0,0,0,0.4);'
-    : 'border:2.5px solid #ffffff;box-shadow:0 3px 10px rgba(0,0,0,0.35);'
-
-  const safeName = (team.name || 'Team').replace(/"/g, '&quot;')
-
-  return L.divIcon({
-    className: 'team-leaflet-marker',
-    iconSize: [38, 48],
-    iconAnchor: [19, 20],
-    popupAnchor: [0, -22],
-    html: `
-      <div style="position:relative;display:flex;flex-direction:column;align-items:center;cursor:pointer;">
-        <div style="position:relative;width:36px;height:36px;border-radius:50%;background:${bg};${borderStyle}display:flex;align-items:center;justify-content:center;">
-          ${pingHtml}
-          ${truckSvg}
-        </div>
-        <div style="margin-top:3px;background:${isTracked ? '#24449a' : 'rgba(15,23,42,0.92)'};color:#ffffff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:6px;box-shadow:0 2px 5px rgba(0,0,0,0.3);white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis;">
-          ${safeName}
-        </div>
-      </div>
-    `,
-  })
-}
-
-function ReportPopup({ report, teamName }) {
-  const meta = statusMeta[report.tone] ?? statusMeta.submitted
-
-  return (
-    <div className="min-w-[190px] space-y-1 text-xs text-brand-ink">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <strong className="text-brand-navy">{report.id}</strong>
-        <div className="flex items-center gap-1">
-          {report.isDemo && <ReportDemoBadge />}
-          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${meta.badgeClass}`}>{meta.label}</span>
-        </div>
-      </div>
-      <p className="font-bold text-brand-ink">{report.outageType}</p>
-      <p className="text-brand-muted">{report.barangay ? `Brgy. ${report.barangay}` : 'Barangay not provided'}</p>
-      <p className="text-brand-muted">Reported by {report.residentName || 'Unknown resident'}</p>
-      {teamName && (
-        <p className="font-semibold text-brand-blue flex items-center gap-1">
-          <Truck className="size-3" />
-          <span>Assigned: {teamName}</span>
-        </p>
-      )}
-      <p className="text-brand-muted">{report.pinnedLocation || report.landmark || 'No landmark provided'}</p>
-      {report.approximate && (
-        <p className="font-semibold text-brand-warning">
-          No pin captured — plotted at the barangay center.
-        </p>
-      )}
-      <a href="/admin/reports" className="inline-block pt-1 font-bold text-brand-blue underline underline-offset-2">
-        Review report
-      </a>
-    </div>
-  )
-}
-
-function groupActiveTeamReports(teams, reports) {
-  const memberToTeamId = {}
-  teams.forEach((team) => {
-    ;(team.members || []).forEach((member) => {
-      memberToTeamId[member.id] = team.id
-    })
-  })
-
-  const map = {}
-  reports.forEach((report) => {
-    if (!isActiveReportStage(report.tone)) return
-    const ids = report.teamIds?.length ? report.teamIds : [report.assignedTeamId || memberToTeamId[report.assignedStaffId]]
-    for (const id of ids.filter(Boolean)) {
-      if (!map[id]) map[id] = []
-      map[id].push(report)
-    }
-  })
-
-  // Active verified/dispatched/arrived jobs take priority over submitted ones.
-  Object.values(map).forEach((list) => {
-    list.sort((a, b) => {
-      if (a.tone === b.tone) return 0
-      return isVerifiedWorkflowStage(a.tone) && !isVerifiedWorkflowStage(b.tone) ? -1 : 1
-    })
-  })
-
-  return map
-}
-
-function TeamPopup({ team, assignedReports = [], nowMs, isTracked = false, onTrackTeam }) {
-  const isDispatched = team.status === 'dispatched'
-  const isAvailable = team.status === 'available'
-  const lastUpdated = team.lastKnownLocation?.updated_at
-    ? timeAgo(team.lastKnownLocation.updated_at, nowMs)
-    : 'Unknown'
-  const hasGps = hasValidLocation(team)
-
-  return (
-    <div className="min-w-[220px] max-w-[280px] space-y-2 p-0.5 text-xs text-brand-ink">
-      <div className="flex items-center justify-between gap-2 border-b border-brand-line pb-1.5">
-        <div>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-brand-muted">Field Team</span>
-          <h3 className="text-sm font-extrabold text-brand-navy leading-none">{team.name}</h3>
-        </div>
-        <span
-          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-            isDispatched
-              ? 'bg-blue-100 text-blue-800'
-              : isAvailable
-              ? 'bg-emerald-100 text-emerald-800'
-              : 'bg-slate-100 text-slate-700'
-          }`}
-        >
-          {isDispatched ? 'Dispatched' : isAvailable ? 'Available' : 'Offline'}
-        </span>
-      </div>
-
-      <div className="space-y-1 text-xs">
-        {team.vehiclePlate && (
-          <div className="flex items-center justify-between text-brand-muted">
-            <span>Vehicle:</span>
-            <span className="font-mono font-bold text-brand-navy">{team.vehiclePlate}</span>
-          </div>
-        )}
-        <div className="flex items-center justify-between text-brand-muted">
-          <span>Crew Leader:</span>
-          <span className="font-semibold text-brand-ink">{team.leaderName || 'Unassigned'}</span>
-        </div>
-        <div className="flex items-center justify-between text-brand-muted">
-          <span>Crew Strength:</span>
-          <span className="font-semibold text-brand-ink">{team.memberCount} lineman{team.memberCount !== 1 ? 's' : ''}</span>
-        </div>
-        <div className="flex items-center justify-between text-brand-muted">
-          <span>Live GPS Ping:</span>
-          <span className="font-semibold text-brand-blue">{lastUpdated}</span>
-        </div>
-      </div>
-
-      {assignedReports.length > 0 && (
-        <div className="rounded-lg bg-amber-50/80 p-2 border border-amber-200/60">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-amber-800">
-            Active Incidents ({assignedReports.length})
-          </p>
-          <div className="mt-1 space-y-1">
-            {assignedReports.slice(0, 2).map((rep) => (
-              <a
-                key={rep.id}
-                href="/admin/reports"
-                className="block truncate text-[11px] font-bold text-amber-900 hover:underline"
-              >
-                {rep.id} · {rep.outageType} ({rep.barangay})
-              </a>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {hasGps && onTrackTeam && (
-        <button
-          type="button"
-          onClick={() => onTrackTeam(team)}
-          className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#24449a] px-2.5 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-brand-navy cursor-pointer"
-        >
-          <Navigation className="size-3" aria-hidden="true" />
-          <span>
-            {assignedReports.length > 0
-              ? isTracked
-                ? 'Reframe blue route'
-                : 'Track route on map'
-              : 'Center on map'}
-          </span>
-        </button>
-      )}
-
-      <div className="pt-1.5 flex items-center justify-between border-t border-brand-line text-[11px] font-bold">
-        <a href="/admin/teams" className="text-brand-blue hover:underline">
-          Manage Team &rarr;
-        </a>
-        <a href="/admin/reports" className="text-brand-navy hover:underline">
-          Dispatch Job &rarr;
-        </a>
-      </div>
-    </div>
-  )
-}
 
 export default function AdminMap() {
   const [reports, setReports] = useState([])
@@ -785,7 +554,7 @@ export default function AdminMap() {
               <span className="ml-2 text-brand-muted">Updates about every 10 seconds; sharing requires staff consent and an open navigation screen.</span>
               {liveStaffError && <span role="alert" className="ml-2 text-red-700">{liveStaffError}</span>}
               <div className="mt-1 flex flex-wrap gap-2">
-                {currentStaff.map((staff) => <button key={staff.staff_id} type="button" onClick={() => setFlyTarget({ id: staff.staff_id, lat: Number(staff.latitude), lng: Number(staff.longitude), zoom: 16, ts: Date.now() })} className="rounded-lg bg-green-50 px-2 py-1 font-bold text-green-800">{staff.staff_name} · {staff.report_reference} · {timeAgo(staff.updated_at, nowMs)}</button>)}
+                {currentStaff.map((staff) => <button key={staff.staff_id} type="button" onClick={() => setFlyTarget({ id: staff.staff_id, lat: Number(staff.latitude), lng: Number(staff.longitude), zoom: 16, ts: Date.now() })} className="rounded-lg bg-green-50 px-2 py-1 font-bold text-green-800">{staff.staff_name} · {staff.report_reference} · {formatMapPingAge(staff.updated_at, nowMs)}</button>)}
               </div>
             </section>
 
@@ -823,7 +592,7 @@ export default function AdminMap() {
                               </span>
                             </div>
                             <p>{staff.team_name} · {staff.report_reference}</p>
-                            <p>Updated: {formatGpsTimestamp(gps.timeMs) || timeAgo(staff.updated_at, nowMs)} ({timeAgo(staff.updated_at, nowMs)})</p>
+                            <p>Updated: {formatGpsTimestamp(gps.timeMs) || formatMapPingAge(staff.updated_at, nowMs)} ({formatMapPingAge(staff.updated_at, nowMs)})</p>
                             <p>GPS accuracy: ±{Math.round(staff.accuracy_m)} m</p>
                           </div>
                         </Popup>
@@ -910,7 +679,7 @@ export default function AdminMap() {
                     route={activeRoute}
                     isFetchingRoute={isFetchingRoute}
                     routeError={activeRouteError}
-                    lastPingLabel={timeAgo(trackedTeam.lastKnownLocation?.updated_at, nowMs)}
+                    lastPingLabel={formatMapPingAge(trackedTeam.lastKnownLocation?.updated_at, nowMs)}
                     onSelectJob={handleSelectTrackedJob}
                     onReframe={handleReframeTracked}
                     onRetryRoute={handleRetryRoute}
@@ -1007,352 +776,37 @@ export default function AdminMap() {
               </div>
 
               {/* Sidebar Panel with Tabs: Reports & Field Teams */}
-              <aside className="pw-card pw-fade-up pw-stagger-1 flex max-h-[520px] w-full shrink-0 flex-col overflow-hidden lg:max-h-none lg:min-h-0 lg:w-[350px]">
-                {/* Tab switcher */}
-                <div className="grid grid-cols-2 border-b border-brand-line bg-brand-paper/50 p-1.5 gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setSidebarTab('reports')}
-                    className={`pw-interactive rounded-lg py-2 text-xs font-bold cursor-pointer ${
-                      sidebarTab === 'reports'
-                        ? 'bg-white text-brand-navy shadow-xs border border-brand-line'
-                        : 'text-brand-muted hover:text-brand-ink'
-                    }`}
-                  >
-                    Reports ({visibleReports.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSidebarTab('teams')}
-                    className={`pw-interactive rounded-lg py-2 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
-                      sidebarTab === 'teams'
-                        ? 'bg-white text-brand-blue shadow-xs border border-brand-line'
-                        : 'text-brand-muted hover:text-brand-ink'
-                    }`}
-                  >
-                    <Truck className="size-3.5" />
-                    Field Teams ({mappedTeams.length})
-                  </button>
-                </div>
-
-                {sidebarTab === 'reports' ? (
-                  <>
-                    <div className="shrink-0 border-b border-brand-line p-4">
-                      <div className="flex items-center justify-between gap-2">
-                        <h2 className="text-sm font-extrabold text-brand-ink">Incident Reports</h2>
-                        <span className="rounded-full bg-[#e5e9f6] px-2 py-0.5 text-[11px] font-bold tabular-nums text-brand-blue">
-                          {visibleReports.length}
-                        </span>
-                      </div>
-
-                      <div className="mt-3 flex flex-wrap gap-1.5">
-                        {STATUS_ORDER.map((status) => {
-                          const isOn = statusFilter[status] !== false
-                          return (
-                            <button
-                              key={status}
-                              type="button"
-                              aria-pressed={isOn}
-                              onClick={() => setStatusFilter((current) => ({ ...current, [status]: !current[status] }))}
-                              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
-                                isOn
-                                  ? 'border-brand-line bg-white text-brand-ink'
-                                  : 'border-transparent bg-brand-paper text-brand-muted opacity-60'
-                              }`}
-                            >
-                              <span className="size-2 rounded-full" style={{ background: statusMeta[status].color }} />
-                              {statusMeta[status].label}
-                              <span className="tabular-nums text-brand-muted">{counts[status]}</span>
-                            </button>
-                          )
-                        })}
-                      </div>
-
-                      <div className="mt-3 grid grid-cols-2 gap-1 rounded-lg bg-brand-paper p-1">
-                        {[
-                          { key: 'street', label: 'Street' },
-                          { key: 'satellite', label: 'Satellite' },
-                        ].map((option) => (
-                          <button
-                            key={option.key}
-                            type="button"
-                            onClick={() => setBasemap(option.key)}
-                            className={`rounded-md px-2 py-1.5 text-[11px] font-bold transition-colors cursor-pointer ${
-                              basemap === option.key ? 'bg-white text-brand-navy shadow-xs' : 'text-brand-muted hover:text-brand-ink'
-                            }`}
-                          >
-                            {option.label}
-                          </button>
-                        ))}
-                      </div>
-
-                      <div className="mt-3 space-y-2">
-                        <label className="flex items-center gap-2 text-[11px] font-semibold text-brand-ink cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={showTeams}
-                            onChange={(event) => setShowTeams(event.target.checked)}
-                            className="size-3.5 rounded border-brand-line accent-brand-blue cursor-pointer"
-                          />
-                          Show field teams ({mappedTeams.length} active GPS)
-                        </label>
-                        <label className="flex items-center gap-2 text-[11px] font-semibold text-brand-muted cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={showBarangays}
-                            onChange={(event) => setShowBarangays(event.target.checked)}
-                            className="size-3.5 rounded border-brand-line accent-brand-blue cursor-pointer"
-                          />
-                          Show barangay centers
-                        </label>
-                      </div>
-                    </div>
-
-                    <div className="min-h-0 flex-1 overflow-y-auto p-2">
-                      {visibleReports.map((report) => {
-                        const meta = statusMeta[report.tone] ?? statusMeta.pending
-                        const isActive = flyTarget?.id === report.id
-                        const assignedTeam = teamMap[report.assignedTeamId]
-                        return (
-                          <button
-                            key={report.id}
-                            type="button"
-                            onClick={() =>
-                              setFlyTarget({
-                                id: report.id,
-                                lat: report.position[0],
-                                lng: report.position[1],
-                              })
-                            }
-                            className={`pw-interactive flex w-full items-start gap-2.5 rounded-xl px-2.5 py-2 text-left cursor-pointer ${
-                              isActive ? 'bg-[#e5e9f6]' : 'hover:bg-brand-paper'
-                            }`}
-                          >
-                            <span className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: meta.color }} />
-                            <span className="min-w-0 flex-1">
-                              <span className="flex items-center justify-between gap-2">
-                                <span className="flex min-w-0 items-center gap-1.5 truncate text-xs font-bold text-brand-ink">
-                                  <span className="truncate">{report.outageType}</span>
-                                  {report.isDemo && <ReportDemoBadge label="Demo" />}
-                                </span>
-                                <span className="shrink-0 text-[10px] font-semibold text-brand-muted">{report.id}</span>
-                              </span>
-                              <span className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-brand-muted">
-                                <MapPin className="size-3 shrink-0" aria-hidden="true" />
-                                {report.barangay ? `Brgy. ${report.barangay}` : 'Barangay not provided'}
-                                {report.approximate ? ' · approximate' : ''}
-                              </span>
-                              {assignedTeam && (
-                                <span className="mt-0.5 flex items-center gap-1 truncate text-[10px] font-semibold text-brand-blue">
-                                  <Truck className="size-2.5 shrink-0" />
-                                  {assignedTeam}
-                                </span>
-                              )}
-                              <span className="mt-0.5 block text-[10px] font-medium text-brand-muted">
-                                {report.date} · {report.status}
-                              </span>
-                            </span>
-                          </button>
-                        )
-                      })}
-
-                      {!isLoading && !loadError && visibleReports.length === 0 && (
-                        <div className="px-3 py-8 text-center text-xs text-brand-muted">
-                          {reports.length === 0
-                            ? 'No resident reports yet. New reports appear here as soon as they are submitted.'
-                            : 'No reports match the selected status filters.'}
-                        </div>
-                      )}
-                    </div>
-
-                    {(approximateCount > 0 || unmappedCount > 0) && (
-                      <div className="shrink-0 border-t border-brand-line p-3 text-[10px] leading-4 text-brand-muted">
-                        {approximateCount > 0 && (
-                          <p>{approximateCount} report{approximateCount === 1 ? '' : 's'} had no pin and are plotted at the barangay center.</p>
-                        )}
-                        {unmappedCount > 0 && (
-                          <p>{unmappedCount} report{unmappedCount === 1 ? '' : 's'} could not be placed on the map.</p>
-                        )}
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    {/* Field Teams Tab ("Aha na sila") */}
-                    <div className="shrink-0 border-b border-brand-line p-4">
-                      <div className="flex items-center justify-between gap-2">
-                        <div>
-                          <h2 className="text-sm font-extrabold text-brand-ink">Field Teams ("Aha na sila")</h2>
-                          <p className="text-[11px] text-brand-muted mt-0.5">
-                            {mappedTeams.length} of {teams.length} teams transmitting live GPS
-                          </p>
-                        </div>
-                        <a
-                          href="/admin/teams"
-                          className="text-[11px] font-bold text-brand-blue hover:underline"
-                        >
-                          Manage &rarr;
-                        </a>
-                      </div>
-
-                      <div className="mt-3 space-y-2">
-                        <label className="flex items-center gap-2 text-[11px] font-semibold text-brand-ink cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={showTeams}
-                            onChange={(event) => setShowTeams(event.target.checked)}
-                            className="size-3.5 rounded border-brand-line accent-brand-blue cursor-pointer"
-                          />
-                          Show field teams on map
-                        </label>
-                        <label className="flex items-center gap-2 text-[11px] font-semibold text-brand-muted cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={showReports}
-                            onChange={(event) => setShowReports(event.target.checked)}
-                            className="size-3.5 rounded border-brand-line accent-brand-blue cursor-pointer"
-                          />
-                          Show incident report pins
-                        </label>
-                      </div>
-                    </div>
-
-                    <div className="min-h-0 flex-1 overflow-y-auto p-2 space-y-2">
-                      {teams.map((team) => {
-                        const hasGps = hasValidLocation(team)
-                        const teamJobs = activeReportsByTeam[team.id] || []
-                        const activeAssignments = teamJobs.length
-                        const isTracked = trackedTeamId === team.id
-                        const isActive = isTracked || flyTarget?.id === team.id
-                        const isDispatched = team.status === 'dispatched'
-                        const isAvailable = team.status === 'available'
-
-                        return (
-                          <div
-                            key={team.id}
-                            className={`pw-fade-up rounded-xl border p-3 transition-all duration-150 ${
-                              isActive
-                                ? 'border-brand-blue bg-[#e5e9f6]/60 shadow-xs'
-                                : 'border-brand-line bg-white hover:bg-brand-paper/50'
-                            }`}
-                          >
-                            <div className="flex items-start justify-between gap-2">
-                              <div>
-                                <h3 className="text-xs font-bold text-brand-navy flex items-center gap-1.5">
-                                  <Truck className="size-3.5 text-brand-blue" />
-                                  {team.name}
-                                </h3>
-                                {team.vehiclePlate && (
-                                  <span className="font-mono text-[10px] text-brand-muted mt-0.5 block">
-                                    Plate: {team.vehiclePlate}
-                                  </span>
-                                )}
-                              </div>
-                              <span
-                                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                                  isDispatched
-                                    ? 'bg-blue-100 text-blue-800'
-                                    : isAvailable
-                                    ? 'bg-emerald-100 text-emerald-800'
-                                    : 'bg-slate-100 text-slate-700'
-                                }`}
-                              >
-                                {isDispatched ? 'Dispatched' : isAvailable ? 'Available' : 'Offline'}
-                              </span>
-                            </div>
-
-                            <div className="mt-2 text-[11px] text-brand-muted space-y-0.5">
-                              <p className="flex items-center gap-1.5">
-                                <HardHat className="size-3 text-amber-600" />
-                                <span>Leader: <strong>{team.leaderName || 'None'}</strong> · {team.memberCount} crew</span>
-                              </p>
-                              {activeAssignments > 0 ? (
-                                <p className="flex items-center gap-1.5 text-amber-800 font-semibold">
-                                  <AlertTriangle className="size-3" />
-                                  <span>{activeAssignments} active assignment{activeAssignments !== 1 ? 's' : ''}</span>
-                                </p>
-                              ) : (
-                                <p className="flex items-center gap-1.5 text-emerald-700">
-                                  <CheckCircle2 className="size-3" />
-                                  <span>Standby / Ready</span>
-                                </p>
-                              )}
-                            </div>
-
-                            <div className="mt-2.5 pt-2 border-t border-brand-line/60 flex items-center justify-between gap-2">
-                              {hasGps ? (
-                                <>
-                                  {(() => {
-                                    const teamGps = evaluateGpsState({
-                                      hasFix: true,
-                                      updatedAt: team.lastKnownLocation?.updated_at,
-                                      accuracy: team.lastKnownLocation?.accuracy,
-                                      nowMs,
-                                    })
-                                    return (
-                                      <span
-                                        className={`flex items-center gap-1 text-[10px] font-semibold ${
-                                          teamGps.state === 'stale' ? 'text-amber-700' : 'text-brand-blue'
-                                        }`}
-                                      >
-                                        <span
-                                          className={`size-2 rounded-full ${
-                                            teamGps.state === 'stale' ? 'bg-amber-500' : 'bg-blue-500 animate-pulse'
-                                          }`}
-                                        />
-                                        {teamGps.state === 'stale'
-                                          ? `Stale (${timeAgo(team.lastKnownLocation?.updated_at, nowMs)})`
-                                          : timeAgo(team.lastKnownLocation?.updated_at, nowMs)}
-                                      </span>
-                                    )
-                                  })()}
-                                  <div className="flex items-center gap-2">
-                                    <button
-                                      type="button"
-                                      onClick={() => handleTrackTeam(team)}
-                                      className="inline-flex items-center gap-1 text-[11px] font-bold text-brand-blue hover:underline cursor-pointer"
-                                    >
-                                      <LocateFixed className="size-3" />
-                                      {isTracked
-                                        ? activeAssignments > 0
-                                          ? 'Reframe route'
-                                          : 'Center truck'
-                                        : 'Locate on map'}
-                                    </button>
-                                    {isTracked && (
-                                      <button
-                                        type="button"
-                                        onClick={handleStopTracking}
-                                        className="inline-flex items-center gap-0.5 rounded-md border border-brand-line bg-white px-1.5 py-0.5 text-[10px] font-bold text-brand-muted hover:text-[#b42318] cursor-pointer"
-                                      >
-                                        <X className="size-2.5" />
-                                        Stop
-                                      </button>
-                                    )}
-                                  </div>
-                                </>
-                              ) : (
-                                <span className="text-[10px] text-brand-muted italic">
-                                  No GPS ping yet (waiting for crew app)
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        )
-                      })}
-
-                      {!isLoading && teams.length === 0 && (
-                        <div className="px-3 py-8 text-center text-xs text-brand-muted">
-                          No field teams registered yet.{' '}
-                          <a href="/admin/teams" className="text-brand-blue underline font-bold">
-                            Create a field team
-                          </a>
-                        </div>
-                      )}
-                    </div>
-                  </>
-                )}
-              </aside>
+              <AdminMapSidebar
+                sidebarTab={sidebarTab}
+                setSidebarTab={setSidebarTab}
+                visibleReports={visibleReports}
+                mappedTeams={mappedTeams}
+                statusFilter={statusFilter}
+                setStatusFilter={setStatusFilter}
+                counts={counts}
+                basemap={basemap}
+                setBasemap={setBasemap}
+                showTeams={showTeams}
+                setShowTeams={setShowTeams}
+                showBarangays={showBarangays}
+                setShowBarangays={setShowBarangays}
+                showReports={showReports}
+                setShowReports={setShowReports}
+                flyTarget={flyTarget}
+                setFlyTarget={setFlyTarget}
+                teamMap={teamMap}
+                isLoading={isLoading}
+                loadError={loadError}
+                reports={reports}
+                approximateCount={approximateCount}
+                unmappedCount={unmappedCount}
+                teams={teams}
+                activeReportsByTeam={activeReportsByTeam}
+                trackedTeamId={trackedTeamId}
+                nowMs={nowMs}
+                onTrackTeam={handleTrackTeam}
+                onStopTracking={handleStopTracking}
+              />
             </div>
           </div>
         </main>

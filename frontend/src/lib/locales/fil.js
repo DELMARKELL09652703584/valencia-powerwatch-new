@@ -591,8 +591,6 @@ export default {
   'No other assigned reports in this area.': 'Walang ibang ini-assign na ulat sa lugar na ito.',
   'No photos or videos were attached.': 'Walang naka-attach na photo o video.',
   'No remarks recorded yet.': 'Wala pang naitalang remarks.',
-  'Nothing assigned to you yet - markers appear here once the administrator assigns jobs.':
-    'Wala ka pang ini-assign — lalabas ang mga marker dito kapag nag-assign na ng trabaho ang administrator.',
   'Nothing assigned to you yet — markers appear here once the administrator assigns jobs.':
     'Wala ka pang ini-assign — lalabas ang mga marker dito kapag nag-assign na ng trabaho ang administrator.',
   'Nothing assigned to you yet. Reports appear here once an administrator assigns them.':
@@ -608,8 +606,6 @@ export default {
   'Remove attachment {index}': 'Alisin ang attachment {index}',
   'Report evidence': 'Ebidensya ng ulat',
   'Resident notes': 'Mga tala ng residente',
-  'Resolved - this job needs no further action.':
-    'Nalutas na — hindi na kailangan ng karagdagang aksyon ang trabahong ito.',
   'Resolved — this job needs no further action.':
     'Nalutas na — hindi na kailangan ng karagdagang aksyon ang trabahong ito.',
   'Restoration ETA': 'Tinatayang restoration',

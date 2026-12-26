@@ -1,3 +1,7 @@
+/**
+ * Authenticated Gemini API proxy client used by resident evidence analysis
+ * and admin AI workflows, with explicit endpoint-configuration checks.
+ */
 import { supabase } from './supabase'
 
 const DEFAULT_MODEL = 'gemini-2.5-flash'

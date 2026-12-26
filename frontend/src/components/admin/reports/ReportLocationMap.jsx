@@ -1,18 +1,15 @@
 import { Compass, ExternalLink, Focus, Layers } from 'lucide-react'
 import L from 'leaflet'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet'
+import { useCallback, useMemo, useRef, useState } from 'react'
+import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { VALENCIA_CENTER, barangayCenters } from '../../../lib/geo'
-
+import { normalizeText as normalizeName } from '../../../lib/formatters'
 import { REPORT_STAGE_META, REPORT_STAGE_ORDER } from '../../../lib/reportStages'
+import { MapSizeFix } from '../../common/MapHelpers'
 
 const STATUS_ORDER = REPORT_STAGE_ORDER
 const statusMeta = REPORT_STAGE_META
-
-function normalizeName(value) {
-  return (value ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
-}
 
 function makeReportIcon(color) {
   return L.divIcon({
@@ -27,21 +24,6 @@ function makeReportIcon(color) {
 const reportIcons = Object.fromEntries(
   STATUS_ORDER.map((status) => [status, makeReportIcon(statusMeta[status].color)]),
 )
-
-function MapSizeFix({ lat, lng }) {
-  const map = useMap()
-  useEffect(() => {
-    map.invalidateSize()
-    const timer = setTimeout(() => {
-      map.invalidateSize()
-      if (lat != null && lng != null) {
-        map.setView([lat, lng], 15, { animate: false })
-      }
-    }, 200)
-    return () => clearTimeout(timer)
-  }, [map, lat, lng])
-  return null
-}
 
 function ReportPopup({ report, approximate }) {
   const meta = statusMeta[report.tone] ?? statusMeta.submitted

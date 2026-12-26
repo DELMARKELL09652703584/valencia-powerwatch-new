@@ -20,18 +20,17 @@ import {
 import { loadAssignedReports } from '../../lib/reports'
 import { loadStaffAlertSettings, markStaffAssignmentsSeen } from '../../lib/staffPreferences'
 import { localeFor, useLanguage } from '../../lib/i18n'
+import { formatRelativeTime as formatSharedRelativeTime } from '../../lib/formatters'
 import { Skeleton } from '../../components/ui/skeleton'
 
 function formatRelativeTime(iso, t, locale) {
-  if (!iso) return t('Just now')
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return String(iso)
-  const diffMinutes = Math.round((Date.now() - date.getTime()) / 60000)
-  if (diffMinutes < 1) return t('Just now')
-  if (diffMinutes < 60) return t('{minutes}m ago', { minutes: diffMinutes })
-  const diffHours = Math.round(diffMinutes / 60)
-  if (diffHours < 24) return t('{hours}h ago', { hours: diffHours })
-  return date.toLocaleDateString(locale, { month: 'short', day: 'numeric' })
+  return formatSharedRelativeTime(iso, {
+    t,
+    locale,
+    fallback: t('Just now'),
+    maxDays: 1,
+    includeYear: false,
+  })
 }
 
 export default function StaffNotifications() {

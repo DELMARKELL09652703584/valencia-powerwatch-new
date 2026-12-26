@@ -2,42 +2,38 @@
 
 ## Scope
 
-- The React 19 + Vite 8 SPA is in `client/`. Run frontend npm commands from `client/`. Run API npm commands from `server/`.
-- Entry: `client/src/main.jsx` → `client/src/App.jsx`.
-- The Node.js and Express API is in `server/index.js`. It reads public advisories and restricts the user directory endpoint to active admins.
-- `client/README.md` covers setup for the frontend and API, PWA install testing, and production placeholder values.
+- React 19 + Vite 8 PWA lives in `frontend/`. Run frontend commands from `frontend/`.
+- Node.js + Express API lives in `backend/api/`. Entrypoint: `backend/api/src/index.js` (modularized into `config.js`, `pushDelivery.js`, `alertWorker.js`, and `routes/{advisories,push,assistant}.js`).
+- PostgreSQL schemas, migrations, and read-only health/seed scripts live in `backend/database/{schema,migrations,seeds-and-checks}/`.
+- Entry: `frontend/src/main.jsx` → `frontend/src/routes/App.jsx`.
 
-## Commands (from `client/`)
+## Commands
 
-- `npm run dev` — Vite dev server
-- `npm run lint` — ESLint (`dist/` ignored)
-- `npm run build` — production build; the >500 kB chunk warning is expected
-- `npm run preview` — serve `dist`
-- Use `npm install --legacy-peer-deps` when adding dependencies: `vite-plugin-pwa@1.1.0` peers cap at Vite 7 while this app uses Vite 8.
-- No test runner or TypeScript/typecheck is configured. Lint + build are the only checks.
+- From `frontend/`:
+  - `npm run dev` — Vite dev server
+  - `npm run lint` — ESLint (`dist/` ignored)
+  - `npm run build` — production build (`vite-plugin-pwa` generates `dist/sw.js` and `dist/app-version.json`)
+  - `npm run preview` — serve `dist`
+  - `node --test tests/*.test.mjs` — unit and PGlite SQL security/workflow tests
+  - `npm run test:navigation`, `test:pwa`, `test:offline`, `test:push`, `test:advisories`, `node tests/panel-e2e.mjs` — Playwright E2E suites
+  - Use `npm install --legacy-peer-deps` when adding dependencies (`vite-plugin-pwa@1.1.0` peers cap at Vite 7 while this app uses Vite 8).
+- From `backend/api/`:
+  - `npm start` / `node --check src/index.js`
 
-## Routing (read before adding pages)
+## Routing
 
-- No React Router usage. `src/routes/App.jsx` renders `src/routes/Guard.jsx` around `resolvePage()`; `src/routes/routes.jsx` holds the `pageRoutes` Map (URL → screen, aliases listed per path) plus one detail-page regex. Pages are imported eagerly (no lazy/Suspense), so the build ships one large chunk and the >500 kB warning is expected. Navigation uses plain `<a href>`. Add a new page as an import + a row in `pageRoutes` and link with an anchor; don't introduce `react-router-dom` (installed but unused) or `useNavigate`.
-- `/admin/*` falls through to `AdminDashboard`; `/admin/users`, `/admin/residents`, `/admin/schedules`, `/admin/announcements`, `/admin/barangay`, `/admin/map`, `/admin/reports`, `/admin/profile`, `/admin/analytics`, `/admin/audit-logs`, `/admin/notifications`, and `/admin/settings` have their own pages. Announcements are linked from the sidebar; profile and settings are in the admin navbar dropdowns. `/community` renders `ResidentHome` and `/staff` renders `StaffHome`.
-- Section guard in `src/routes/Guard.jsx`: signed-in users landing in another role's section are redirected to their own portal (`/admin`, `/staff`, or `/community`), and signed-out users to `/login` (admins to `/admin/login`). The account's role is resolved from an own-row `public.users` select (signup metadata as fallback, no email heuristics) — SQL role promotions are honored immediately. `/login` is the canonical resident + staff login (`src/pages/auth/resident-staff/login.jsx`), routing each user by their resolved role after sign-in; `/community/login` and `/staff/login` redirect to it, and signed-in users opening any login are redirected to their portal (escape hatch: reset-password pages keep their session).
-- `src/pages/auth/admin/register.jsx` is a 0-byte unimported placeholder.
+- No React Router usage. `frontend/src/routes/App.jsx` renders `Guard.jsx` around `resolvePage()` from `routes.jsx` (`pageRoutes` Map + report detail regex). Pages load via `React.lazy()` and `Suspense`, and navigation uses `<a href>`.
+- Section guard in `src/routes/Guard.jsx` resolves `public.users.role` and enforces `/community/*`, `/staff/*`, and `/admin/*` boundaries (`/login` shared for resident & staff, `/admin/login` for admin).
 
-## Data and auth
+## Shared Frontend Utilities & Modules
 
-- Admin `map` is read-only: it plots every Supabase report from `loadAllReports`, using captured coordinates or the barangay center when a report has no pin. `barangay` reads and writes `public.barangays` through `src/lib/barangays.js`; `schedules` reads and writes `public.schedules` through `src/lib/schedules.js`; `users` shows staff + admin rows and creates staff via auth signup through `src/lib/supabase.js`, while `residents` shows resident rows only (role writes come from the `handle_new_user()` trigger — admins promote users with SQL, not from these pages).
-- Supabase (`src/lib/supabase.js`) provides account sessions and data. Create `client/.env.local` with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`; auth requires both. Set `VITE_POWERWATCH_API_URL` to use Express for advisory reads. The advisory loader falls back to the Supabase Data API.
-- Resident reports persist in Supabase: `src/lib/reports.js` writes to `public.reports` and uploads photo/video evidence to the private `report-evidence` Storage bucket. Admin barangays persist in `public.barangays`. Admin schedules persist in `public.schedules` (see `supabase/schedule.sql`). `staff/home`, `staff/map`, and `staff/jobs` read reports assigned to the signed-in staff (`loadAssignedReports` on `assigned_staff_id`) and can only progress their `status` plus append an optional resolution photo/video to `photos` (staff policies in `report.sql`); `rejected` is a terminal admin status that never reaches staff lists. The staff map offers in-app route guidance through `src/lib/routing.js` (public OSRM, no API key) and keeps a Google Maps deep link as a fallback; reports without a pin route to their barangay center. Resident community features (see `supabase/resident_features.sql`): the public `public_outage_map` view plots every report for the resident GIS map, `announcements` are readable by all and are managed from `/admin/announcements` through `src/lib/announcements.js`, `reports` status changes trigger `notifications` rows for the owner, residents submit `feedback`, and `users.notification_preferences` persists the profile toggles. The resident language choice persists in `users.language` (`en`/`fil`/`bce`, default `en`) once `supabase/user.sql` is re-run; until then it lives only in `localStorage` (`pw:language`). Admin management (see `supabase/admin_management.sql`): staff lifecycle (activate/deactivate/reset link), barangay edit/delete and assigned staff coverage, report duplicate flags, admin notification delivery/history, system settings/role permissions/report categories, and audit logs. Run `supabase/user.sql`, then `supabase/report.sql`, then `supabase/barangay.sql`, then `supabase/schedule.sql`, then `supabase/resident_features.sql`, then `supabase/admin_management.sql` in the Supabase SQL Editor once to create the tables, RLS policies, and bucket.
-- Password-reset emails redirect to `/{community|staff|admin}/reset-password`, but no reset-password route or page exists yet.
+- `frontend/src/lib/supabase.js` — Supabase client initialization plus shared `requireSupabaseClient` / `requireCurrentUserId` guards.
+- `frontend/src/lib/formatters.js` — Shared date/time, relative time, coordinate, and barangay/text normalization utilities.
+- `frontend/src/components/common/MapHelpers.jsx` — Shared React-Leaflet size, click-pin, and viewport helpers.
+- `frontend/src/lib/locales/{fil,bce}.js` — Dependency-free Filipino and Bisaya dictionaries consumed via `useLanguage()` (`src/lib/i18n.js`).
 
 ## Styling and UI
 
-- Tailwind v4 via `@tailwindcss/vite`; there is no `tailwind.config.*`. Theme tokens live in `src/index.css` under `@theme` (`brand-blue`, `brand-navy`, `brand-yellow`, `brand-paper`, ...). Prefer those utilities; many existing pages also use arbitrary hex values.
-- shadcn config: `components.json` uses the `base-nova` style, JSX (not TSX), lucide icons, and `@base-ui/react` primitives. UI components are vendored in `src/components/ui/`; ESLint disables the react-refresh rule for that folder. `@` aliases `src/`.
-- PWA: `vite-plugin-pwa` generates the service worker (registered in `src/main.jsx`) and precaches the built shell. One shared manifest: `src/routes/App.jsx` injects `public/community-manifest.webmanifest` for both resident and staff portals (`id: /login`, `start_url: /login`, `scope: /`; `staff-manifest.webmanifest` and the role-picker page were removed). Test install/offline with `npm run build && npm run preview` on localhost — dev mode does not register the service worker. Icons live in `public/icons/`.
-- i18n is dependency-free: English source strings are the dictionary keys, so a missing translation falls back to readable English. `src/lib/i18n.js` holds `languages` (English/Filipino/Bisaya), `translate()`, and `useLanguage()` (`t`, `locale`, `language`, `setLanguage`); dictionaries live in `src/lib/locales/fil.js` and `bce.js`. `src/components/common/LanguageProvider.jsx` is mounted in `src/routes/App.jsx`, boots from `localStorage` (`pw:language`), adopts `users.language` once the session resolves, updates `<html lang>`, and saves choices back to the row. The resident profile page has the Language row/modal. Add new UI copy as a `t('English string')` call and put the Filipino/Bisaya values in both dictionaries.
-
-## Build and content
-
+- Tailwind v4 via `@tailwindcss/vite` (theme tokens in `frontend/src/index.css` under `@theme`: `brand-blue`, `brand-navy`, `brand-yellow`, `brand-paper`, `sidebar-*`, and `pw-*` motion utilities).
+- shadcn (`base-nova` style, JSX, `lucide-react` icons, `@base-ui/react` primitives) lives in `frontend/src/components/ui/`. `@` aliases `frontend/src/`.
 - `dist/` is generated and gitignored; rebuild instead of editing it.
-- `[SITE_URL]` and `[CONTACT_EMAIL]` in `index.html`, `public/robots.txt`, `public/sitemap.xml`, and the landing JSON-LD are intentional production placeholders (see README).

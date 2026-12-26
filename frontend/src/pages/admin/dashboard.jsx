@@ -16,24 +16,11 @@ import PageHeader from '../../components/common/pageHeader'
 import { Button } from '../../components/ui/button'
 import { SidebarInset, SidebarProvider } from '../../components/ui/sidebar'
 import { Skeleton } from '../../components/ui/skeleton'
+import { formatRelativeTime } from '../../lib/formatters'
 import { loadAnalyticsOverview } from '../../lib/analytics'
 import { loadAllReports } from '../../lib/reports'
 import { generateExecutiveBriefing } from '../../lib/adminAiAssistant'
 import DashboardCharts from '../../components/admin/dashboard/DashboardCharts'
-
-function formatTimeAgo(dateString) {
-  if (!dateString) return ''
-  const date = new Date(dateString)
-  if (Number.isNaN(date.getTime())) return dateString
-  const diffMs = Date.now() - date.getTime()
-  const diffMins = Math.floor(diffMs / (1000 * 60))
-  if (diffMins < 1) return 'Just now'
-  if (diffMins < 60) return `${diffMins}m ago`
-  const diffHours = Math.floor(diffMins / 60)
-  if (diffHours < 24) return `${diffHours}h ago`
-  const diffDays = Math.floor(diffHours / 24)
-  return `${diffDays}d ago`
-}
 
 export default function AdminDashboard() {
   const [overview, setOverview] = useState(null)
@@ -398,7 +385,7 @@ export default function AdminDashboard() {
 
                         <div className="flex items-center gap-2 shrink-0 ml-auto">
                           <span className="font-mono text-[11px] tabular-nums text-brand-muted">
-                            {formatTimeAgo(item.when)}
+                            {formatRelativeTime(item.when)}
                           </span>
                           <ArrowUpRight className="size-3.5 text-brand-blue opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />
                         </div>

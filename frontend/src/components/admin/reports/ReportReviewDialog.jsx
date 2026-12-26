@@ -1,231 +1,42 @@
-import { RepairOrders } from './RepairOrders'
-import { IncidentReview } from './IncidentReview'
-import { RepairHistory } from '../../common/RepairActivity'
-import { sameIncident } from '../../../lib/incidents'
-import { useLanguage } from '../../../lib/i18n'
+import { useState } from 'react'
 import {
-  AlertCircle,
-  AlertTriangle,
-  Check,
-  CheckCircle2,
   Clock,
-  Flag,
   FileText,
+  Flag,
   MapPin,
   Megaphone,
-  ShieldAlert,
-  ShieldCheck,
   Sparkles,
   Truck,
-  User,
-  UserCheck,
   Users as UsersIcon,
-  XCircle,
 } from 'lucide-react'
-import { useState } from 'react'
+import { sameIncident } from '../../../lib/incidents'
+import { useLanguage } from '../../../lib/i18n'
+import { getReportStageMeta } from '../../../lib/reports'
+import { formatDateTime } from '../../../lib/formatters'
+import { recommendDispatchAndEta } from '../../../lib/adminAiAssistant'
 import {
   ReportDemoBadge,
   ReportPriorityBadge,
   ReportStatusBadge,
   ReportTimeline,
 } from '../../resident/reportView'
-import { getReportStageMeta } from '../../../lib/reports'
+import { RepairHistory } from '../../common/RepairActivity'
 import { Badge } from '../../ui/badge'
 import { Button } from '../../ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from '../../ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../ui/dialog'
 import { Separator } from '../../ui/separator'
+import { IncidentReview } from './IncidentReview'
+import { RepairOrders } from './RepairOrders'
+import { ReportDetailsGrid } from './ReportDetailsGrid'
+import { ReportEvidenceForensics } from './ReportEvidenceForensics'
 import { ReportEvidenceGallery } from './ReportEvidenceGallery'
 import { ReportLocationMap } from './ReportLocationMap'
-import { recommendDispatchAndEta } from '../../../lib/adminAiAssistant'
+import { ReportReviewFooter } from './ReportReviewFooter'
+
+export { ReportDetailsGrid }
 
 function formatShortDateTime(value, fallback = '—') {
-  if (!value) return fallback
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return String(value)
-  return date.toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
-}
-
-export function ReportDetailsGrid({
-  report,
-  assignedStaffName,
-  assignedTeamName,
-  resolvedByName,
-}) {
-  const { t } = useLanguage()
-  const submittedFormatted = formatShortDateTime(report.createdAt, report.date || t('Unknown'))
-  const noticedText = report.startedTime || report.date || t('Not specified')
-  const statusKey = String(report.rawStatus ?? getReportStageMeta(report).dbStatus).toLowerCase()
-  const resolvedFormatted =
-    statusKey === 'resolved' && report.resolvedAt
-      ? formatShortDateTime(report.resolvedAt, null)
-      : null
-
-  const isGps = report.pinSource === 'gps'
-  const gpsAccuracy = report.coordinates?.accuracy ? Math.round(report.coordinates.accuracy) : null
-  const responderLabel = resolvedByName || assignedStaffName
-
-  return (
-    <div className="@container overflow-hidden rounded-xl border border-brand-line bg-white shadow-2xs divide-y divide-brand-line/70">
-      {/* Row 1: Reporter & Incident Timing */}
-      <div className="grid grid-cols-1 divide-y divide-brand-line/60 @[420px]:grid-cols-2 @[420px]:divide-x @[420px]:divide-y-0">
-        <div className="min-w-0 px-3 py-2">
-          <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-brand-muted">
-            <User className="size-3 shrink-0 text-brand-blue" aria-hidden="true" />
-            <span>{t('Reported by')}</span>
-          </div>
-          <p className="mt-1 text-xs font-bold text-brand-navy break-words">
-            {report.residentName || t('Unknown resident')}
-          </p>
-        </div>
-
-        <div className="min-w-0 px-3 py-2">
-          <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-brand-muted">
-            <Clock className="size-3 shrink-0 text-brand-blue" aria-hidden="true" />
-            <span>{t('Incident timing')}</span>
-          </div>
-          <dl className="mt-1 space-y-0.5 text-[11px]">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-              <dt className="shrink-0 font-medium text-brand-muted">{t('First noticed')}</dt>
-              <dd className="text-right font-semibold tabular-nums text-brand-navy">
-                {noticedText}
-              </dd>
-            </div>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-              <dt className="shrink-0 font-medium text-brand-muted">{t('Submitted')}</dt>
-              <dd className="text-right font-semibold tabular-nums text-brand-navy">
-                {submittedFormatted}
-              </dd>
-            </div>
-            {resolvedFormatted && (
-              <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                <dt className="shrink-0 font-medium text-emerald-700">{t('Resolved')}</dt>
-                <dd className="text-right font-semibold tabular-nums text-emerald-800">
-                  {resolvedFormatted}
-                </dd>
-              </div>
-            )}
-          </dl>
-        </div>
-      </div>
-
-      {/* Row 2: Location & Pin Details */}
-      <div className="divide-y divide-brand-line/60">
-        <div className="flex flex-wrap items-center justify-between gap-2 bg-brand-paper/45 px-3 py-2">
-          <div className="flex min-w-0 items-center gap-1.5">
-            <MapPin className="size-3 shrink-0 text-brand-blue" aria-hidden="true" />
-            <span className="text-[10px] font-bold uppercase tracking-wider text-brand-muted">
-              {t('Location')}
-            </span>
-            <span className="text-brand-line" aria-hidden="true">·</span>
-            <span className="truncate text-xs font-bold text-brand-navy">
-              {report.barangay ? `Brgy. ${report.barangay}` : t('Barangay not specified')}
-            </span>
-          </div>
-
-          <span
-            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold ${
-              isGps
-                ? 'border border-emerald-200 bg-emerald-50 text-emerald-700'
-                : 'border border-slate-200 bg-white text-slate-700'
-            }`}
-          >
-            <span className={`size-1.5 shrink-0 rounded-full ${isGps ? 'bg-emerald-500' : 'bg-slate-400'}`} />
-            {isGps
-              ? gpsAccuracy
-                ? t('GPS Verified (±{meters}m)', { meters: gpsAccuracy })
-                : t('GPS Verified')
-              : t('Manual Pin')}
-          </span>
-        </div>
-
-        <dl className="grid grid-cols-1 divide-y divide-brand-line/60 text-[11px] @[420px]:grid-cols-2 @[420px]:divide-x @[420px]:divide-y-0">
-          <div className="min-w-0 px-3 py-2">
-            <dt className="text-[10px] font-bold uppercase tracking-wider text-brand-muted">
-              {t('Nearest landmark')}
-            </dt>
-            <dd className={`mt-0.5 break-words font-medium ${report.landmark ? 'text-brand-navy' : 'italic text-brand-muted'}`}>
-              {report.landmark || t('None provided')}
-            </dd>
-          </div>
-          <div className="min-w-0 px-3 py-2">
-            <dt className="text-[10px] font-bold uppercase tracking-wider text-brand-muted">
-              {t('Pinned address')}
-            </dt>
-            <dd className="mt-0.5 font-medium leading-snug text-brand-navy break-words">
-              {report.pinnedLocation || t('Not provided')}
-            </dd>
-          </div>
-        </dl>
-      </div>
-
-      {/* Row 3: Field Assignment & Responder */}
-      <div className="grid grid-cols-1 divide-y divide-brand-line/60 @[420px]:grid-cols-2 @[420px]:divide-x @[420px]:divide-y-0">
-        <div className="min-w-0 px-3 py-2">
-          <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-brand-muted">
-            <Truck className="size-3 shrink-0 text-brand-blue" aria-hidden="true" />
-            <span>{t('Field team')}</span>
-          </div>
-          <div className="mt-1">
-            {assignedTeamName ? (
-              <span className="inline-flex items-center gap-1 rounded-md border border-brand-blue/25 bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-brand-blue">
-                <UsersIcon className="size-3 shrink-0" aria-hidden="true" />
-                <span>{assignedTeamName}</span>
-              </span>
-            ) : assignedStaffName ? (
-              <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-brand-paper px-2 py-0.5 text-[11px] font-semibold text-brand-muted">
-                {t('Direct technician dispatch')}
-              </span>
-            ) : (
-              <span className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
-                statusKey === 'rejected' || statusKey === 'pending'
-                  ? 'border-slate-200 bg-brand-paper text-slate-600'
-                  : 'border-amber-200 bg-amber-50 text-amber-800'
-              }`}>
-                {statusKey === 'rejected'
-                  ? t('Not dispatched')
-                  : statusKey === 'pending'
-                  ? t('Pending verification')
-                  : t('Awaiting dispatch')}
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="min-w-0 px-3 py-2">
-          <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-brand-muted">
-            <UserCheck className="size-3 shrink-0 text-brand-blue" aria-hidden="true" />
-            <span>{resolvedByName ? t('Resolved by') : t('Assigned technician')}</span>
-          </div>
-          <div className="mt-1">
-            {responderLabel ? (
-              <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-800 break-words">
-                {responderLabel}
-              </span>
-            ) : (
-              <span className="inline-flex items-center rounded-md border border-slate-200 bg-brand-paper px-2 py-0.5 text-[11px] font-semibold text-slate-600">
-                {assignedTeamName
-                  ? t('Team-wide dispatch')
-                  : statusKey === 'rejected'
-                  ? t('Closed')
-                  : t('Unassigned')}
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  )
+  return formatDateTime(value, { fallback })
 }
 
 export function ReportReviewDialog({
@@ -648,289 +459,26 @@ export function ReportReviewDialog({
               {selectedReport.aiVerification && (
                 <>
                   <Separator className="bg-brand-line" />
-                  <section>
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-muted">
-                        <ShieldCheck className="size-3.5 text-brand-blue" aria-hidden="true" />
-                        AI Evidence Security & Forensics
-                      </h3>
-                      <Badge
-                        variant="outline"
-                        className={`h-auto gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                          selectedReport.aiVerification.isPowerRelated === false
-                            ? 'border-red-300 bg-red-50 text-red-800'
-                            : selectedReport.aiVerification.isWebOrStockImage
-                            ? 'border-amber-300 bg-amber-50 text-amber-800'
-                            : 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                        }`}
-                      >
-                        {selectedReport.aiVerification.isPowerRelated === false
-                          ? 'Flagged: Non-Utility Media'
-                          : selectedReport.aiVerification.isWebOrStockImage
-                          ? 'Flagged: Web / Stock Photo'
-                          : selectedReport.aiVerification.analysisMode === 'full_video' ||
-                              selectedReport.aiVerification.analysisMode === 'video_keyframes'
-                          ? 'AI Verified Field Video'
-                          : selectedReport.aiVerification.analysisMode === 'mixed_media'
-                          ? 'AI Verified Field Media'
-                          : 'AI Verified Field Photo'}
-                      </Badge>
-                    </div>
-
-                    <div className="mt-2.5 space-y-2.5 rounded-xl border border-brand-line/80 bg-brand-paper/35 p-3.5">
-                      <dl className="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
-                        <div>
-                          <dt className="text-[10px] font-bold uppercase tracking-wide text-brand-muted">
-                            Camera Device
-                          </dt>
-                          <dd
-                            className="mt-0.5 truncate font-semibold text-brand-navy"
-                            title={selectedReport.aiVerification.cameraDevice || ''}
-                          >
-                            {selectedReport.aiVerification.cameraDevice ||
-                              (selectedReport.aiVerification.hasCameraMetadata
-                                ? 'Live camera detected'
-                                : selectedReport.aiVerification.analysisMode === 'full_video' ||
-                                    selectedReport.aiVerification.analysisMode === 'video_keyframes'
-                                ? 'Video clip (no image EXIF)'
-                                : 'No camera EXIF (Web/App)')}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-[10px] font-bold uppercase tracking-wide text-brand-muted">
-                            AI Match Confidence
-                          </dt>
-                          <dd className="mt-0.5 font-semibold tabular-nums text-brand-navy">
-                            {Math.round((selectedReport.aiVerification.confidence || 0.9) * 100)}% match
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-[10px] font-bold uppercase tracking-wide text-brand-muted">
-                            Valencia Geofence
-                          </dt>
-                          <dd className="mt-0.5 flex items-center gap-1.5 font-semibold text-brand-navy">
-                            {selectedReport.aiVerification.isWithinValencia === true ? (
-                              <>
-                                <CheckCircle2 className="size-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
-                                <span>Inside Valencia City</span>
-                              </>
-                            ) : selectedReport.aiVerification.isWithinValencia === false ? (
-                              <>
-                                <AlertTriangle className="size-3.5 shrink-0 text-amber-600" aria-hidden="true" />
-                                <span className="text-amber-800">Outside Valencia City</span>
-                              </>
-                            ) : (
-                              <span>No GPS geotag in photo</span>
-                            )}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-[10px] font-bold uppercase tracking-wide text-brand-muted">
-                            Evidence Age
-                          </dt>
-                          <dd className="mt-0.5 flex items-center gap-1.5 font-semibold text-brand-navy">
-                            {selectedReport.aiVerification.isStale ? (
-                              <>
-                                <AlertTriangle className="size-3.5 shrink-0 text-amber-600" aria-hidden="true" />
-                                <span className="text-amber-800 tabular-nums">
-                                  Stale ({selectedReport.aiVerification.ageHours}h old)
-                                </span>
-                              </>
-                            ) : (
-                              <>
-                                <CheckCircle2 className="size-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
-                                <span>Fresh (&lt;24h)</span>
-                              </>
-                            )}
-                          </dd>
-                        </div>
-                      </dl>
-
-                      {selectedReport.aiVerification.rejectionReason && (
-                        <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-2.5 text-[11px] font-medium text-red-800">
-                          <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-red-600" aria-hidden="true" />
-                          <span>{selectedReport.aiVerification.rejectionReason}</span>
-                        </div>
-                      )}
-
-                      {selectedReport.aiVerification.detectedComponents?.length > 0 && (
-                        <p className="border-t border-brand-line/60 pt-2 text-[11px] text-brand-muted">
-                          <strong className="text-brand-navy">Detected components:</strong>{' '}
-                          {selectedReport.aiVerification.detectedComponents.join(', ')}
-                        </p>
-                      )}
-                    </div>
-                  </section>
+                  <ReportEvidenceForensics aiVerification={selectedReport.aiVerification} />
                 </>
               )}
             </div>
 
-            {/* Footer: Streamlined Action Bar & Status Notices */}
-            <footer className="shrink-0 border-t border-brand-line bg-brand-paper/80 px-5 py-3">
-              {statusKey === 'pending' && !confirmingReject && (
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-                  <p className="text-xs text-brand-muted leading-tight text-center sm:text-left">
-                    Review incident evidence above, then verify to dispatch field crews.
-                  </p>
-                  <div className="flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      onClick={() => setConfirmingReject(true)}
-                      disabled={isSubmitting}
-                      className="pw-interactive h-9 flex-1 sm:flex-initial gap-1.5 rounded-xl border border-red-200 bg-red-50 px-4 text-xs font-bold text-[#b42318] hover:bg-red-100 cursor-pointer"
-                    >
-                      <XCircle className="size-4" aria-hidden="true" />
-                      Reject report
-                    </Button>
-                    <Button
-                      type="button"
-                      onClick={() => onVerify(related)}
-                      disabled={isSubmitting}
-                      className="pw-interactive h-9 flex-1 sm:flex-initial gap-1.5 rounded-xl bg-brand-blue px-5 text-xs font-bold text-white shadow-sm hover:bg-brand-navy cursor-pointer"
-                    >
-                      <Check className="size-4" strokeWidth={2.5} aria-hidden="true" />
-                      {related.length ? t('Verify and link ({count})', { count: related.length }) : t('Verify report')}
-                    </Button>
-                  </div>
-                </div>
-              )}
-
-              {statusKey === 'pending' && confirmingReject && (
-                <div className="pw-fade-up rounded-xl border border-red-200 bg-red-50/90 p-3">
-                  <div className="flex items-start gap-2.5">
-                    <ShieldAlert className="mt-0.5 size-4 shrink-0 text-[#b42318]" aria-hidden="true" />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-bold text-[#b42318]">
-                        Reject this outage report?
-                      </p>
-                      <p className="mt-0.5 text-[11px] text-red-900/80">
-                        Rejected reports are closed immediately and will not be dispatched to field staff.
-                      </p>
-                      <div className="mt-2.5 flex items-center gap-2">
-                        <Button
-                          type="button"
-                          size="sm"
-                          onClick={onReject}
-                          disabled={isSubmitting}
-                          className="h-8 rounded-lg bg-[#b42318] px-3 text-xs font-bold text-white hover:bg-red-800 cursor-pointer"
-                        >
-                          {isSubmitting ? 'Rejecting…' : 'Confirm rejection'}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setConfirmingReject(false)}
-                          disabled={isSubmitting}
-                          className="h-8 rounded-lg border-red-200 bg-white px-3 text-xs font-bold text-brand-ink hover:bg-brand-paper cursor-pointer"
-                        >
-                          Cancel
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {statusKey === 'verified' && !selectedReport.masterReference && (
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  {selectedReport.staffIds?.length && !selectedReport.assignedTeamId ? (
-                    <div className="flex items-center gap-2 text-xs font-semibold text-brand-navy">
-                      <span className="size-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
-                      <span>
-                        {t('Dispatched to')}{' '}
-                        <strong>
-                          {selectedReport.staffIds.map((id) => staffNames[id]).filter(Boolean).join(', ')}
-                        </strong>
-                      </span>
-                    </div>
-                  ) : selectedReport.assignedStaffId && !selectedReport.assignedTeamId ? (
-                    <div className="flex items-center gap-2 text-xs font-semibold text-brand-navy">
-                      <span className="size-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
-                      <span>
-                        {t('Dispatched to')} <strong>{staffNames[selectedReport.assignedStaffId]}</strong>
-                      </span>
-                    </div>
-                  ) : selectedReport.assignedTeamId && teamNames[selectedReport.assignedTeamId] ? (
-                    <div className="flex items-center gap-2 text-xs font-semibold text-brand-navy">
-                      <span className="size-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
-                      <span>
-                        {t('Dispatched to')} <strong>{teamNames[selectedReport.assignedTeamId]}</strong>
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2 text-xs font-medium text-amber-800">
-                      <AlertCircle className="size-4 text-amber-600 shrink-0" aria-hidden="true" />
-                      <span>{t('Awaiting dispatch — select a field team or technician above.')}</span>
-                    </div>
-                  )}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={onClose}
-                    className="pw-interactive h-9 rounded-xl px-4 text-xs font-bold cursor-pointer"
-                  >
-                    {t('Close')}
-                  </Button>
-                </div>
-              )}
-
-              {selectedReport.masterReference && statusKey === 'verified' && <Button onClick={onClose}>{t('Close')}</Button>}
-              {statusKey === 'resolved' && (
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-emerald-800">
-                    <CheckCircle2 className="size-4 shrink-0 text-emerald-600" aria-hidden="true" />
-                    <span>
-                      Resolved
-                      {selectedReport.assignedTeamId && teamNames[selectedReport.assignedTeamId]
-                        ? ` by ${teamNames[selectedReport.assignedTeamId]}${resolvedByName ? ` (${resolvedByName})` : ''}`
-                        : resolvedByName
-                        ? ` by ${resolvedByName}`
-                        : ''}{' '}
-                      — power restored.
-                    </span>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={onClose}
-                    className="h-8.5 rounded-lg px-4 text-xs font-bold cursor-pointer"
-                  >
-                    Close
-                  </Button>
-                </div>
-              )}
-
-              {statusKey === 'rejected' && (
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#b42318]">
-                    <XCircle className="size-4 shrink-0 text-[#b42318]" aria-hidden="true" />
-                    <span>Rejected — this report is closed and requires no dispatch.</span>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={onClose}
-                    className="h-8.5 rounded-lg px-4 text-xs font-bold cursor-pointer"
-                  >
-                    Close
-                  </Button>
-                </div>
-              )}
-
-              {actionError && (
-                <p
-                  role="alert"
-                  className="mt-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-semibold text-[#b42318]"
-                >
-                  {actionError}
-                </p>
-              )}
-            </footer>
+            <ReportReviewFooter
+              selectedReport={selectedReport}
+              statusKey={statusKey}
+              confirmingReject={confirmingReject}
+              setConfirmingReject={setConfirmingReject}
+              isSubmitting={isSubmitting}
+              related={related}
+              staffNames={staffNames}
+              teamNames={teamNames}
+              resolvedByName={resolvedByName}
+              actionError={actionError}
+              onVerify={onVerify}
+              onReject={onReject}
+              onClose={onClose}
+            />
           </div>
         </div>
       </DialogContent>

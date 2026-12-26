@@ -1,4 +1,3 @@
-import { AreaSelection } from '../../components/admin/AreaSelection'
 import {
   CalendarClock,
   Check,
@@ -18,17 +17,12 @@ import AdminNavbar from '../../components/admin/navbar'
 import AdminSidebar from '../../components/admin/sidebar'
 import PageHeader from '../../components/common/pageHeader'
 import { formatErrorMessage } from '../../lib/errors'
+import { formatLocalDateKey } from '../../lib/formatters'
 import Pagination from '../../components/common/pagination'
 import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '../../components/ui/dialog'
 import { SidebarInset, SidebarProvider } from '../../components/ui/sidebar'
+import { ScheduleDeleteDialog, ScheduleFormDialog } from '../../components/admin/schedules/ScheduleModals'
 import { loadBarangays } from '../../lib/barangays'
 import {
   createSchedule,
@@ -48,16 +42,10 @@ const workTypes = [
 ]
 const statusPills = ['All', 'Pinned', 'Off', 'Expired']
 
-// Local calendar date (UTC would be a day behind in UTC+8 before 8 AM).
-function todayKey() {
-  const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-}
-
 // Pinned = published (residents see it). Off = scheduled or cancelled.
 // Expired overrides both once the outage date has passed.
 function derivedStatus(schedule) {
-  if (schedule.date < todayKey()) return 'Expired'
+  if (schedule.date < formatLocalDateKey()) return 'Expired'
   return schedule.status === 'published' ? 'Pinned' : 'Off'
 }
 
@@ -549,238 +537,28 @@ function AdminSchedules() {
         </main>
       </SidebarInset>
 
-      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <DialogContent className="gap-0 overflow-hidden rounded-2xl border border-brand-line bg-white p-0 shadow-2xl ring-0 sm:max-w-[540px]">
-          <DialogHeader className="border-b border-brand-line px-6 py-5">
-            <DialogTitle className="text-lg font-bold tracking-[-0.02em] text-brand-navy">
-              {editingId ? 'Edit outage schedule' : 'Create outage schedule'}
-            </DialogTitle>
-            <DialogDescription className="text-xs leading-5 text-brand-muted">
-              {editingId
-                ? 'Update the interruption details shown to residents while this schedule is pinned.'
-                : 'Prepare a planned interruption notice before field work begins.'}
-            </DialogDescription>
-          </DialogHeader>
+      <ScheduleFormDialog
+        open={isFormOpen}
+        onOpenChange={setIsFormOpen}
+        editingId={editingId}
+        form={form}
+        formError={formError}
+        updateForm={updateForm}
+        setForm={setForm}
+        saveNotice={saveNotice}
+        isSubmitting={isSubmitting}
+        workTypes={workTypes}
+        barangays={barangays}
+        barangayError={barangayError}
+        isBarangayLoading={isBarangayLoading}
+      />
 
-          <form onSubmit={saveNotice}>
-            <div className="max-h-[calc(85vh-140px)] space-y-4 overflow-y-auto px-6 py-5">
-              {formError && (
-                <p
-                  role="alert"
-                  className="rounded-xl border border-[#f3c7c3] bg-red-50/80 px-3.5 py-2.5 text-xs font-semibold text-[#b42318]"
-                >
-                  {formError}
-                </p>
-              )}
-
-              <div className="space-y-1.5">
-                <label htmlFor="schedule-title" className="block text-xs font-semibold text-brand-ink">
-                  Notice title
-                </label>
-                <Input
-                  id="schedule-title"
-                  name="title"
-                  value={form.title}
-                  onChange={updateForm}
-                  placeholder="Example: Planned feeder maintenance along Sayre Highway"
-                  required
-                  className="h-10 rounded-xl border-brand-line !bg-white px-3.5 text-sm text-brand-ink placeholder:text-brand-muted focus-visible:border-brand-blue"
-                />
-              </div>
-
-              <div className="grid gap-3.5 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <AreaSelection value={form.barangay} areas={barangays} locked={false}
-                    onChange={barangay => setForm(current => ({ ...current, barangay }))} />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label htmlFor="schedule-type" className="block text-xs font-semibold text-brand-ink">
-                    Work category
-                  </label>
-                  <select
-                    id="schedule-type"
-                    name="type"
-                    value={form.type}
-                    onChange={updateForm}
-                    className="h-10 w-full rounded-xl border border-brand-line bg-white px-3 text-sm text-brand-ink outline-none transition-colors focus:border-brand-blue cursor-pointer"
-                  >
-                    {workTypes.map((type) => (
-                      <option key={type} value={type}>
-                        {type}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {barangayError && (
-                <p className="text-xs text-[#b42318]">{barangayError}</p>
-              )}
-              {!isBarangayLoading && !barangayError && barangays.length === 0 && (
-                <p className="text-xs text-brand-warning">
-                  To target a single barangay, register it first in the{' '}
-                  <a href="/admin/barangay" className="font-semibold underline underline-offset-4">
-                    barangay directory
-                  </a>
-                  .
-                </p>
-              )}
-
-              {form.type === 'Other' && (
-                <div className="space-y-1.5">
-                  <label htmlFor="schedule-custom-type" className="block text-xs font-semibold text-brand-ink">
-                    Specify work type
-                  </label>
-                  <Input
-                    id="schedule-custom-type"
-                    name="customType"
-                    value={form.customType}
-                    onChange={updateForm}
-                    placeholder="Example: Primary pole replacement"
-                    required
-                    className="h-10 rounded-xl border-brand-line bg-white px-3.5 text-sm text-brand-ink placeholder:text-brand-muted focus-visible:border-brand-blue"
-                  />
-                </div>
-              )}
-
-              <div className="rounded-xl border border-brand-line bg-brand-paper/60 p-3.5">
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <div className="space-y-1.5">
-                    <label htmlFor="schedule-date" className="block text-xs font-semibold text-brand-ink">
-                      Outage date
-                    </label>
-                    <Input
-                      id="schedule-date"
-                      name="date"
-                      type="date"
-                      value={form.date}
-                      onChange={updateForm}
-                      required
-                      className="h-10 rounded-xl border-brand-line bg-white px-3 text-sm tabular-nums text-brand-ink focus-visible:border-brand-blue"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label htmlFor="schedule-start" className="block text-xs font-semibold text-brand-ink">
-                      Start time
-                    </label>
-                    <Input
-                      id="schedule-start"
-                      name="startTime"
-                      type="time"
-                      value={form.startTime}
-                      onChange={updateForm}
-                      required
-                      className="h-10 rounded-xl border-brand-line bg-white px-3 text-sm tabular-nums text-brand-ink focus-visible:border-brand-blue"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label htmlFor="schedule-end" className="block text-xs font-semibold text-brand-ink">
-                      End time
-                    </label>
-                    <Input
-                      id="schedule-end"
-                      name="endTime"
-                      type="time"
-                      value={form.endTime}
-                      onChange={updateForm}
-                      required
-                      className="h-10 rounded-xl border-brand-line bg-white px-3 text-sm tabular-nums text-brand-ink focus-visible:border-brand-blue"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <label htmlFor="schedule-description" className="text-xs font-semibold text-brand-ink">
-                    Advisory details <span className="font-normal text-brand-muted">(optional)</span>
-                  </label>
-                  <span className="text-[11px] tabular-nums text-brand-muted">
-                    {form.description.length}/500
-                  </span>
-                </div>
-                <textarea
-                  id="schedule-description"
-                  name="description"
-                  value={form.description}
-                  onChange={updateForm}
-                  rows={3}
-                  maxLength={500}
-                  placeholder="Affected streets, safety reminders, or expected restoration notes for residents…"
-                  className="w-full resize-none rounded-xl border border-brand-line bg-white px-3.5 py-2.5 text-sm leading-relaxed text-brand-ink placeholder:text-brand-muted outline-none transition-colors focus:border-brand-blue"
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2.5 border-t border-brand-line bg-brand-paper/60 px-6 py-4">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setIsFormOpen(false)}
-                disabled={isSubmitting}
-                className="h-10 rounded-xl border-brand-line bg-white px-4 text-xs font-semibold text-brand-ink hover:bg-brand-paper cursor-pointer"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                disabled={isSubmitting}
-                className="h-10 rounded-xl bg-brand-blue px-4 text-xs font-semibold text-white hover:bg-brand-navy cursor-pointer"
-              >
-                {isSubmitting ? 'Saving…' : editingId ? 'Save changes' : 'Create schedule'}
-              </Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={!!deletingSchedule} onOpenChange={(open) => { if (!open) setDeletingSchedule(null) }}>
-        <DialogContent className="gap-0 overflow-hidden rounded-2xl border border-brand-line bg-white p-0 shadow-2xl ring-0 sm:max-w-[420px]">
-          <DialogHeader className="border-b border-brand-line px-6 py-5">
-            <DialogTitle className="text-lg font-bold tracking-[-0.02em] text-brand-navy">
-              Delete outage schedule?
-            </DialogTitle>
-            <DialogDescription className="text-xs leading-5 text-brand-muted">
-              This schedule will be permanently removed and hidden from the resident portal.
-            </DialogDescription>
-          </DialogHeader>
-
-          {deletingSchedule && (
-            <div className="px-6 py-4">
-              <div className="rounded-xl border border-brand-line bg-brand-paper/60 px-4 py-3">
-                <p className="truncate text-sm font-bold text-brand-ink">
-                  {deletingSchedule.title || 'Untitled schedule'}
-                </p>
-                <p className="mt-1 text-xs text-brand-muted">
-                  {deletingSchedule.barangay ? `Brgy. ${deletingSchedule.barangay}` : 'Multiple barangays'} ·{' '}
-                  {deletingSchedule.dateLabel}, {deletingSchedule.timeLabel}
-                </p>
-              </div>
-            </div>
-          )}
-
-          <div className="flex items-center justify-end gap-2.5 border-t border-brand-line bg-brand-paper/60 px-6 py-4">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setDeletingSchedule(null)}
-              disabled={isDeleting}
-              className="h-10 rounded-xl border-brand-line bg-white px-4 text-xs font-semibold text-brand-ink hover:bg-brand-paper cursor-pointer"
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              onClick={deleteNotice}
-              disabled={isDeleting}
-              className="h-10 rounded-xl bg-[#b42318] px-4 text-xs font-semibold text-white hover:bg-[#912018] cursor-pointer"
-            >
-              {isDeleting ? 'Deleting…' : 'Delete schedule'}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ScheduleDeleteDialog
+        schedule={deletingSchedule}
+        onClose={() => setDeletingSchedule(null)}
+        onDelete={deleteNotice}
+        isDeleting={isDeleting}
+      />
     </SidebarProvider>
   )
 }

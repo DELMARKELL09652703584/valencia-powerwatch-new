@@ -1,3 +1,5 @@
+import { normalizeText } from './formatters.js'
+
 // Valencia City Center Coordinates
 export const VALENCIA_CENTER = [7.9042, 125.0961]
 
@@ -38,17 +40,69 @@ export const barangayCenters = [
   { name: 'Mabuhay', lat: 7.9420, lng: 125.0920, households: 1350 },
 ]
 
-export const valenciaBarangays = barangayCenters.map(b => b.name).sort()
-
-function normalizePlaceName(value) {
-  return (value ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
-}
+export const valenciaBarangays = barangayCenters.map((b) => b.name).sort()
 
 const centerByBarangayName = Object.fromEntries(
-  barangayCenters.map((barangay) => [normalizePlaceName(barangay.name), barangay]),
+  barangayCenters.map((barangay) => [normalizeText(barangay.name), barangay]),
 )
 
-// Resolve a report's map position: captured pin first, otherwise its barangay center.
+// OSM Nominatim sometimes spells local barangays slightly differently.
+export const BARANGAY_NAME_ALIASES = {
+  guinyoran: 'Guinoyuran',
+  lurogan: 'Lurugan',
+  mountnebo: 'Mt. Nebo',
+}
+
+/** Resolves a free-form barangay query/label against the official 31-barangay list. */
+export function resolveBarangayName(raw, fallback = '') {
+  const clean = String(raw || '').trim()
+  if (!clean) return fallback
+  const matched =
+    valenciaBarangays.find((item) => item.toLowerCase() === clean.toLowerCase()) ||
+    BARANGAY_NAME_ALIASES[normalizeLookupToken(clean)]
+  return matched || fallback
+}
+
+function normalizeLookupToken(value) {
+  return (value ?? '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]/g, '')
+}
+
+/**
+ * Matches an OpenStreetMap Nominatim reverse-geocode payload against Valencia City's
+ * 31-barangay list, checking structured address fields before falling back to display_name.
+ */
+export function matchBarangayFromGeocode(data, barangayNames = valenciaBarangays) {
+  const address = data?.address ?? {}
+  const candidates = [
+    address.suburb,
+    address.village,
+    address.quarter,
+    address.hamlet,
+    address.neighbourhood,
+    address.town,
+    address.city_district,
+  ].filter(Boolean)
+
+  for (const candidate of candidates) {
+    const normalized = normalizeLookupToken(candidate)
+    if (BARANGAY_NAME_ALIASES[normalized]) return BARANGAY_NAME_ALIASES[normalized]
+    const match = barangayNames.find((barangay) => normalizeLookupToken(barangay) === normalized)
+    if (match) return match
+  }
+
+  const normalizedDisplay = normalizeLookupToken(data?.display_name ?? '')
+  const alias = Object.entries(BARANGAY_NAME_ALIASES).find(([key]) =>
+    normalizedDisplay.includes(key),
+  )
+  if (alias) return alias[1]
+  return barangayNames.find((barangay) => normalizedDisplay.includes(normalizeLookupToken(barangay))) ?? null
+}
+
+/** Resolves a report's map position: captured pin first, otherwise its barangay center. */
 export function resolveReportCoordinates(report) {
   if (!report) return null
   if (
@@ -62,6 +116,6 @@ export function resolveReportCoordinates(report) {
     }
   }
 
-  const center = centerByBarangayName[normalizePlaceName(report.barangay)]
+  const center = centerByBarangayName[normalizeText(report.barangay)]
   return center ? { position: [center.lat, center.lng], approximate: true } : null
 }

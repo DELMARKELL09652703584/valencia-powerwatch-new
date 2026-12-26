@@ -16,6 +16,7 @@ import AdminNavbar from '../../components/admin/navbar'
 import { BarangayCreateDialog, BarangayEditDialog } from '../../components/admin/barangayModals'
 import { createBarangay, deleteBarangay, loadActiveReportCounts, loadBarangays, updateBarangay } from '../../lib/barangays'
 import { formatErrorMessage } from '../../lib/errors'
+import { normalizeBarangayName } from '../../lib/formatters'
 import Pagination from '../../components/common/pagination'
 import PageHeader from '../../components/common/pageHeader'
 import AdminSidebar from '../../components/admin/sidebar'
@@ -34,10 +35,6 @@ import {
   TableHeader,
   TableRow,
 } from '../../components/ui/table'
-
-function normalizeBarangayName(value) {
-  return (value ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
-}
 
 function AdminBarangay() {
   const emptyNewBarangay = {

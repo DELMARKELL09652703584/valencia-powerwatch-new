@@ -1,9 +1,11 @@
 import { Calendar, Check, Clock, Layers, LocateFixed, MapPin, Minus, Plus, Search, Zap } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Circle, MapContainer, Marker, TileLayer, useMap } from 'react-leaflet'
+import { Circle, MapContainer, Marker, TileLayer } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
+import { MapController } from '../../components/common/MapHelpers'
 import { VALENCIA_CENTER, barangayCenters } from '../../lib/geo'
+import { normalizeText as normalizeName } from '../../lib/formatters'
 import { useLanguage } from '../../lib/i18n'
 import { useOfflineQueue } from '../../hooks/useOfflineQueue'
 import { OFFLINE_SYNC_COMPLETE_EVENT, toOfflinePendingReport } from '../../lib/offlineQueue'
@@ -14,20 +16,6 @@ import { icons } from '../../components/resident/mapData'
 import { ReportDemoBadge } from '../../components/resident/reportView'
 
 const VALENCIA_FALLBACK = VALENCIA_CENTER
-
-function normalizeName(value) {
-  return (value ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
-}
-
-function MapController({ targetCoord, zoom }) {
-  const map = useMap()
-  useEffect(() => {
-    if (targetCoord) {
-      map.flyTo(targetCoord, zoom || 14, { duration: 1.2 })
-    }
-  }, [targetCoord, zoom, map])
-  return null
-}
 
 export default function ResidentMap() {
   const { t, locale } = useLanguage()

@@ -15,16 +15,16 @@ import {
   markNotificationRead,
 } from '../../lib/notifications'
 import { loadActiveSchedules } from '../../lib/schedules'
+import { formatRelativeTime } from '../../lib/formatters'
 import { Skeleton } from '../../components/ui/skeleton'
 
 function timeAgo(value, locale, t) {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  const minutes = Math.max(0, Math.round((Date.now() - date.getTime()) / 60000))
-  if (minutes < 1) return t('just now')
-  if (minutes < 60) return t('{minutes} min ago', { minutes })
-  if (minutes < 1440) return t('{hours} h ago', { hours: Math.round(minutes / 60) })
-  return date.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' })
+  return formatRelativeTime(value, {
+    locale,
+    t,
+    maxDays: 1,
+    shortMinuteLabel: true,
+  })
 }
 
 export default function ResidentNotifications() {

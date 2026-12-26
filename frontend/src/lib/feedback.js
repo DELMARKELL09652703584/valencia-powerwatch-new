@@ -1,20 +1,8 @@
-import { supabase } from './supabase'
-
-function requireClient() {
-  if (!supabase) throw new Error('Supabase is not configured.')
-  return supabase
-}
-
-async function currentUserId() {
-  const client = requireClient()
-  const { data, error } = await client.auth.getSession()
-  if (error) throw error
-  return data.session?.user?.id ?? null
-}
+import { getSessionUserId, requireSupabaseClient as requireClient } from './supabase'
 
 export async function submitFeedback({ reportReference, rating, message }) {
   const client = requireClient()
-  const userId = await currentUserId()
+  const userId = await getSessionUserId(client)
   if (!userId) throw new Error('You need to sign in again.')
 
   const score = Number(rating)

@@ -1,7 +1,7 @@
 import { Building2 } from 'lucide-react'
 import L from 'leaflet'
 import { useEffect, useRef, useState } from 'react'
-import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet'
+import { MapContainer, Marker, TileLayer } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
@@ -13,53 +13,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../../components/ui/dialog'
-import { valenciaBarangays } from '../auth/registerData'
-import { VALENCIA_CENTER } from '../../lib/geo'
-
-// OSM sometimes spells these differently from the barangay list.
-const barangayAliases = {
-  guinyoran: 'Guinoyuran',
-  lurogan: 'Lurugan',
-  mountnebo: 'Mt. Nebo',
-}
-
-function normalizeName(value) {
-  return (value ?? '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]/g, '')
-}
-
-function normalizeBarangayName(value) {
-  return (value ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
-}
-
-function matchBarangayName(data) {
-  const address = data?.address ?? {}
-  const candidates = [
-    address.suburb,
-    address.village,
-    address.quarter,
-    address.hamlet,
-    address.neighbourhood,
-    address.town,
-    address.city_district,
-    data?.display_name,
-  ].filter(Boolean)
-
-  for (const candidate of candidates) {
-    const normalized = normalizeName(candidate)
-    if (barangayAliases[normalized]) return barangayAliases[normalized]
-    const match = valenciaBarangays.find((barangay) => normalizeName(barangay) === normalized)
-    if (match) return match
-  }
-
-  const display = normalizeName(data?.display_name ?? '')
-  const alias = Object.entries(barangayAliases).find(([key]) => display.includes(key))
-  if (alias) return alias[1]
-  return valenciaBarangays.find((barangay) => display.includes(normalizeName(barangay))) ?? null
-}
+import { formatCoordinates, normalizeBarangayName } from '../../lib/formatters'
+import { VALENCIA_CENTER, matchBarangayFromGeocode as matchBarangayName } from '../../lib/geo'
+import { MapClickToPin, MapSizeFix } from '../common/MapHelpers'
 
 const barangayPinIcon = L.divIcon({
   className: '',
@@ -71,27 +27,6 @@ const barangayPinIcon = L.divIcon({
     </div>
   `,
 })
-
-function formatCoordinates(lat, lng) {
-  return `${lat.toFixed(5)}, ${lng.toFixed(5)}`
-}
-
-function MapClickToPin({ onPick }) {
-  useMapEvents({
-    click(event) {
-      onPick(event.latlng.lat, event.latlng.lng)
-    },
-  })
-  return null
-}
-
-function MapSizeFix() {
-  const map = useMap()
-  useEffect(() => {
-    map.invalidateSize()
-  }, [map])
-  return null
-}
 
 function BarangayLocationMap({ pin, onPick }) {
   const center = pin ? [pin.lat, pin.lng] : VALENCIA_CENTER

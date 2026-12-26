@@ -1,15 +1,10 @@
-import { supabase } from './supabase'
+import { requireSupabaseClient as requireClient, supabase } from './supabase'
 import { isOfflineNetworkError, isOnlineStatus, readCachedPortalItems, writeCachedPortalItems } from './offlineQueue'
 import { dispatchExternalAlertNotice } from './pushAlerts'
 import { isDemoRecord } from './reportStages'
 
 const apiUrl = import.meta.env?.VITE_POWERWATCH_API_URL?.trim().replace(/\/+$/, '')
 const announcementColumns = 'id, title, body, barangay, category, published_at, created_at, is_demo'
-
-function requireClient() {
-  if (!supabase) throw new Error('Supabase is not configured.')
-  return supabase
-}
 
 function toAnnouncement(row) {
   return {

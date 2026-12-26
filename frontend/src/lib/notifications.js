@@ -1,4 +1,4 @@
-import { supabase } from './supabase'
+import { requireSupabaseClient as requireClient, supabase } from './supabase'
 import { loadAnnouncements } from './announcements'
 import {
   getOfflineQueueState,
@@ -217,11 +217,6 @@ export async function saveNotificationPreferences(preferences) {
     .eq('id', userId)
 
   if (error) throw error
-}
-
-function requireClient() {
-  if (!supabase) throw new Error('Supabase is not configured.')
-  return supabase
 }
 
 function toAdminNotification(row, usersById = {}) {

@@ -1,14 +1,10 @@
 import {
-  Check,
-  Copy,
   Download,
   Eye,
   FileSearch,
   Filter,
-  PlusCircle,
   RefreshCw,
   Search,
-  Trash2,
   X,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -17,13 +13,6 @@ import AdminSidebar from '../../components/admin/sidebar'
 import PageHeader from '../../components/common/pageHeader'
 import Pagination from '../../components/common/pagination'
 import { Button } from '../../components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '../../components/ui/dialog'
 import { Input } from '../../components/ui/input'
 import { Skeleton } from '../../components/ui/skeleton'
 import { SidebarInset, SidebarProvider } from '../../components/ui/sidebar'
@@ -37,6 +26,9 @@ import {
 } from '../../components/ui/table'
 import { downloadCsv } from '../../lib/adminUsers'
 import { loadAuditLogs } from '../../lib/auditLogs'
+import { formatDateTime, formatRelativeTime as formatSharedRelativeTime } from '../../lib/formatters'
+import { computeFieldDiff, summarizeDiff } from '../../components/admin/auditLogs/auditLogUtils'
+import { ActionBadge, AuditLogDetailDialog } from '../../components/admin/auditLogs/AuditLogModals'
 
 const entityOptions = [
   { value: 'All entities', label: 'All Entities' },
@@ -52,159 +44,11 @@ const entityOptions = [
 ]
 
 function formatRelativeTime(dateString) {
-  if (!dateString) return ''
-  const date = new Date(dateString)
-  if (Number.isNaN(date.getTime())) return ''
-  const diffMs = Date.now() - date.getTime()
-  const diffMins = Math.floor(diffMs / (1000 * 60))
-  if (diffMins < 1) return 'Just now'
-  if (diffMins < 60) return `${diffMins}m ago`
-  const diffHours = Math.floor(diffMins / 60)
-  if (diffHours < 24) return `${diffHours}h ago`
-  const diffDays = Math.floor(diffHours / 24)
-  if (diffDays < 7) return `${diffDays}d ago`
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  return formatSharedRelativeTime(dateString, { maxDays: 7 })
 }
 
 function formatFullDate(value) {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  })
-}
-
-function formatValue(v) {
-  if (v === null || v === undefined) return '—'
-  if (typeof v === 'boolean') return v ? 'true' : 'false'
-  if (typeof v === 'object') return JSON.stringify(v)
-  return String(v)
-}
-
-function computeFieldDiff(metadata, action) {
-  if (!metadata || typeof metadata !== 'object') return []
-  const oldObj = metadata.old && typeof metadata.old === 'object' ? metadata.old : {}
-  const newObj = metadata.new && typeof metadata.new === 'object' ? metadata.new : {}
-
-  const allKeys = Array.from(new Set([...Object.keys(oldObj), ...Object.keys(newObj)])).filter(
-    (k) => k !== 'updated_at',
-  )
-
-  const diffs = []
-
-  for (const key of allKeys) {
-    const hasOld = key in oldObj
-    const hasNew = key in newObj
-    const oldVal = oldObj[key]
-    const newVal = newObj[key]
-    const isDifferent = JSON.stringify(oldVal) !== JSON.stringify(newVal)
-
-    const normalizedAction = String(action || '').toLowerCase()
-    if (normalizedAction === 'insert') {
-      if (hasNew && newVal !== null && newVal !== '') {
-        diffs.push({ key, oldVal: null, newVal, type: 'added' })
-      }
-    } else if (normalizedAction === 'delete') {
-      if (hasOld) {
-        diffs.push({ key, oldVal, newVal: null, type: 'removed' })
-      }
-    } else {
-      if (isDifferent) {
-        diffs.push({
-          key,
-          oldVal: hasOld ? oldVal : null,
-          newVal: hasNew ? newVal : null,
-          type: 'modified',
-        })
-      }
-    }
-  }
-
-  return diffs
-}
-
-function summarizeDiff(metadata, action) {
-  if (!metadata || typeof metadata !== 'object') return 'Record processed.'
-  const diffs = computeFieldDiff(metadata, action)
-
-  if (diffs.length === 0) {
-    const act = String(action || '').toLowerCase()
-    if (act === 'insert') return 'New record created.'
-    if (act === 'delete') return 'Record deleted.'
-    return 'Record updated.'
-  }
-
-  const priorityKeys = [
-    'status',
-    'title',
-    'role',
-    'full_name',
-    'email',
-    'captain',
-    'priority',
-    'barangay',
-    'date',
-    'is_duplicate',
-    'is_active',
-  ]
-
-  diffs.sort((a, b) => {
-    const aPrio = priorityKeys.indexOf(a.key)
-    const bPrio = priorityKeys.indexOf(b.key)
-    if (aPrio !== -1 && bPrio !== -1) return aPrio - bPrio
-    if (aPrio !== -1) return -1
-    if (bPrio !== -1) return 1
-    return a.key.localeCompare(b.key)
-  })
-
-  const topChanges = diffs.slice(0, 2).map((d) => {
-    if (d.type === 'modified') {
-      return `${d.key}: ${formatValue(d.oldVal)} → ${formatValue(d.newVal)}`
-    }
-    if (d.type === 'added') {
-      return `${d.key}: ${formatValue(d.newVal)}`
-    }
-    return `${d.key}: deleted`
-  })
-
-  const remaining = diffs.length - 2
-  if (remaining > 0) {
-    topChanges.push(`+${remaining} more`)
-  }
-
-  return topChanges.join(' · ')
-}
-
-function ActionBadge({ action }) {
-  const act = String(action || '').toLowerCase()
-  if (act === 'insert') {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
-        <PlusCircle className="size-3" />
-        INSERT
-      </span>
-    )
-  }
-  if (act === 'delete') {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-bold text-rose-700">
-        <Trash2 className="size-3" />
-        DELETE
-      </span>
-    )
-  }
-  return (
-    <span className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-brand-blue">
-      <RefreshCw className="size-3" />
-      UPDATE
-    </span>
-  )
+  return formatDateTime(value, { fallback: '' })
 }
 
 export default function AdminAuditLogs() {
@@ -650,154 +494,16 @@ export default function AdminAuditLogs() {
         </main>
       </SidebarInset>
 
-      {/* Forensic Inspection Modal */}
-      <Dialog open={Boolean(selectedLog)} onOpenChange={(open) => !open && setSelectedLog(null)}>
-        <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col p-0 overflow-hidden rounded-2xl bg-white shadow-2xl">
-          {selectedLog && (
-            <>
-              {/* Modal Header */}
-              <DialogHeader className="border-b border-brand-line p-5">
-                <div className="flex flex-wrap items-center justify-between gap-3 pr-6">
-                  <div className="flex items-center gap-2">
-                    <ActionBadge action={selectedLog.action} />
-                    <span className="rounded-md bg-[#e5e9f6] px-2 py-0.5 text-xs font-bold text-brand-blue">
-                      {selectedLog.entityType}
-                    </span>
-                    {selectedLog.entityId && (
-                      <span className="font-mono text-xs font-semibold text-brand-muted">
-                        ID: #{selectedLog.entityId}
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-xs text-brand-muted">
-                    {formatFullDate(selectedLog.createdAt)}
-                  </div>
-                </div>
-                <DialogTitle className="mt-2 text-base font-bold text-brand-navy">
-                  Forensic Activity Record
-                </DialogTitle>
-                <DialogDescription className="text-xs text-brand-muted">
-                  Executed by{' '}
-                  <strong className="text-brand-ink">{selectedLog.actorEmail || 'System Trigger'}</strong>
-                  {selectedLog.actorId ? ` (${selectedLog.actorId})` : ''}
-                </DialogDescription>
-
-                {/* Modal Tab Switcher */}
-                <div className="mt-4 flex items-center gap-2 border-b border-brand-line pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setModalTab('diff')}
-                    className={`pb-2 text-xs font-bold transition-all cursor-pointer ${
-                      modalTab === 'diff'
-                        ? 'border-b-2 border-brand-blue text-brand-blue'
-                        : 'text-brand-muted hover:text-brand-navy'
-                    }`}
-                  >
-                    Field Changes ({selectedDiffs.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setModalTab('raw')}
-                    className={`pb-2 text-xs font-bold transition-all cursor-pointer ${
-                      modalTab === 'raw'
-                        ? 'border-b-2 border-brand-blue text-brand-blue'
-                        : 'text-brand-muted hover:text-brand-navy'
-                    }`}
-                  >
-                    Raw Payload (JSON)
-                  </button>
-                </div>
-              </DialogHeader>
-
-              {/* Modal Body */}
-              <div className="flex-1 overflow-y-auto p-5">
-                {modalTab === 'diff' ? (
-                  <div>
-                    {selectedDiffs.length > 0 ? (
-                      <div className="rounded-xl border border-brand-line overflow-hidden">
-                        <table className="w-full border-collapse text-left text-xs">
-                          <thead className="bg-brand-paper border-b border-brand-line text-[11px] font-bold text-brand-muted uppercase">
-                            <tr>
-                              <th className="px-4 py-2.5">Field</th>
-                              <th className="px-4 py-2.5">Previous Value</th>
-                              <th className="px-4 py-2.5">New Value</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-brand-line">
-                            {selectedDiffs.map((diff) => (
-                              <tr key={diff.key} className="hover:bg-brand-paper/40">
-                                <td className="px-4 py-2.5 font-bold text-brand-navy font-mono">
-                                  {diff.key}
-                                </td>
-                                <td className="px-4 py-2.5 max-w-[200px] break-all">
-                                  {diff.type === 'added' ? (
-                                    <span className="text-brand-muted italic">none</span>
-                                  ) : (
-                                    <span className="rounded bg-rose-50 border border-rose-200 px-1.5 py-0.5 font-mono text-[11px] text-rose-700">
-                                      {formatValue(diff.oldVal)}
-                                    </span>
-                                  )}
-                                </td>
-                                <td className="px-4 py-2.5 max-w-[200px] break-all">
-                                  {diff.type === 'removed' ? (
-                                    <span className="text-rose-600 italic">removed</span>
-                                  ) : (
-                                    <span className="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 font-mono text-[11px] text-emerald-700">
-                                      {formatValue(diff.newVal)}
-                                    </span>
-                                  )}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    ) : (
-                      <div className="py-8 text-center text-xs text-brand-muted">
-                        No individual field discrepancies recorded in this payload.
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-brand-navy">Metadata Payload:</span>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="xs"
-                        onClick={() => handleCopyJson(selectedLog.metadata)}
-                        className="gap-1 text-xs cursor-pointer"
-                      >
-                        {hasCopiedJson ? <Check className="size-3 text-emerald-600" /> : <Copy className="size-3" />}
-                        <span>{hasCopiedJson ? 'Copied' : 'Copy JSON'}</span>
-                      </Button>
-                    </div>
-                    <pre className="max-h-[360px] overflow-auto rounded-xl bg-slate-900 p-4 font-mono text-xs text-slate-100 leading-relaxed">
-                      {JSON.stringify(selectedLog.metadata, null, 2)}
-                    </pre>
-                  </div>
-                )}
-              </div>
-
-              {/* Modal Footer */}
-              <div className="border-t border-brand-line p-4 flex items-center justify-between bg-brand-paper/50">
-                <span className="font-mono text-[11px] text-brand-muted">
-                  Log ID: {selectedLog.id}
-                </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setSelectedLog(null)}
-                  className="rounded-lg text-xs font-semibold cursor-pointer"
-                >
-                  Close
-                </Button>
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+      <AuditLogDetailDialog
+        selectedLog={selectedLog}
+        onClose={() => setSelectedLog(null)}
+        modalTab={modalTab}
+        setModalTab={setModalTab}
+        selectedDiffs={selectedDiffs}
+        hasCopiedJson={hasCopiedJson}
+        onCopyJson={handleCopyJson}
+        formatFullDate={formatFullDate}
+      />
     </SidebarProvider>
   )
 }

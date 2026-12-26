@@ -1,12 +1,8 @@
-import { supabase } from './supabase'
+import { requireSupabaseClient as requireClient, supabase } from './supabase'
+import { formatDateOnly as formatDate } from './formatters'
 import { dispatchExternalAlertNotice } from './pushAlerts'
 import { isOfflineNetworkError, isOnlineStatus, readCachedPortalItems, writeCachedPortalItems } from './offlineQueue'
 import { isDemoRecord } from './reportStages'
-
-function requireClient() {
-  if (!supabase) throw new Error('Supabase is not configured.')
-  return supabase
-}
 
 // "14:30" -> "2:30 PM"
 function formatTime(value) {
@@ -15,13 +11,6 @@ function formatTime(value) {
   const suffix = hours >= 12 ? 'PM' : 'AM'
   const hour = hours % 12 || 12
   return `${hour}:${String(minutes ?? 0).padStart(2, '0')} ${suffix}`
-}
-
-// "2026-11-05" -> "Nov 5, 2026"
-function formatDate(value) {
-  const date = new Date(`${value}T00:00:00`)
-  if (Number.isNaN(date.getTime())) return value ?? ''
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
 // Local calendar date (UTC would be a day behind in UTC+8 before 8 AM).

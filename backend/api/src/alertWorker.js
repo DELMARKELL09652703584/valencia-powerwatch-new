@@ -1,4 +1,7 @@
-// Device registrations contain user-supplied URLs. Only send to browser push services.
+/**
+ * Validates that a user-supplied browser Web Push subscription endpoint points
+ * only to recognized push service providers over HTTPS without custom ports/auth.
+ */
 export function isPushEndpoint(endpoint) {
   try {
     const url = new URL(endpoint)
@@ -11,8 +14,11 @@ export function isPushEndpoint(endpoint) {
   }
 }
 
-// This worker runs only in Express. SQL claims rows with a lease so overlapping
-// Render instances cannot process the same batch concurrently.
+/**
+ * Claims queued rows with a DB lease via `claim_powerwatch_push` so concurrent
+ * Render API instances never duplicate push/SMS/email alerts, then dispatches
+ * batches of up to 5 notifications in parallel.
+ */
 export async function deliverAlerts(client, sendBatch, useRelay = false, sendRelay) {
   const { data: notices, error } = await client.rpc('claim_powerwatch_push')
   if (error) throw error

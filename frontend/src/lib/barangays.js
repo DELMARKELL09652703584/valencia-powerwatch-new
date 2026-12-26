@@ -1,13 +1,5 @@
-import { supabase } from './supabase'
-
-function requireClient() {
-  if (!supabase) throw new Error('Supabase is not configured.')
-  return supabase
-}
-
-function normalizeBarangayName(value) {
-  return (value ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
-}
+import { requireSupabaseClient as requireClient, supabase } from './supabase'
+import { normalizeBarangayName } from './formatters'
 
 function toBarangay(row) {
   const hasCoordinates = row.latitude !== null && row.longitude !== null

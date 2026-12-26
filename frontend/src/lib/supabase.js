@@ -37,6 +37,22 @@ export const supabase = supabaseUrl && supabaseAnonKey
     })
   : null
 
+/**
+ * Returns the configured Supabase client or throws a consistent error when
+ * environment variables are missing.
+ */
+export function requireSupabaseClient() {
+  if (!supabase) throw new Error('Supabase is not configured.')
+  return supabase
+}
+
+/** Resolves the signed-in user id from the active Supabase session. */
+export async function getSessionUserId(client = requireSupabaseClient()) {
+  const { data, error } = await client.auth.getSession()
+  if (error) throw error
+  return data.session?.user?.id ?? null
+}
+
 export function createUnpersistedClient() {
   if (!supabaseUrl || !supabaseAnonKey) return null
   return createClient(supabaseUrl, supabaseAnonKey, {
