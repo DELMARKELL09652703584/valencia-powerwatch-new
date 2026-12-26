@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   BarChart3,
   Building2,
@@ -33,7 +34,6 @@ const primaryItems = [
   { label: 'Barangays', icon: Building2, href: '/admin/barangay' },
   { label: 'Field teams', icon: HardHat, href: '/admin/teams' },
   { label: 'Announcements', icon: Megaphone, href: '/admin/announcements' },
-  
 ]
 
 const administrationItems = [
@@ -43,18 +43,40 @@ const administrationItems = [
   { label: 'Users', icon: Users, href: '/admin/users' },
 ]
 
+function normalizePath(path) {
+  return String(path || '/admin').replace(/\/+$/, '') || '/admin'
+}
+
 function AdminSidebar({ activePath = '/admin' }) {
-  const renderItems = (items) => items.map(({ label, icon: Icon, href }) => (
-    <SidebarMenuItem key={href}>
-      <SidebarMenuButton
-        isActive={activePath === href}
-        tooltip={label}
-        render={<a href={href} aria-current={activePath === href ? 'page' : undefined}><Icon aria-hidden="true" /><span>{label}</span></a>}
-        className="h-10 rounded-xl px-3 text-[13px] font-medium text-brand-muted transition-all hover:bg-brand-tint/80 hover:text-brand-blue data-[active=true]:bg-brand-blue data-[active=true]:font-semibold data-[active=true]:text-white data-[active=true]:shadow-[0_4px_12px_-2px_rgba(36,68,154,0.35)]"
-      >
-      </SidebarMenuButton>
-    </SidebarMenuItem>
-  ))
+  const [pendingHref, setPendingHref] = useState(null)
+  const selectedHref = pendingHref || normalizePath(activePath)
+
+  const renderItems = (items) => items.map(({ label, icon: Icon, href }) => {
+    const active = selectedHref === href
+    return (
+      <SidebarMenuItem key={href}>
+        <SidebarMenuButton
+          isActive={active}
+          tooltip={label}
+          render={
+            <a
+              href={href}
+              aria-current={active ? 'page' : undefined}
+              onClick={() => setPendingHref(href)}
+            >
+              <Icon aria-hidden="true" />
+              <span>{label}</span>
+            </a>
+          }
+          className={
+            active
+              ? 'h-10 cursor-pointer rounded-xl bg-brand-blue px-3 text-[13px] font-semibold text-white shadow-[0_4px_12px_-2px_rgba(36,68,154,0.35)] transition-all hover:bg-brand-navy hover:text-white active:scale-[0.98] active:bg-brand-navy active:text-white data-active:bg-brand-blue data-active:font-semibold data-active:text-white data-active:hover:bg-brand-navy data-active:hover:text-white'
+              : 'h-10 cursor-pointer rounded-xl px-3 text-[13px] font-medium text-brand-muted transition-all hover:bg-brand-tint/90 hover:text-brand-blue active:scale-[0.98] active:bg-brand-blue active:text-white'
+          }
+        />
+      </SidebarMenuItem>
+    )
+  })
 
   return (
     <Sidebar collapsible="icon" className="border-r border-brand-line/90 bg-white">

@@ -30,6 +30,14 @@
   --color-border: #e2e8f0;
   --color-input: #cbd5e1;
   --color-ring: #24449a;
+  --color-sidebar: #ffffff;
+  --color-sidebar-foreground: #0f172a;
+  --color-sidebar-primary: #24449a;
+  --color-sidebar-primary-foreground: #ffffff;
+  --color-sidebar-accent: #eaeffb;
+  --color-sidebar-accent-foreground: #14265c;
+  --color-sidebar-border: #e2e8f0;
+  --color-sidebar-ring: #24449a;
   --shadow-brand: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -8px rgba(20, 38, 92, 0.14);
 }
 
