@@ -114,6 +114,7 @@ const reportsDb = [
     outage_type: 'line-fault',
     started_time: 'Dec 7, 2026, 9:00 AM',
     barangay: 'Poblacion',
+    purok: 'Purok 2',
     landmark: 'Corner public market',
     pinned_location: 'Poblacion, Valencia City',
     pin_source: 'gps',
@@ -336,7 +337,11 @@ try {
   // =========================================================================
   // 1. RESIDENT OFFLINE SUBMISSION -> PERSISTENT RELOAD -> AUTO-SYNC -> ADMIN
   // =========================================================================
-  const residentContext = await browser.newContext({ viewport: { width: 375, height: 667 } })
+  const residentContext = await browser.newContext({
+    viewport: { width: 375, height: 667 },
+    geolocation: { latitude: 7.91, longitude: 125.101, accuracy: 10 },
+    permissions: ['geolocation'],
+  })
   const residentSession = makeSession(users[residentId])
   await residentContext.addInitScript((storedSession) => {
     if (!localStorage.getItem('sb-stub-auth-token') && !localStorage.getItem('pw:test-skip-seed')) {
@@ -434,11 +439,18 @@ try {
   await page.locator('textarea').fill('Transformer sparking heavily during zero cell signal in Guinoyuran')
   await page.getByRole('button', { name: 'Next', exact: true }).click()
 
-  // Fill Step 3 Location (tap map pin while offline -> coordinate fallback fills pinnedLocation)
+  // Fill Step 3 Location using a fresh device GPS fix while reverse-geocoding is offline.
   await page.locator('.leaflet-container').waitFor({ timeout: 10000 })
-  await page.locator('.leaflet-container').click({ position: { x: 120, y: 100 } })
+  await page.getByRole('button', { name: 'Use my current location', exact: true }).click()
+  await page.getByText('GPS active', { exact: true }).waitFor({ timeout: 10000 })
+  await page.getByRole('button', { name: 'Expand map' }).click()
+  await page.getByText('Pin: 7.91000, 125.10100', { exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Close expanded map' }).click()
+  await page.locator('#report-barangay').selectOption('Guinoyuran')
+  await page.locator('#report-purok').fill('Purok 4')
   await page.locator('#report-landmark').fill('Beside Guinoyuran Barangay Hall')
   await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await page.getByText('Purok 4', { exact: true }).waitFor()
 
   // Submit offline on Step 4
   const beforeSubmitMs = Date.now()
@@ -456,6 +468,7 @@ try {
   await page.getByText(offlineRef).waitFor({ timeout: 15000 })
   await page.getByText('Pending sync', { exact: true }).waitFor()
   await page.locator(`a[href="/community/reports/${offlineRef}"]`).click()
+  await page.getByText('Purok 4', { exact: true }).waitFor()
   await page.getByText('Beside Guinoyuran Barangay Hall').waitFor({ timeout: 10000 })
   await page.getByText('Transformer sparking heavily during zero cell signal in Guinoyuran').waitFor()
   const detailImgLoaded = await page.locator('img').evaluateAll((imgs) =>
@@ -483,7 +496,11 @@ try {
   assert.ok(syncedReport, 'Synced report must exist in reports table')
   assert.equal(syncedReport.user_id, residentId)
   assert.equal(syncedReport.barangay, 'Guinoyuran')
+  assert.equal(syncedReport.purok, 'Purok 4')
   assert.equal(syncedReport.landmark, 'Beside Guinoyuran Barangay Hall')
+  assert.equal(syncedReport.latitude, 7.91)
+  assert.equal(syncedReport.longitude, 125.101)
+  assert.equal(syncedReport.accuracy, 10)
   assert.equal(syncedReport.notes, 'Transformer sparking heavily during zero cell signal in Guinoyuran')
   assert.equal(syncedReport.priority, 'high')
   assert.deepEqual(syncedReport.issue_tags, ['sparks', 'flickering'])
@@ -524,6 +541,7 @@ try {
   await adminPage.getByRole('button', { name: 'Review' }).first().click()
   const dialog = adminPage.getByRole('dialog')
   await dialog.getByText('Maria Santos').waitFor()
+  await dialog.getByText('Purok 4', { exact: true }).waitFor()
   await dialog.getByText('Beside Guinoyuran Barangay Hall').waitFor()
   await dialog.getByText('Transformer sparking heavily during zero cell signal in Guinoyuran').waitFor()
   await adminContext.close()
@@ -544,6 +562,11 @@ try {
 
   const staffPage = await staffContext.newPage()
   staffPage.on('pageerror', (err) => errors.push(err.message))
+  await staffPage.goto(`${base}/staff/map?job=PW-2026-0010`)
+  await staffPage.getByText('Report details', { exact: true }).waitFor({ timeout: 20000 })
+  await staffPage.getByText('Report details', { exact: true }).click()
+  await staffPage.locator('details').getByText('Purok / sitio: Purok 2', { exact: true }).waitFor()
+  await staffPage.locator('details').getByText('Coordinates: 7.9, 125.1', { exact: true }).waitFor()
   await staffPage.goto(`${base}/staff`)
   await staffPage.getByText('PW-2026-0010').waitFor({ timeout: 20000 })
   await staffPage.evaluate(() => navigator.serviceWorker.ready)
