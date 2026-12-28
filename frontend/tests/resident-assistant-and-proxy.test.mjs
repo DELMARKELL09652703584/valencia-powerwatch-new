@@ -63,9 +63,10 @@ test('answerResidentQuestionLocally replies accurately in Bisaya, Filipino, and 
   assert.match(schedAns.text, /Bagontaas/)
   assert.equal(schedAns.card?.type, 'schedule_preview')
 
-  // Recognizes all 31 Valencia barangays & aliases even with 0 active reports
+  // Recognizes all 31 official Valencia barangays & aliases even with 0 active reports
   assert.equal(matchBarangayFromText('Naa bay brownout sa Lumbayao?'), 'Lumbayao')
-  assert.equal(matchBarangayFromText('May maintenance sa Bagontaas'), 'Bagontapay')
+  assert.equal(matchBarangayFromText('May maintenance sa Bagontaas'), 'Bagontaas')
+  assert.equal(matchBarangayFromText('Walay kuryente sa Banlag'), 'Banlag')
   const zeroAreaAns = answerResidentQuestionLocally({
     question: 'Naa bay brownout sa Lumbayao?',
     language: 'bce',

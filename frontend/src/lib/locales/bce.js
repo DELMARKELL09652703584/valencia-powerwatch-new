@@ -890,4 +890,20 @@ export default {
     'Naka-sentro na sa Brgy. {barangay}. I-tap o i-drag ang pin sa mapa aron mamarkahan ang eksaktong purok o balay.',
   'Could not search that place right now. Tap the map to place your pin instead.':
     'Dili mapangita karon ang maong lugar. I-tap na lang ang mapa aron ibutang ang pin.',
+  'Low GPS precision (±{meters} m). Adjust the pin on the map and confirm your Barangay and Purok below.':
+    'Hinay ang GPS signal (±{meters} m). I-adjust ang pin sa mapa ug kumpirmaha ang imong Barangay ug Purok sa ubos.',
+  'GPS location captured (±{meters} m). Confirm your Purok / Sitio and drag the pin if needed.':
+    'Nakuha na ang GPS location (±{meters} m). Kumpirmaha ang imong Purok / Sitio ug i-drag ang pin kung kinahanglan.',
+  'Purok / Sitio': 'Purok / Sitio',
+  'Verified map match': 'Beripikado sa mapa',
+  'Confirmed by you': 'Gikumpirma nimo',
+  'Confirm your Purok / Sitio': 'Kumpirmaha ang Purok / Sitio',
+  'e.g., Purok Magsal, Purok 3, or Sitio name': 'pananglitan, Purok Magsal, Purok 3, o ngalan sa Sitio',
+  'GPS accuracy is low, so we left Purok blank instead of guessing a nearby area. Type your Purok / Sitio or choose one below.':
+    'Hinay ang GPS accuracy, mao nga wala namo tagna-tagnaa ang duol nga dapit. Isulat ang imong Purok / Sitio o pilia sa ubos.',
+  'No verified purok boundary matched this pin yet. Type your actual Purok / Sitio below instead of relying on nearby areas.':
+    'Walay beripikadong purok boundary nga mitakdo sa pin. Isulat ang tinuod nimong Purok / Sitio sa ubos imbes mosalig sa duol nga lugar.',
+  'Review or edit the Purok / Sitio so field crews navigate to your exact area.':
+    'Susiha o i-edit ang Purok / Sitio aron makaabot ang field crew sa imong eksaktong lugar.',
+  'Verified areas in Brgy. {barangay}': 'Mga beripikadong dapit sa Brgy. {barangay}',
 }

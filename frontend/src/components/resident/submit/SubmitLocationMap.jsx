@@ -70,6 +70,8 @@ export function ExpandedLocationModal({
   onLocatePlace,
   isSearchingPlace,
   barangay,
+  purok,
+  purokStatus,
 }) {
   const { t } = useLanguage()
 
@@ -151,9 +153,18 @@ export function ExpandedLocationModal({
             {locationMessage}
           </p>
         )}
-        <p className="text-[11px] text-brand-muted">
-          {t('Pin: {lat}, {lng}', { lat: pinPosition.lat.toFixed(5), lng: pinPosition.lng.toFixed(5) })}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-brand-muted">
+          <span>
+            {t('Pin: {lat}, {lng}', { lat: pinPosition.lat.toFixed(5), lng: pinPosition.lng.toFixed(5) })}
+          </span>
+          <span className="font-semibold text-brand-navy">
+            {purok
+              ? `${purok} · Brgy. ${barangay}`
+              : purokStatus === 'coarse_gps' || purokStatus === 'unverified'
+              ? `Brgy. ${barangay} (${t('Confirm your Purok / Sitio')})`
+              : `Brgy. ${barangay}`}
+          </span>
+        </div>
       </div>
     </div>
   )

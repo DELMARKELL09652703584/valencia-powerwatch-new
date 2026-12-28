@@ -12,11 +12,20 @@ import {
 import { formatErrorMessage, formatLocationError } from '../src/lib/errors.js'
 import { evaluateGpsState } from '../src/lib/gpsStatus.js'
 import {
+  VALENCIA_CENTER,
+  VERIFIED_VALENCIA_PLACES,
+  barangayCenters,
+  composeConfirmedPinnedLocation,
   findNearestBarangay,
+  findVerifiedPlaceMatch,
   formatReverseGeocodeAddress,
+  isWithinValenciaBounds,
   resolveBarangayCenter,
+  resolveLocationFromCoordinates,
+  resolveReportCoordinates,
   searchValenciaLocation,
   suggestValenciaPlaces,
+  valenciaBarangays,
 } from '../src/lib/geo.js'
 
 test('unified 5-stage report progression transitions cleanly across all portals', () => {
@@ -78,9 +87,24 @@ test('GPS evaluator detects active, weak, stale, unavailable, and denied states'
   assert.equal(noSignal.accuracyMeters, null, 'missing accuracy must not render ±0 m')
 })
 
-test('Valencia City place search and reverse-geocode fallback locate every barangay and purok', async () => {
+test('Valencia City place search and reverse-geocode fallback locate all 31 barangays and verified puroks accurately', async () => {
+  assert.equal(valenciaBarangays.length, 31)
+  assert.equal(isWithinValenciaBounds(VALENCIA_CENTER[0], VALENCIA_CENTER[1]), true)
+
+  // Every official PSGC barangay center falls inside Valencia bounds and resolves back to itself.
+  for (const center of barangayCenters) {
+    assert.equal(
+      isWithinValenciaBounds(center.lat, center.lng),
+      true,
+      `${center.name} center must be inside Valencia bounds`,
+    )
+    assert.equal(findNearestBarangay(center.lat, center.lng), center.name)
+    const resolved = resolveBarangayCenter(center.name)
+    assert.ok(resolved && Math.abs(resolved.lat - center.lat) < 0.0001)
+  }
+
   assert.equal(findNearestBarangay(7.9042, 125.0961), 'Poblacion')
-  assert.equal(findNearestBarangay(7.935, 125.075), 'Mailag')
+  assert.equal(findNearestBarangay(7.971475, 125.138172), 'Mailag')
 
   const banlag = resolveBarangayCenter('Banlag')
   assert.ok(banlag && banlag.lat > 7.8 && banlag.lng > 125.1)
@@ -91,8 +115,8 @@ test('Valencia City place search and reverse-geocode fallback locate every baran
   const formattedRural = formatReverseGeocodeAddress(
     { display_name: 'Valencia, Bukidnon, Northern Mindanao, Philippines' },
     'Lumbayao',
-    7.92,
-    125.11,
+    7.94638,
+    125.245028,
   )
   assert.match(formattedRural, /Brgy\. Lumbayao/)
 
@@ -100,7 +124,7 @@ test('Valencia City place search and reverse-geocode fallback locate every baran
     fallbackBarangay: 'Guinoyuran',
     fetchImpl: null,
   })
-  assert.equal(offlinePurok.barangay, 'Bagontapay')
+  assert.equal(offlinePurok.barangay, 'Bagontaas')
   assert.equal(offlinePurok.source, 'catalog')
   assert.match(offlinePurok.label, /Purok 5/)
 
@@ -121,6 +145,79 @@ test('Valencia City place search and reverse-geocode fallback locate every baran
   assert.equal(onlineHit.exact, true)
   assert.equal(onlineHit.barangay, 'Poblacion')
   assert.match(onlineHit.label, /Purok 3/)
+
+  // Purok Magsal vs Tambulan regression in Brgy. Guinoyuran:
+  // 1) Searching "Purok Magsal, Guinoyuran" works even when Nominatim lacks the "Purok" prefix.
+  const magsalSearch = await searchValenciaLocation('Purok Magsal, Guinoyuran', {
+    fallbackBarangay: 'Poblacion',
+    fetchImpl: async () => ({ ok: true, json: async () => [] }),
+  })
+  assert.equal(magsalSearch.exact, true)
+  assert.equal(magsalSearch.barangay, 'Guinoyuran')
+  assert.equal(magsalSearch.purok, 'Purok Magsal')
+  assert.equal(magsalSearch.purokVerified, true)
+  assert.ok(Math.abs(magsalSearch.lat - 7.927729) < 0.001)
+  assert.ok(Math.abs(magsalSearch.lng - 124.956554) < 0.001)
+
+  // 2) Reverse-geocoding near Magsal Elementary School overrides erroneous Nominatim "Lourdes" village tag.
+  const magsalSchoolReverse = resolveLocationFromCoordinates({
+    lat: 7.9286002,
+    lng: 124.9564077,
+    accuracy: 18,
+    data: {
+      display_name: 'Magsal Elementary School, Lourdes, Valencia, Bukidnon, Philippines',
+      address: { amenity: 'Magsal Elementary School', village: 'Lourdes' },
+    },
+  })
+  assert.equal(magsalSchoolReverse.barangay, 'Guinoyuran')
+  assert.equal(magsalSchoolReverse.purok, 'Purok Magsal')
+  assert.equal(magsalSchoolReverse.purokVerified, true)
+  assert.equal(magsalSchoolReverse.pinnedAddress, 'Purok Magsal, Brgy. Guinoyuran, Valencia City')
+
+  // 3) Mid-road reverse-geocode claiming distant "Tambulan, Guinoyuran, Kibalaan" MUST reject Tambulan.
+  const falseTambulanReverse = resolveLocationFromCoordinates({
+    lat: 7.9180933,
+    lng: 124.9693787,
+    accuracy: 25,
+    data: {
+      display_name: 'Tambulan, Guinoyuran, Kibalaan, Valencia, Bukidnon, Philippines',
+      address: { road: 'Unnamed Road', hamlet: 'Tambulan', village: 'Guinoyuran' },
+    },
+  })
+  assert.equal(falseTambulanReverse.barangay, 'Guinoyuran')
+  assert.equal(falseTambulanReverse.purok, '')
+  assert.equal(falseTambulanReverse.purokVerified, false)
+  assert.equal(falseTambulanReverse.unverifiedReason, 'unverified_area')
+  assert.doesNotMatch(falseTambulanReverse.pinnedAddress, /Tambulan|Kibalaan/i)
+  assert.equal(falseTambulanReverse.pinnedAddress, 'Brgy. Guinoyuran, Valencia City')
+
+  // 4) Coarse indoor GPS (>150m) flags coarse GPS and leaves Purok blank instead of guessing.
+  const coarseGpsReverse = resolveLocationFromCoordinates({
+    lat: 7.927729,
+    lng: 124.956554,
+    accuracy: 280,
+    data: { address: { village: 'Guinoyuran', hamlet: 'Magsal' } },
+  })
+  assert.equal(coarseGpsReverse.isCoarseGps, true)
+  assert.equal(coarseGpsReverse.purok, '')
+  assert.equal(coarseGpsReverse.purokVerified, false)
+
+  // 5) Generic numbered puroks never hijack another barangay, and verified places stay self-consistent.
+  assert.equal(findVerifiedPlaceMatch('Purok 2', 'Guinoyuran'), null)
+  assert.equal(
+    composeConfirmedPinnedLocation('Purok Magsal', 'Brgy. Guinoyuran, Valencia City', 'Guinoyuran'),
+    'Purok Magsal, Brgy. Guinoyuran, Valencia City',
+  )
+  assert.deepEqual(resolveReportCoordinates({ barangay: 'Guinoyuran', pinnedLocation: 'Purok Magsal', coordinates: null }), {
+    position: [7.927729, 124.956554],
+    approximate: true,
+  })
+  for (const place of VERIFIED_VALENCIA_PLACES) {
+    assert.equal(isWithinValenciaBounds(place.lat, place.lng), true, `${place.label} inside bounds`)
+    const check = resolveLocationFromCoordinates({ lat: place.lat, lng: place.lng, accuracy: 10 })
+    assert.equal(check.purokVerified, true, `${place.label} should resolve within verified radius`)
+    assert.equal(check.barangay, place.barangay, `${place.label} resolves to ${place.barangay}`)
+  }
 })
 
 test('error formatter hides raw Supabase and Postgres internals while keeping readable reasons', () => {

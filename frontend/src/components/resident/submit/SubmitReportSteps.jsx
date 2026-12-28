@@ -19,7 +19,11 @@ import {
 import { GpsStatusBanner } from '../../common/GpsStatusBanner'
 import { IssueTags } from '../../common/IncidentFields'
 import { formatDateTime } from '../../../lib/formatters'
-import { suggestValenciaPlaces, valenciaBarangays } from '../../../lib/geo'
+import {
+  VERIFIED_VALENCIA_PLACES,
+  suggestValenciaPlaces,
+  valenciaBarangays,
+} from '../../../lib/geo'
 import { useLanguage } from '../../../lib/i18n'
 import { priorityLabels, reportPriorities } from '../../../lib/reports'
 import { AlreadyReportedBanner } from '../reportView'
@@ -456,6 +460,10 @@ export function SubmitLocationStep({
   onLocatePlace,
   barangay,
   onSelectBarangay,
+  purok,
+  purokStatus,
+  onChangePurok,
+  onSelectVerifiedPlace,
   alreadyReportedMatch,
   activeBarangayReportsCount,
   landmark,
@@ -466,6 +474,7 @@ export function SubmitLocationStep({
   const placeSuggestions = showPinSuggestions
     ? suggestValenciaPlaces(pinnedLocation, barangay)
     : []
+  const verifiedPlacesInBarangay = VERIFIED_VALENCIA_PLACES.filter((place) => place.barangay === barangay)
 
   const triggerLocate = (queryText = pinnedLocation) => {
     setShowPinSuggestions(false)
@@ -567,7 +576,7 @@ export function SubmitLocationStep({
                   type="button"
                   onMouseDown={(event) => {
                     event.preventDefault()
-                    triggerLocate(item.query)
+                    triggerLocate(item.query || item.label)
                   }}
                   className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-brand-navy transition-colors hover:bg-[#e5e9f6] cursor-pointer"
                 >
@@ -616,6 +625,73 @@ export function SubmitLocationStep({
           <ChevronRight className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 rotate-90 text-brand-muted" />
         </div>
         <p className="mt-1.5 text-[11px] text-brand-muted">{t('Auto-filled from the pin when it can be matched.')}</p>
+      </section>
+
+      <section>
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+          <label htmlFor="report-purok" className="block text-xs font-bold uppercase tracking-wider text-brand-muted">
+            {t('Purok / Sitio')}
+          </label>
+          {purokStatus === 'verified' ? (
+            <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-[#137a48]">
+              {t('Verified map match')}
+            </span>
+          ) : purokStatus === 'manual' ? (
+            <span className="inline-flex items-center rounded-full bg-[#e5e9f6] px-2 py-0.5 text-[10px] font-bold text-brand-blue">
+              {t('Confirmed by you')}
+            </span>
+          ) : (purokStatus === 'coarse_gps' || purokStatus === 'unverified') && !String(purok || '').trim() ? (
+            <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+              {t('Confirm your Purok / Sitio')}
+            </span>
+          ) : null}
+        </div>
+        <input
+          id="report-purok"
+          type="text"
+          value={purok || ''}
+          onChange={(e) => onChangePurok?.(e.target.value)}
+          placeholder={t('e.g., Purok Magsal, Purok 3, or Sitio name')}
+          className="w-full rounded-2xl border border-brand-line bg-white px-3.5 py-2.5 text-xs text-brand-navy shadow-xs placeholder:text-brand-muted focus:border-brand-blue focus:outline-none font-medium"
+        />
+        {(purokStatus === 'coarse_gps' || purokStatus === 'unverified') && !String(purok || '').trim() ? (
+          <p className="mt-1.5 text-[11px] leading-relaxed text-amber-800">
+            {purokStatus === 'coarse_gps'
+              ? t('GPS accuracy is low, so we left Purok blank instead of guessing a nearby area. Type your Purok / Sitio or choose one below.')
+              : t('No verified purok boundary matched this pin yet. Type your actual Purok / Sitio below instead of relying on nearby areas.')}
+          </p>
+        ) : (
+          <p className="mt-1.5 text-[11px] text-brand-muted">
+            {t('Review or edit the Purok / Sitio so field crews navigate to your exact area.')}
+          </p>
+        )}
+
+        {verifiedPlacesInBarangay.length > 0 && (
+          <div className="mt-2">
+            <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-brand-muted">
+              {t('Verified areas in Brgy. {barangay}', { barangay })}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {verifiedPlacesInBarangay.map((place) => {
+                const isSelected = String(purok || '').trim().toLowerCase() === place.label.toLowerCase()
+                return (
+                  <button
+                    key={`${place.barangay}-${place.name}`}
+                    type="button"
+                    onClick={() => onSelectVerifiedPlace?.(place)}
+                    className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'border-brand-blue bg-brand-blue text-white'
+                        : 'border-brand-line bg-white text-brand-navy hover:bg-[#e5e9f6]'
+                    }`}
+                  >
+                    {place.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
 
         {alreadyReportedMatch ? (
           <div className="pw-fade-up mt-3">
@@ -671,6 +747,7 @@ export function SubmitReviewStep({
   noticedAt,
   description,
   barangay,
+  purok,
   pinnedLocation,
   landmark,
   pinSource,
@@ -742,6 +819,12 @@ export function SubmitReviewStep({
             <span className="shrink-0 text-brand-muted">{t('Barangay')}</span>
             <strong className="min-w-0 flex-1 break-words text-right text-brand-ink">{barangay}</strong>
           </div>
+          {String(purok || '').trim() && (
+            <div className="flex items-start justify-between gap-3">
+              <span className="shrink-0 text-brand-muted">{t('Purok / Sitio')}</span>
+              <strong className="min-w-0 flex-1 break-words text-right text-brand-ink">{purok}</strong>
+            </div>
+          )}
           <div className="flex items-start justify-between gap-3">
             <span className="shrink-0 text-brand-muted">{t('Pinned location')}</span>
             <strong className="min-w-0 flex-1 break-words text-right text-brand-ink">

@@ -1,5 +1,5 @@
 /** Constants and file-classification helpers for resident outage submission. */
-import { VALENCIA_CENTER } from '../mapData'
+import { VALENCIA_CENTER } from '../../../lib/geo'
 
 export const DEFAULT_PIN = { lat: VALENCIA_CENTER[0], lng: VALENCIA_CENTER[1] }
 

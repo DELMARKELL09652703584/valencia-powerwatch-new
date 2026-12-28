@@ -3,8 +3,12 @@ import { barangayCenters } from './geo.js'
 const ALL_BARANGAYS = barangayCenters.map((b) => b.name)
 
 const BARANGAY_ALIASES = {
-  bagontaas: 'Bagontapay',
-  bagontapay: 'Bagontapay',
+  bagontaas: 'Bagontaas',
+  bagontapay: 'Bagontaas',
+  banlag: 'Banlag',
+  maapag: 'Maapag',
+  'nabag o': 'Nabag-o',
+  sinabuagan: 'Sinabuagan',
   guinyoran: 'Guinoyuran',
   lurogan: 'Lurugan',
   kidavao: 'Dagat-Kidavao',
@@ -13,7 +17,6 @@ const BARANGAY_ALIASES = {
   'mount nebo': 'Mt. Nebo',
   'san isidro': 'San Isidro',
   'san carlos': 'San Carlos',
-  'datu salumay': 'Datu Salumay',
   pob: 'Poblacion',
 }
 

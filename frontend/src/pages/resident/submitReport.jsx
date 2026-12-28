@@ -14,11 +14,10 @@ import { OfflineSyncBanner } from '../../components/common/OfflineSyncBanner'
 import { SubmitReportSuccess } from '../../components/resident/submitReportSuccess'
 import { analyzeEvidenceWithAI, getAiCooldownRemaining } from '../../lib/evidenceAiAnalyzer'
 import {
-  findNearestBarangay,
-  formatReverseGeocodeAddress,
-  matchBarangayFromGeocode,
+  composeConfirmedPinnedLocation,
   resolveBarangayCenter,
   resolveBarangayName,
+  resolveLocationFromCoordinates,
   searchValenciaLocation,
 } from '../../lib/geo'
 import {
@@ -89,6 +88,8 @@ export default function SubmitReport() {
   const [barangay, setBarangay] = useState(() =>
     resolveBarangayName(new URLSearchParams(window.location.search).get('barangay'), 'Guinoyuran'),
   )
+  const [purok, setPurok] = useState('')
+  const [purokStatus, setPurokStatus] = useState('')
   const [landmark, setLandmark] = useState('')
   const [pinnedLocation, setPinnedLocation] = useState('')
   const [isResolvingLocation, setIsResolvingLocation] = useState(false)
@@ -118,6 +119,7 @@ export default function SubmitReport() {
   const geocodeTimerRef = useRef(null)
   const placeSearchControllerRef = useRef(null)
   const hasExplicitPinRef = useRef(false)
+  const purokDirtyRef = useRef(false)
 
   const [confirmed, setConfirmed] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -219,10 +221,8 @@ export default function SubmitReport() {
     placeSearchControllerRef.current?.abort()
   }, [])
 
-  // Auto-fill the pinned location and barangay from the map pin.
-  // Online lookups fall back to the nearest Valencia City barangay when OSM lacks rural purok boundaries;
-  // offline lookups keep the user's coordinate fallback and chosen barangay intact.
-  const resolvePinnedLocation = (lat, lng) => {
+  // Auto-fill verified barangay and purok from the pin without guessing neighboring puroks.
+  const resolvePinnedLocation = (lat, lng, gpsAccuracy = null) => {
     setPinnedLocation(formatCoordinates(lat, lng))
     setIsResolvingLocation(true)
     clearTimeout(geocodeTimerRef.current)
@@ -240,15 +240,31 @@ export default function SubmitReport() {
         if (!response.ok) throw new Error('Address lookup failed')
 
         const data = await response.json()
-        const matchedBarangay =
-          matchBarangayFromGeocode(data) || findNearestBarangay(lat, lng)
-        if (matchedBarangay) setBarangay(matchedBarangay)
+        const resolved = resolveLocationFromCoordinates({
+          lat,
+          lng,
+          data,
+          accuracy: gpsAccuracy,
+          fallbackBarangay: barangay,
+        })
+        if (resolved.barangay) setBarangay(resolved.barangay)
+        if (resolved.pinnedAddress) setPinnedLocation(resolved.pinnedAddress)
 
-        const shortAddress = formatReverseGeocodeAddress(data, matchedBarangay, lat, lng)
-        if (shortAddress) setPinnedLocation(shortAddress)
+        if (!purokDirtyRef.current) {
+          if (resolved.purokVerified) {
+            setPurok(resolved.purok)
+            setPurokStatus('verified')
+          } else {
+            setPurok('')
+            setPurokStatus(resolved.isCoarseGps ? 'coarse_gps' : 'unverified')
+          }
+        }
       } catch (error) {
         if (error.name !== 'AbortError') {
-          // Offline or lookup failure: keep coordinate fallback and selected barangay intact.
+          // Offline or lookup failure: preserve user's selected barangay cleanly and check only local verified places.
+          if (!purokDirtyRef.current) {
+            setPurokStatus('unverified')
+          }
         }
       } finally {
         if (!controller.signal.aborted) setIsResolvingLocation(false)
@@ -258,6 +274,7 @@ export default function SubmitReport() {
 
   const applyGpsFix = ({ coords, timestamp }) => {
     const nextPin = { lat: coords.latitude, lng: coords.longitude }
+    const accuracyMeters = Number.isFinite(Number(coords.accuracy)) ? Number(coords.accuracy) : null
     hasExplicitPinRef.current = true
     setIsLocating(false)
     setGpsUpdatedAt(timestamp || Date.now())
@@ -273,11 +290,15 @@ export default function SubmitReport() {
     setIsLocationError(false)
     mapRef.current?.flyTo([nextPin.lat, nextPin.lng], 16)
     expandedMapRef.current?.flyTo([nextPin.lat, nextPin.lng], 16)
-    resolvePinnedLocation(nextPin.lat, nextPin.lng)
+    resolvePinnedLocation(nextPin.lat, nextPin.lng, accuracyMeters)
     setLocationMessage(
-      t('Location captured to about {meters} m. Adjust the pin if it looks off.', {
-        meters: Math.round(coords.accuracy),
-      }),
+      accuracyMeters !== null && accuracyMeters > 150
+        ? t('Low GPS precision (±{meters} m). Adjust the pin on the map and confirm your Barangay and Purok below.', {
+            meters: Math.round(accuracyMeters),
+          })
+        : t('GPS location captured (±{meters} m). Confirm your Purok / Sitio and drag the pin if needed.', {
+            meters: Math.round(accuracyMeters ?? 0),
+          }),
     )
   }
 
@@ -307,7 +328,7 @@ export default function SubmitReport() {
               setGpsErrorState(fallbackError.code === fallbackError.PERMISSION_DENIED ? 'denied' : 'unavailable')
               setLocationMessage(t(locationErrorMessage(fallbackError)))
             },
-            { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
+            { enableHighAccuracy: false, timeout: 10000, maximumAge: 15000 },
           )
           return
         }
@@ -316,7 +337,7 @@ export default function SubmitReport() {
         setGpsErrorState('denied')
         setLocationMessage(t(locationErrorMessage(error)))
       },
-      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 },
     )
   }
 
@@ -368,6 +389,14 @@ export default function SubmitReport() {
       setGpsErrorState('')
       setPinnedLocation(result.label)
       if (result.barangay) setBarangay(result.barangay)
+      if (result.purok) {
+        purokDirtyRef.current = true
+        setPurok(result.purok)
+        setPurokStatus(result.purokVerified ? 'verified' : 'manual')
+      } else if (!purokDirtyRef.current) {
+        setPurok('')
+        setPurokStatus('unverified')
+      }
 
       mapRef.current?.flyTo([nextPin.lat, nextPin.lng], zoomLevel)
       expandedMapRef.current?.flyTo([nextPin.lat, nextPin.lng], zoomLevel)
@@ -391,6 +420,10 @@ export default function SubmitReport() {
 
   const handleSelectBarangay = (nextBarangay) => {
     setBarangay(nextBarangay)
+    if (!purokDirtyRef.current) {
+      setPurok('')
+      setPurokStatus('unverified')
+    }
     const center = resolveBarangayCenter(nextBarangay)
     if (!center) return
 
@@ -411,6 +444,46 @@ export default function SubmitReport() {
         }),
       )
     }
+  }
+
+  const handleChangePurok = (nextValue) => {
+    setPurok(nextValue)
+    if (String(nextValue || '').trim()) {
+      purokDirtyRef.current = true
+      setPurokStatus('manual')
+    } else {
+      purokDirtyRef.current = false
+      setPurokStatus('unverified')
+    }
+  }
+
+  const handleSelectVerifiedPlaceChip = (place) => {
+    if (!place) return
+    hasExplicitPinRef.current = true
+    clearTimeout(geocodeTimerRef.current)
+    geocodeControllerRef.current?.abort()
+    placeSearchControllerRef.current?.abort()
+    setIsResolvingLocation(false)
+
+    purokDirtyRef.current = true
+    setBarangay(place.barangay)
+    setPurok(place.label)
+    setPurokStatus('verified')
+
+    const formatted = `${place.label}, Brgy. ${place.barangay}, Valencia City`
+    const nextPin = { lat: place.lat, lng: place.lng }
+    setPinPosition(nextPin)
+    setCoordinates({ latitude: place.lat, longitude: place.lng, accuracy: null })
+    setPinSource('manual')
+    setGpsUpdatedAt(null)
+    setGpsErrorState('')
+    setPinnedLocation(formatted)
+    setIsLocationError(false)
+    mapRef.current?.flyTo([place.lat, place.lng], 16)
+    expandedMapRef.current?.flyTo([place.lat, place.lng], 16)
+    setLocationMessage(
+      t('Located {place}. Drag the pin if you need to fine-tune the exact spot.', { place: formatted }),
+    )
   }
 
   // Handle evidence upload (photo or video)
@@ -572,7 +645,7 @@ export default function SubmitReport() {
         notes: description.trim(),
         barangay,
         landmark: landmark.trim(),
-        pinnedLocation: pinnedLocation.trim(),
+        pinnedLocation: composeConfirmedPinnedLocation(purok, pinnedLocation, barangay) || pinnedLocation.trim(),
         // pin_x/pin_y are legacy columns; the real map position is in `coordinates`.
         pin: { x: 50, y: 50 },
         pinSource,
@@ -792,6 +865,10 @@ export default function SubmitReport() {
             onLocatePlace={handleLocatePlace}
             barangay={barangay}
             onSelectBarangay={handleSelectBarangay}
+            purok={purok}
+            purokStatus={purokStatus}
+            onChangePurok={handleChangePurok}
+            onSelectVerifiedPlace={handleSelectVerifiedPlaceChip}
             alreadyReportedMatch={alreadyReportedMatch}
             activeBarangayReportsCount={activeBarangayReportsCount}
             landmark={landmark}
@@ -807,7 +884,8 @@ export default function SubmitReport() {
             noticedAt={noticedAt}
             description={description}
             barangay={barangay}
-            pinnedLocation={pinnedLocation}
+            purok={purok}
+            pinnedLocation={composeConfirmedPinnedLocation(purok, pinnedLocation, barangay) || pinnedLocation}
             landmark={landmark}
             pinSource={pinSource}
             coordinates={coordinates}
@@ -890,6 +968,8 @@ export default function SubmitReport() {
           onLocatePlace={handleLocatePlace}
           isSearchingPlace={isSearchingPlace}
           barangay={barangay}
+          purok={purok}
+          purokStatus={purokStatus}
         />
       )}
     </div>

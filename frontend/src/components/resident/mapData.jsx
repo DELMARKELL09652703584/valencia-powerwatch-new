@@ -1,7 +1,5 @@
 import L from 'leaflet'
 
-export const VALENCIA_CENTER = [7.9042, 125.0961]
-
 // Custom Leaflet HTML Marker Icons
 export const icons = {
   activeLarge: L.divIcon({
