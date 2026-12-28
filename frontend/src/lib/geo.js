@@ -153,11 +153,22 @@ export function findNearestBarangay(lat, lng, barangayNames = valenciaBarangays)
 
 /** Extracts an explicit Purok/Prk/Sitio designator from free-form query/address text. */
 export function extractPurokOrSitio(value) {
-  const match = String(value || '').match(/\b(?:purok|prk\.?|sitio|zone)\s+([a-z0-9-]+(?:\s+[a-z0-9-]+)?)/i)
+  let clean = String(value || '')
+    .trim()
+    .replace(/,\s*(?:valencia(?:\s+city)?|bukidnon|northern mindanao|philippines).*$/i, '')
+    .trim()
+
+  // Strip trailing barangay names (with or without comma, e.g. "Purok 3 San Carlos" or "Sitio Sto. Tomas, Colonia")
+  const sorted = [...barangayCenters].sort((a, b) => b.name.length - a.name.length)
+  for (const item of sorted) {
+    const escaped = item.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    clean = clean.replace(new RegExp(`(?:,|\\s+)+(?:brgy\\.?|barangay)?\\s*${escaped}$`, 'i'), '').trim()
+  }
+
+  const match = clean.match(/\b(?:purok|prk\.?|sitio|zone)\s+([a-z0-9.-]+(?:\s+[a-z0-9.-]+){0,2})/i)
   if (!match) return ''
-  // Stop before trailing barangay words such as ", Guinoyuran" or "in Guinoyuran".
   const full = match[0].trim()
-  return full.replace(/\s+(?:in|of|sa|brgy|barangay).*$/i, '').trim()
+  return full.replace(/\s+(?:in|of|sa|brgy\.?|barangay).*$/i, '').trim()
 }
 
 /**

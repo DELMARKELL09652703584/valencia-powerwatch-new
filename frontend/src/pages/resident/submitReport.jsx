@@ -419,6 +419,7 @@ export default function SubmitReport() {
   }
 
   const handleSelectBarangay = (nextBarangay) => {
+    const previousBarangay = barangay
     setBarangay(nextBarangay)
     if (!purokDirtyRef.current) {
       setPurok('')
@@ -443,6 +444,16 @@ export default function SubmitReport() {
           barangay: center.name,
         }),
       )
+    } else if (previousBarangay && previousBarangay !== nextBarangay && pinnedLocation) {
+      // Keep the resident's exact pin coordinates intact, and update the barangay suffix in the text.
+      const escapedPrev = previousBarangay.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const updatedPinned = pinnedLocation.replace(
+        new RegExp(`Brgy\\.\\s*${escapedPrev}\\b`, 'i'),
+        `Brgy. ${center.name}`,
+      )
+      if (updatedPinned !== pinnedLocation) {
+        setPinnedLocation(updatedPinned)
+      }
     }
   }
 

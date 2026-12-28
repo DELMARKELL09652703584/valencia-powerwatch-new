@@ -224,6 +224,33 @@ test('Valencia City place search and reverse-geocode fallback locate all 31 bara
     position: [7.927729, 124.956554],
     approximate: true,
   })
+  // 6) Other Valencia barangays without mapped OSM puroks preserve typed Purok/Sitio and center accurately.
+  const sanCarlosNoComma = await searchValenciaLocation('Purok 3 San Carlos', {
+    fallbackBarangay: 'Guinoyuran',
+    fetchImpl: null,
+  })
+  assert.equal(sanCarlosNoComma.barangay, 'San Carlos')
+  assert.equal(sanCarlosNoComma.purok, 'Purok 3')
+  assert.equal(sanCarlosNoComma.label, 'Purok 3, Brgy. San Carlos, Valencia City')
+
+  const coloniaSitio = await searchValenciaLocation('Sitio Sto. Tomas, Colonia', {
+    fallbackBarangay: 'Guinoyuran',
+    fetchImpl: null,
+  })
+  assert.equal(coloniaSitio.barangay, 'Colonia')
+  assert.equal(coloniaSitio.purok, 'Sitio Sto. Tomas')
+  assert.equal(coloniaSitio.label, 'Sitio Sto. Tomas, Brgy. Colonia, Valencia City')
+
+  const nabagoGps = resolveLocationFromCoordinates({
+    lat: 7.963262,
+    lng: 125.157710,
+    accuracy: 15,
+    data: { display_name: 'Nabag-o, Valencia, Bukidnon, Philippines', address: { village: 'Nabag-o' } },
+  })
+  assert.equal(nabagoGps.barangay, 'Nabag-o')
+  assert.equal(nabagoGps.purok, '')
+  assert.equal(nabagoGps.unverifiedReason, 'unverified_area')
+
   for (const place of VERIFIED_VALENCIA_PLACES) {
     assert.equal(isWithinValenciaBounds(place.lat, place.lng), true, `${place.label} inside bounds`)
     const check = resolveLocationFromCoordinates({ lat: place.lat, lng: place.lng, accuracy: 10 })
