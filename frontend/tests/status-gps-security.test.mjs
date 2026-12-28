@@ -146,6 +146,18 @@ test('Valencia City place search and reverse-geocode fallback locate all 31 bara
   assert.equal(onlineHit.barangay, 'Poblacion')
   assert.match(onlineHit.label, /Purok 3/)
 
+  // Bare barangay / Quick Locate queries stay centered cleanly on the verified barangay center
+  // rather than snapping to a health center or random building inside Nominatim.
+  const bareGuinoyuran = await searchValenciaLocation('Brgy. Guinoyuran, Valencia City', {
+    fallbackBarangay: 'Poblacion',
+    fetchImpl: async () => {
+      throw new Error('Nominatim should not hijack bare barangay center selection')
+    },
+  })
+  assert.equal(bareGuinoyuran.barangay, 'Guinoyuran')
+  assert.equal(bareGuinoyuran.label, 'Brgy. Guinoyuran, Valencia City')
+  assert.equal(bareGuinoyuran.source, 'verified-osm')
+
   // Purok Magsal vs Tambulan regression in Brgy. Guinoyuran:
   // 1) Searching "Purok Magsal, Guinoyuran" works even when Nominatim lacks the "Purok" prefix.
   const magsalSearch = await searchValenciaLocation('Purok Magsal, Guinoyuran', {

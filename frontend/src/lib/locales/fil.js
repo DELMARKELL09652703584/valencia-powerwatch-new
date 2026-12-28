@@ -904,4 +904,6 @@ export default {
   'Review or edit the Purok / Sitio so field crews navigate to your exact area.':
     'Suriin o i-edit ang Purok / Sitio upang makarating ang field crew sa eksaktong lugar mo.',
   'Verified areas in Brgy. {barangay}': 'Mga beripikadong lugar sa Brgy. {barangay}',
+  'Confirmed {purok} at your captured GPS pin. Drag the pin if you need to fine-tune.':
+    'Nakumpirma ang {purok} sa nakuha mong GPS pin. I-drag ang pin kung kailangang ayusin.',
 }

@@ -586,6 +586,31 @@ export async function searchValenciaLocation(
   const extractedPurok = extractPurokOrSitio(clean)
   const mentionedBarangay = extractBarangayHintFromQuery(clean)
 
+  // Bare barangay queries (such as "Guinoyuran" or "Brgy. Guinoyuran, Valencia City" from
+  // Quick Locate or "Pin Brgy. center") resolve straight to the verified barangay center
+  // rather than letting Nominatim match a random clinic/hall inside the barangay.
+  if (!extractedPurok) {
+    const queryWithoutCitySuffix = clean
+      .replace(/(?:,\s*(?:valencia(?:\s+city)?|bukidnon|northern mindanao|philippines))+$/gi, '')
+      .trim()
+    const bareBarangay = resolveBarangayName(queryWithoutCitySuffix)
+    if (bareBarangay) {
+      const center = resolveBarangayCenter(bareBarangay)
+      if (center) {
+        return {
+          lat: center.lat,
+          lng: center.lng,
+          barangay: center.name,
+          purok: '',
+          purokVerified: false,
+          label: `Brgy. ${center.name}, Valencia City`,
+          exact: false,
+          source: 'verified-osm',
+        }
+      }
+    }
+  }
+
   // 1. Check verified OSM sub-barangay catalog directly first (fixes "Purok Magsal, Guinoyuran"
   //    where OSM tags node "Magsal" without "Purok" and reverse-geocodes its school as "Lourdes").
   const verifiedPlace = findVerifiedPlaceMatch(clean, mentionedBarangay || fallbackBarangay)

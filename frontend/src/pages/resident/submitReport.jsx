@@ -471,6 +471,20 @@ export default function SubmitReport() {
     setPurokStatus('verified')
 
     const formatted = `${place.label}, Brgy. ${place.barangay}, Valencia City`
+    setIsLocationError(false)
+
+    // Preserve captured house GPS coordinates if the resident already took a live GPS fix;
+    // only update the confirmed purok/address text rather than moving their house pin away.
+    if (pinSource === 'gps' && coordinates) {
+      setPinnedLocation(composeConfirmedPinnedLocation(place.label, pinnedLocation, place.barangay) || formatted)
+      setLocationMessage(
+        t('Confirmed {purok} at your captured GPS pin. Drag the pin if you need to fine-tune.', {
+          purok: place.label,
+        }),
+      )
+      return
+    }
+
     const nextPin = { lat: place.lat, lng: place.lng }
     setPinPosition(nextPin)
     setCoordinates({ latitude: place.lat, longitude: place.lng, accuracy: null })
@@ -478,7 +492,6 @@ export default function SubmitReport() {
     setGpsUpdatedAt(null)
     setGpsErrorState('')
     setPinnedLocation(formatted)
-    setIsLocationError(false)
     mapRef.current?.flyTo([place.lat, place.lng], 16)
     expandedMapRef.current?.flyTo([place.lat, place.lng], 16)
     setLocationMessage(
