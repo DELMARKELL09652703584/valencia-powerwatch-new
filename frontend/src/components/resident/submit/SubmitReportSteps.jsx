@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   AlertTriangle,
   Camera,
@@ -6,9 +7,11 @@ import {
   Image as ImageIcon,
   Info,
   LocateFixed,
+  MapPin,
   MapPinOff,
   Maximize2,
   Plus,
+  Search,
   Sparkles,
   Video,
   X,
@@ -16,7 +19,7 @@ import {
 import { GpsStatusBanner } from '../../common/GpsStatusBanner'
 import { IssueTags } from '../../common/IncidentFields'
 import { formatDateTime } from '../../../lib/formatters'
-import { valenciaBarangays } from '../../../lib/geo'
+import { suggestValenciaPlaces, valenciaBarangays } from '../../../lib/geo'
 import { useLanguage } from '../../../lib/i18n'
 import { priorityLabels, reportPriorities } from '../../../lib/reports'
 import { AlreadyReportedBanner } from '../reportView'
@@ -449,14 +452,25 @@ export function SubmitLocationStep({
   pinnedLocation,
   setPinnedLocation,
   isResolvingLocation,
+  isSearchingPlace,
+  onLocatePlace,
   barangay,
-  setBarangay,
+  onSelectBarangay,
   alreadyReportedMatch,
   activeBarangayReportsCount,
   landmark,
   setLandmark,
 }) {
   const { t } = useLanguage()
+  const [showPinSuggestions, setShowPinSuggestions] = useState(false)
+  const placeSuggestions = showPinSuggestions
+    ? suggestValenciaPlaces(pinnedLocation, barangay)
+    : []
+
+  const triggerLocate = (queryText = pinnedLocation) => {
+    setShowPinSuggestions(false)
+    onLocatePlace?.(queryText)
+  }
 
   return (
     <div key="step-3" className="pw-fade-up space-y-4">
@@ -508,29 +522,88 @@ export function SubmitLocationStep({
         <label htmlFor="pinned-location" className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-brand-muted">
           {t('Pinned location')}
         </label>
-        <input
-          id="pinned-location"
-          type="text"
-          value={pinnedLocation}
-          onChange={(e) => setPinnedLocation(e.target.value)}
-          placeholder={t('Tap the map to fill this')}
-          required
-          className="w-full rounded-2xl border border-brand-line bg-white px-3.5 py-2.5 text-xs text-brand-navy shadow-xs placeholder:text-brand-muted focus:border-brand-blue focus:outline-none font-medium"
-        />
-        {isResolvingLocation && (
-          <p className="mt-1.5 text-[11px] text-brand-muted">{t('Finding the address…')}</p>
+        <div className="flex items-center gap-2">
+          <input
+            id="pinned-location"
+            type="text"
+            value={pinnedLocation}
+            onFocus={() => setShowPinSuggestions(true)}
+            onBlur={() => setTimeout(() => setShowPinSuggestions(false), 150)}
+            onChange={(e) => {
+              setPinnedLocation(e.target.value)
+              setShowPinSuggestions(true)
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                triggerLocate(pinnedLocation || barangay)
+              }
+            }}
+            placeholder={t('Type Barangay or Purok, or tap the map')}
+            required
+            className="min-w-0 flex-1 rounded-2xl border border-brand-line bg-white px-3.5 py-2.5 text-xs text-brand-navy shadow-xs placeholder:text-brand-muted focus:border-brand-blue focus:outline-none font-medium"
+          />
+          <button
+            type="button"
+            onClick={() => triggerLocate(pinnedLocation || barangay)}
+            disabled={isSearchingPlace}
+            aria-label={t('Locate place on map')}
+            className="inline-flex h-[42px] shrink-0 items-center gap-1.5 rounded-2xl bg-brand-blue px-3.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-brand-navy active:scale-[0.98] cursor-pointer disabled:cursor-wait disabled:opacity-65"
+          >
+            <Search className={`size-3.5 ${isSearchingPlace ? 'animate-pulse' : ''}`} />
+            <span>{isSearchingPlace ? t('Locating…') : t('Locate')}</span>
+          </button>
+        </div>
+
+        {placeSuggestions.length > 0 && (
+          <div className="mt-2 rounded-2xl border border-brand-line bg-white p-1.5 shadow-sm">
+            <p className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-brand-muted">
+              {t('Quick locate in Valencia City')}
+            </p>
+            <div className="space-y-1">
+              {placeSuggestions.map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onMouseDown={(event) => {
+                    event.preventDefault()
+                    triggerLocate(item.query)
+                  }}
+                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-brand-navy transition-colors hover:bg-[#e5e9f6] cursor-pointer"
+                >
+                  <MapPin className="size-3.5 shrink-0 text-brand-blue" />
+                  <span className="truncate">{item.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {(isResolvingLocation || isSearchingPlace) && (
+          <p className="mt-1.5 text-[11px] text-brand-muted">
+            {isSearchingPlace ? t('Locating Barangay / Purok on the map…') : t('Finding the address…')}
+          </p>
         )}
       </section>
 
       <section>
-        <label htmlFor="report-barangay" className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-brand-muted">
-          {t('Barangay')}
-        </label>
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <label htmlFor="report-barangay" className="block text-xs font-bold uppercase tracking-wider text-brand-muted">
+            {t('Barangay')}
+          </label>
+          <button
+            type="button"
+            onClick={() => triggerLocate(barangay)}
+            className="text-[11px] font-bold text-brand-blue hover:underline cursor-pointer"
+          >
+            {t('Pin Brgy. {barangay} center', { barangay })}
+          </button>
+        </div>
         <div className="relative">
           <select
             id="report-barangay"
             value={barangay}
-            onChange={(e) => setBarangay(e.target.value)}
+            onChange={(e) => onSelectBarangay(e.target.value)}
             required
             className="box-border w-full min-w-0 max-w-full appearance-none rounded-2xl border border-brand-line bg-white px-3.5 py-2.5 pr-9 text-xs font-bold text-brand-navy shadow-xs focus:border-brand-blue focus:outline-none cursor-pointer"
           >

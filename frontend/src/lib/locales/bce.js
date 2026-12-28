@@ -874,4 +874,20 @@ export default {
   'Mark as Demo': 'Markahi isip Demo',
   'Remove duplicate flag': 'Tangtanga ang duplicate flag',
   'Flag as duplicate': 'Markahi isip duplicate',
+  'Type Barangay or Purok, or tap the map': 'I-type ang Barangay o Purok, o i-tap ang mapa',
+  'Search Barangay, Purok, or street…': 'Pangitaa ang Barangay, Purok, o dalan…',
+  'Search Barangay, Purok, or street': 'Pangitaa ang Barangay, Purok, o dalan',
+  'Locate': 'Pangitaa',
+  'Locate place on map': 'Pangitaa ang lugar sa mapa',
+  'Quick locate in Valencia City': 'Paspas nga pag-locate sa Valencia City',
+  'Locating Barangay / Purok on the map…': 'Gipangita ang Barangay / Purok sa mapa…',
+  'Pin Brgy. {barangay} center': 'I-pin ang sentro sa Brgy. {barangay}',
+  'Tap the map, drag the pin, or search Barangay / Purok.': 'I-tap ang mapa, i-drag ang pin, o pangitaa ang Barangay / Purok.',
+  'Brgy. {barangay}, Valencia City': 'Brgy. {barangay}, Valencia City',
+  'Located {place}. Drag the pin if you need to fine-tune the exact spot.':
+    'Nakita na ang {place}. I-drag lang ang pin kung kinahanglan i-adjust ang eksaktong puwesto.',
+  'Centered on Brgy. {barangay}. Tap or drag the map pin to mark the exact purok or house.':
+    'Naka-sentro na sa Brgy. {barangay}. I-tap o i-drag ang pin sa mapa aron mamarkahan ang eksaktong purok o balay.',
+  'Could not search that place right now. Tap the map to place your pin instead.':
+    'Dili mapangita karon ang maong lugar. I-tap na lang ang mapa aron ibutang ang pin.',
 }

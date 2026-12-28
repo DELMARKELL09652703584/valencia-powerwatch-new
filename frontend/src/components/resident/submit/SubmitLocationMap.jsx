@@ -1,8 +1,8 @@
 import L from 'leaflet'
-import { LocateFixed, X } from 'lucide-react'
+import { LocateFixed, Search, X } from 'lucide-react'
 import { MapContainer, Marker, TileLayer } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
-import { MapClickToPin } from '../../common/MapHelpers'
+import { MapClickToPin, MapSizeFix } from '../../common/MapHelpers'
 import { GpsStatusBanner } from '../../common/GpsStatusBanner'
 import { useLanguage } from '../../../lib/i18n'
 
@@ -32,6 +32,7 @@ export function SubmitLocationMap({ pin, onPick, mapRef, expanded = false }) {
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
       />
+      <MapSizeFix delayMs={150} />
       <MapClickToPin onPick={onPick} />
       <Marker
         position={[pin.lat, pin.lng]}
@@ -48,7 +49,7 @@ export function SubmitLocationMap({ pin, onPick, mapRef, expanded = false }) {
   )
 }
 
-/** Full-screen map modal for precise manual pin adjustments on small mobile screens. */
+/** Full-screen map modal for precise pin search and manual adjustments on small mobile screens. */
 export function ExpandedLocationModal({
   pinPosition,
   expandedMapRef,
@@ -64,8 +65,19 @@ export function ExpandedLocationModal({
   gpsClockMs,
   locationMessage,
   isLocationError,
+  pinnedLocation,
+  setPinnedLocation,
+  onLocatePlace,
+  isSearchingPlace,
+  barangay,
 }) {
   const { t } = useLanguage()
+
+  const handleSearch = (event) => {
+    event?.preventDefault()
+    const clean = (pinnedLocation || '').trim()
+    onLocatePlace?.(clean || barangay)
+  }
 
   return (
     <div
@@ -79,7 +91,7 @@ export function ExpandedLocationModal({
           <h2 id="expanded-map-title" className="text-sm font-extrabold text-brand-navy">
             {t('Pick the report location')}
           </h2>
-          <p className="text-[11px] text-brand-muted">{t('Tap the map or drag the pin.')}</p>
+          <p className="text-[11px] text-brand-muted">{t('Tap the map, drag the pin, or search Barangay / Purok.')}</p>
         </div>
         <button
           ref={closeMapButtonRef}
@@ -97,6 +109,25 @@ export function ExpandedLocationModal({
       </div>
 
       <div className="space-y-2 border-t border-brand-line bg-white p-4">
+        <form onSubmit={handleSearch} className="flex items-center gap-2">
+          <input
+            type="text"
+            value={pinnedLocation}
+            onChange={(event) => setPinnedLocation?.(event.target.value)}
+            placeholder={t('Search Barangay, Purok, or street…')}
+            aria-label={t('Search Barangay, Purok, or street')}
+            className="min-w-0 flex-1 rounded-xl border border-brand-line bg-brand-paper px-3 py-2 text-xs font-medium text-brand-navy placeholder:text-brand-muted focus:border-brand-blue focus:bg-white focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={isSearchingPlace}
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-brand-blue px-3 text-xs font-bold text-white shadow-xs hover:bg-brand-navy cursor-pointer disabled:opacity-60"
+          >
+            <Search className={`size-3.5 ${isSearchingPlace ? 'animate-pulse' : ''}`} />
+            <span>{isSearchingPlace ? t('Locating…') : t('Locate')}</span>
+          </button>
+        </form>
+
         <button
           type="button"
           onClick={onUseCurrentLocation}

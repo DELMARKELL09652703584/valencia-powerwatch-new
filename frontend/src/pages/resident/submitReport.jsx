@@ -13,7 +13,14 @@ import { navigateTo } from '../../lib/offlineSession'
 import { OfflineSyncBanner } from '../../components/common/OfflineSyncBanner'
 import { SubmitReportSuccess } from '../../components/resident/submitReportSuccess'
 import { analyzeEvidenceWithAI, getAiCooldownRemaining } from '../../lib/evidenceAiAnalyzer'
-import { matchBarangayFromGeocode, resolveBarangayName } from '../../lib/geo'
+import {
+  findNearestBarangay,
+  formatReverseGeocodeAddress,
+  matchBarangayFromGeocode,
+  resolveBarangayCenter,
+  resolveBarangayName,
+  searchValenciaLocation,
+} from '../../lib/geo'
 import {
   DEFAULT_PIN,
   outageTypes,
@@ -85,6 +92,7 @@ export default function SubmitReport() {
   const [landmark, setLandmark] = useState('')
   const [pinnedLocation, setPinnedLocation] = useState('')
   const [isResolvingLocation, setIsResolvingLocation] = useState(false)
+  const [isSearchingPlace, setIsSearchingPlace] = useState(false)
   const [pinPosition, setPinPosition] = useState(DEFAULT_PIN)
   const [pinSource, setPinSource] = useState('manual')
   const [coordinates, setCoordinates] = useState(null)
@@ -108,6 +116,8 @@ export default function SubmitReport() {
   const closeMapButtonRef = useRef(null)
   const geocodeControllerRef = useRef(null)
   const geocodeTimerRef = useRef(null)
+  const placeSearchControllerRef = useRef(null)
+  const hasExplicitPinRef = useRef(false)
 
   const [confirmed, setConfirmed] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -206,10 +216,12 @@ export default function SubmitReport() {
   useEffect(() => () => {
     clearTimeout(geocodeTimerRef.current)
     geocodeControllerRef.current?.abort()
+    placeSearchControllerRef.current?.abort()
   }, [])
 
   // Auto-fill the pinned location and barangay from the map pin.
-  // shortcut: public Nominatim lookup; cache or self-host the geocoder for high-volume production.
+  // Online lookups fall back to the nearest Valencia City barangay when OSM lacks rural purok boundaries;
+  // offline lookups keep the user's coordinate fallback and chosen barangay intact.
   const resolvePinnedLocation = (lat, lng) => {
     setPinnedLocation(formatCoordinates(lat, lng))
     setIsResolvingLocation(true)
@@ -228,27 +240,48 @@ export default function SubmitReport() {
         if (!response.ok) throw new Error('Address lookup failed')
 
         const data = await response.json()
-        const shortAddress = (data.display_name ?? '')
-          .split(',')
-          .map((part) => part.trim())
-          .filter(Boolean)
-          .slice(0, 4)
-          .join(', ')
-        if (shortAddress) setPinnedLocation(shortAddress)
-
-        const matchedBarangay = matchBarangayFromGeocode(data)
+        const matchedBarangay =
+          matchBarangayFromGeocode(data) || findNearestBarangay(lat, lng)
         if (matchedBarangay) setBarangay(matchedBarangay)
+
+        const shortAddress = formatReverseGeocodeAddress(data, matchedBarangay, lat, lng)
+        if (shortAddress) setPinnedLocation(shortAddress)
       } catch (error) {
         if (error.name !== 'AbortError') {
-          // Offline or lookup failure: the coordinate fallback stays filled in.
+          // Offline or lookup failure: keep coordinate fallback and selected barangay intact.
         }
       } finally {
         if (!controller.signal.aborted) setIsResolvingLocation(false)
       }
-    }, 500)
+    }, 350)
   }
 
-  // Handle Current Location
+  const applyGpsFix = ({ coords, timestamp }) => {
+    const nextPin = { lat: coords.latitude, lng: coords.longitude }
+    hasExplicitPinRef.current = true
+    setIsLocating(false)
+    setGpsUpdatedAt(timestamp || Date.now())
+    setGpsClockMs(Date.now())
+    setGpsErrorState('')
+    setCoordinates({
+      latitude: coords.latitude,
+      longitude: coords.longitude,
+      accuracy: coords.accuracy,
+    })
+    setPinPosition(nextPin)
+    setPinSource('gps')
+    setIsLocationError(false)
+    mapRef.current?.flyTo([nextPin.lat, nextPin.lng], 16)
+    expandedMapRef.current?.flyTo([nextPin.lat, nextPin.lng], 16)
+    resolvePinnedLocation(nextPin.lat, nextPin.lng)
+    setLocationMessage(
+      t('Location captured to about {meters} m. Adjust the pin if it looks off.', {
+        meters: Math.round(coords.accuracy),
+      }),
+    )
+  }
+
+  // Handle Current Location (two-stage: high-accuracy GPS, falling back to network/Wi-Fi on timeout indoors).
   const handleUseCurrentLocation = () => {
     if (!navigator.geolocation) {
       setIsLocationError(true)
@@ -263,36 +296,34 @@ export default function SubmitReport() {
     setIsLocationError(false)
 
     navigator.geolocation.getCurrentPosition(
-      ({ coords, timestamp }) => {
-        const nextPin = { lat: coords.latitude, lng: coords.longitude }
-        setIsLocating(false)
-        setGpsUpdatedAt(timestamp || Date.now())
-        setGpsClockMs(Date.now())
-        setGpsErrorState('')
-        setCoordinates({
-          latitude: coords.latitude,
-          longitude: coords.longitude,
-          accuracy: coords.accuracy,
-        })
-        setPinPosition(nextPin)
-        setPinSource('gps')
-        setIsLocationError(false)
-        mapRef.current?.flyTo([nextPin.lat, nextPin.lng], 16)
-        expandedMapRef.current?.flyTo([nextPin.lat, nextPin.lng], 16)
-        resolvePinnedLocation(nextPin.lat, nextPin.lng)
-        setLocationMessage(t('Location captured to about {meters} m. Adjust the pin if it looks off.', { meters: Math.round(coords.accuracy) }))
-      },
+      applyGpsFix,
       (error) => {
+        if (error.code !== error.PERMISSION_DENIED) {
+          navigator.geolocation.getCurrentPosition(
+            applyGpsFix,
+            (fallbackError) => {
+              setIsLocating(false)
+              setIsLocationError(true)
+              setGpsErrorState(fallbackError.code === fallbackError.PERMISSION_DENIED ? 'denied' : 'unavailable')
+              setLocationMessage(t(locationErrorMessage(fallbackError)))
+            },
+            { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
+          )
+          return
+        }
         setIsLocating(false)
         setIsLocationError(true)
-        setGpsErrorState(error.code === error.PERMISSION_DENIED ? 'denied' : 'unavailable')
+        setGpsErrorState('denied')
         setLocationMessage(t(locationErrorMessage(error)))
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 },
     )
   }
 
   const handlePickPin = (lat, lng, source = 'manual') => {
+    hasExplicitPinRef.current = true
+    clearTimeout(geocodeTimerRef.current)
+    placeSearchControllerRef.current?.abort()
     setPinPosition({ lat, lng })
     setCoordinates({ latitude: lat, longitude: lng, accuracy: null })
     setPinSource(source)
@@ -302,7 +333,84 @@ export default function SubmitReport() {
     }
     setLocationMessage('')
     setIsLocationError(false)
+    mapRef.current?.panTo([lat, lng])
     resolvePinnedLocation(lat, lng)
+  }
+
+  const handleLocatePlace = async (rawQuery) => {
+    const query = String(rawQuery ?? pinnedLocation ?? '').trim() || barangay
+    placeSearchControllerRef.current?.abort()
+    const controller = new AbortController()
+    placeSearchControllerRef.current = controller
+
+    setIsSearchingPlace(true)
+    setLocationMessage('')
+    setIsLocationError(false)
+
+    try {
+      const result = await searchValenciaLocation(query, {
+        fallbackBarangay: barangay,
+        signal: controller.signal,
+      })
+      if (controller.signal.aborted) return
+
+      hasExplicitPinRef.current = true
+      clearTimeout(geocodeTimerRef.current)
+      geocodeControllerRef.current?.abort()
+      setIsResolvingLocation(false)
+
+      const nextPin = { lat: result.lat, lng: result.lng }
+      const zoomLevel = result.exact ? 16 : 15
+      setPinPosition(nextPin)
+      setCoordinates({ latitude: result.lat, longitude: result.lng, accuracy: null })
+      setPinSource('manual')
+      setGpsUpdatedAt(null)
+      setGpsErrorState('')
+      setPinnedLocation(result.label)
+      if (result.barangay) setBarangay(result.barangay)
+
+      mapRef.current?.flyTo([nextPin.lat, nextPin.lng], zoomLevel)
+      expandedMapRef.current?.flyTo([nextPin.lat, nextPin.lng], zoomLevel)
+
+      setLocationMessage(
+        result.exact
+          ? t('Located {place}. Drag the pin if you need to fine-tune the exact spot.', { place: result.label })
+          : t('Centered on Brgy. {barangay}. Tap or drag the map pin to mark the exact purok or house.', {
+              barangay: result.barangay,
+            }),
+      )
+    } catch (error) {
+      if (error?.name !== 'AbortError') {
+        setIsLocationError(true)
+        setLocationMessage(t('Could not search that place right now. Tap the map to place your pin instead.'))
+      }
+    } finally {
+      if (!controller.signal.aborted) setIsSearchingPlace(false)
+    }
+  }
+
+  const handleSelectBarangay = (nextBarangay) => {
+    setBarangay(nextBarangay)
+    const center = resolveBarangayCenter(nextBarangay)
+    if (!center) return
+
+    if (!hasExplicitPinRef.current && pinSource !== 'gps') {
+      const nextPin = { lat: center.lat, lng: center.lng }
+      setPinPosition(nextPin)
+      setCoordinates({ latitude: center.lat, longitude: center.lng, accuracy: null })
+      setPinSource('manual')
+      setGpsUpdatedAt(null)
+      setGpsErrorState('')
+      setPinnedLocation(t('Brgy. {barangay}, Valencia City', { barangay: center.name }))
+      mapRef.current?.flyTo([nextPin.lat, nextPin.lng], 14)
+      expandedMapRef.current?.flyTo([nextPin.lat, nextPin.lng], 14)
+      setIsLocationError(false)
+      setLocationMessage(
+        t('Centered on Brgy. {barangay}. Tap or drag the map pin to mark the exact purok or house.', {
+          barangay: center.name,
+        }),
+      )
+    }
   }
 
   // Handle evidence upload (photo or video)
@@ -680,8 +788,10 @@ export default function SubmitReport() {
             pinnedLocation={pinnedLocation}
             setPinnedLocation={setPinnedLocation}
             isResolvingLocation={isResolvingLocation}
+            isSearchingPlace={isSearchingPlace}
+            onLocatePlace={handleLocatePlace}
             barangay={barangay}
-            setBarangay={setBarangay}
+            onSelectBarangay={handleSelectBarangay}
             alreadyReportedMatch={alreadyReportedMatch}
             activeBarangayReportsCount={activeBarangayReportsCount}
             landmark={landmark}
@@ -775,6 +885,11 @@ export default function SubmitReport() {
           gpsClockMs={gpsClockMs}
           locationMessage={locationMessage}
           isLocationError={isLocationError}
+          pinnedLocation={pinnedLocation}
+          setPinnedLocation={setPinnedLocation}
+          onLocatePlace={handleLocatePlace}
+          isSearchingPlace={isSearchingPlace}
+          barangay={barangay}
         />
       )}
     </div>

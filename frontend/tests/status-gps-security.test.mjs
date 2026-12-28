@@ -11,6 +11,13 @@ import {
 } from '../src/lib/reportStages.js'
 import { formatErrorMessage, formatLocationError } from '../src/lib/errors.js'
 import { evaluateGpsState } from '../src/lib/gpsStatus.js'
+import {
+  findNearestBarangay,
+  formatReverseGeocodeAddress,
+  resolveBarangayCenter,
+  searchValenciaLocation,
+  suggestValenciaPlaces,
+} from '../src/lib/geo.js'
 
 test('unified 5-stage report progression transitions cleanly across all portals', () => {
   assert.equal(deriveReportStage({ status: 'pending' }), 'submitted')
@@ -65,6 +72,55 @@ test('GPS evaluator detects active, weak, stale, unavailable, and denied states'
 
   const blocked = evaluateGpsState({ errorState: 'denied', nowMs: now })
   assert.equal(blocked.state, 'denied')
+
+  const noSignal = evaluateGpsState({ errorState: 'unavailable', accuracy: null, nowMs: now })
+  assert.equal(noSignal.state, 'unavailable')
+  assert.equal(noSignal.accuracyMeters, null, 'missing accuracy must not render ±0 m')
+})
+
+test('Valencia City place search and reverse-geocode fallback locate every barangay and purok', async () => {
+  assert.equal(findNearestBarangay(7.9042, 125.0961), 'Poblacion')
+  assert.equal(findNearestBarangay(7.935, 125.075), 'Mailag')
+
+  const banlag = resolveBarangayCenter('Banlag')
+  assert.ok(banlag && banlag.lat > 7.8 && banlag.lng > 125.1)
+
+  const purokSuggestions = suggestValenciaPlaces('Purok 4', 'Mailag')
+  assert.equal(purokSuggestions[0].label, 'Purok 4, Brgy. Mailag, Valencia City')
+
+  const formattedRural = formatReverseGeocodeAddress(
+    { display_name: 'Valencia, Bukidnon, Northern Mindanao, Philippines' },
+    'Lumbayao',
+    7.92,
+    125.11,
+  )
+  assert.match(formattedRural, /Brgy\. Lumbayao/)
+
+  const offlinePurok = await searchValenciaLocation('Purok 5, Bagontaas', {
+    fallbackBarangay: 'Guinoyuran',
+    fetchImpl: null,
+  })
+  assert.equal(offlinePurok.barangay, 'Bagontapay')
+  assert.equal(offlinePurok.source, 'catalog')
+  assert.match(offlinePurok.label, /Purok 5/)
+
+  const onlineHit = await searchValenciaLocation('Purok 3, Poblacion', {
+    fallbackBarangay: 'Guinoyuran',
+    fetchImpl: async () => ({
+      ok: true,
+      json: async () => [
+        {
+          lat: '7.9095',
+          lon: '125.0935',
+          display_name: 'Laviña Village, Poblacion, Valencia, Bukidnon, Philippines',
+          address: { suburb: 'Poblacion', neighbourhood: 'Laviña Village' },
+        },
+      ],
+    }),
+  })
+  assert.equal(onlineHit.exact, true)
+  assert.equal(onlineHit.barangay, 'Poblacion')
+  assert.match(onlineHit.label, /Purok 3/)
 })
 
 test('error formatter hides raw Supabase and Postgres internals while keeping readable reasons', () => {

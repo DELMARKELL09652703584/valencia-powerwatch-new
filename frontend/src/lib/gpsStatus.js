@@ -49,7 +49,9 @@ export function evaluateGpsState({
         : NaN
   const hasTimestamp = Number.isFinite(updatedMs)
   const ageMs = hasTimestamp ? Math.max(0, nowMs - updatedMs) : null
-  const roundedAccuracy = Number.isFinite(Number(accuracy)) ? Math.round(Number(accuracy)) : null
+  const parsedAccuracy =
+    accuracy !== null && accuracy !== undefined && accuracy !== '' ? Number(accuracy) : NaN
+  const roundedAccuracy = Number.isFinite(parsedAccuracy) ? Math.round(parsedAccuracy) : null
   const isWeak = roundedAccuracy !== null && roundedAccuracy > GPS_WEAK_ACCURACY_METERS
 
   if (errorState === 'denied') {
