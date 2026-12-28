@@ -99,6 +99,14 @@ export function ReportDetailsGrid({
         <dl className="grid grid-cols-1 divide-y divide-brand-line/60 text-[11px] @[420px]:grid-cols-2 @[420px]:divide-x @[420px]:divide-y-0">
           <div className="min-w-0 px-3 py-2">
             <dt className="text-[10px] font-bold uppercase tracking-wider text-brand-muted">
+              {t('Purok / sitio')}
+            </dt>
+            <dd className={`mt-0.5 break-words font-medium ${report.purok ? 'text-brand-navy' : 'italic text-brand-muted'}`}>
+              {report.purok || t('Not provided')}
+            </dd>
+          </div>
+          <div className="min-w-0 px-3 py-2">
+            <dt className="text-[10px] font-bold uppercase tracking-wider text-brand-muted">
               {t('Nearest landmark')}
             </dt>
             <dd className={`mt-0.5 break-words font-medium ${report.landmark ? 'text-brand-navy' : 'italic text-brand-muted'}`}>

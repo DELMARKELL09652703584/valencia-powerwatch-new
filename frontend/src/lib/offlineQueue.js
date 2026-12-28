@@ -576,6 +576,7 @@ export function toOfflinePendingReport(item) {
     startedTime: payload.startedTime || '',
     notes: payload.notes || '',
     barangay: payload.barangay || '',
+    purok: payload.purok || '',
     landmark: payload.landmark || '',
     pinnedLocation: payload.pinnedLocation || '',
     pin: payload.pin || { x: 50, y: 50 },

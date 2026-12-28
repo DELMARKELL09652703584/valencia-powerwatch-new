@@ -71,12 +71,33 @@ function normalizeLookupToken(value) {
     .replace(/[^a-z0-9]/g, '')
 }
 
+/** Only trust reverse-geocode labels that identify Valencia City in the Philippines. */
+export function isValenciaCityGeocode(data) {
+  const address = data?.address ?? {}
+  const countryCode = String(address.country_code ?? '').toLowerCase()
+  const locality = normalizeLookupToken(
+    address.city ?? address.town ?? address.municipality ?? address.county ?? '',
+  )
+  const provinceOrRegion = normalizeLookupToken(
+    address.province ?? address.state ?? address.region ?? address.county ?? '',
+  )
+  return (
+    countryCode === 'ph' &&
+    (locality === 'valenciacity' ||
+      (locality === 'valencia' &&
+        ['bukidnon', 'northernmindanao', 'regionx'].includes(provinceOrRegion)))
+  )
+}
+
 /**
- * Matches an OpenStreetMap Nominatim reverse-geocode payload against Valencia City's
- * 31-barangay list, checking structured address fields before falling back to display_name.
+ * Matches a structured Nominatim address field exactly against the barangay list.
+ * display_name is intentionally not searched because substring matches can select
+ * the wrong barangay when names overlap or appear in another address component.
  */
 export function matchBarangayFromGeocode(data, barangayNames = valenciaBarangays) {
   const address = data?.address ?? {}
+  if (!isValenciaCityGeocode(data)) return null
+
   const candidates = [
     address.suburb,
     address.village,
@@ -94,12 +115,7 @@ export function matchBarangayFromGeocode(data, barangayNames = valenciaBarangays
     if (match) return match
   }
 
-  const normalizedDisplay = normalizeLookupToken(data?.display_name ?? '')
-  const alias = Object.entries(BARANGAY_NAME_ALIASES).find(([key]) =>
-    normalizedDisplay.includes(key),
-  )
-  if (alias) return alias[1]
-  return barangayNames.find((barangay) => normalizedDisplay.includes(normalizeLookupToken(barangay))) ?? null
+  return null
 }
 
 /** Resolves a report's map position: captured pin first, otherwise its barangay center. */

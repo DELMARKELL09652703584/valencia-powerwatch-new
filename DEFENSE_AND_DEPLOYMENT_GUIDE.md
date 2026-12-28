@@ -42,6 +42,8 @@ Run any missing idempotent migrations in **Supabase Dashboard → SQL Editor** i
 3. `backend/database/migrations/harden_public_security_and_demo_tags.sql` *(`is_demo` tags + PII-stripped `public_outage_map`)*
 4. Run the read-only queries in `backend/database/seeds-and-checks/prepare_defense_clean_data.sql` to verify live vs. sample/demo report counts before the defense demo.
 
+For the resident-entered Purok/sitio field, run `backend/database/migrations/report_purok.sql` in the same SQL Editor before deploying the matching app update. This adds a nullable column and preserves all existing reports. Purok is stored as supplied by the resident; the project does not include verified purok boundaries or a complete authoritative purok directory.
+
 ---
 
 ## 3. Ready-to-Use Highlights for Defense Paper & Presentation Slides

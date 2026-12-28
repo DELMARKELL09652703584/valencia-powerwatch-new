@@ -55,6 +55,7 @@ export function StaffJobDrawer({
             <summary className="cursor-pointer font-bold text-brand-blue">{t('Report details')}</summary>
             <div className="mt-1.5 space-y-1 break-words select-text">
               <p><strong>{t('Barangay')}:</strong> {cardJob.barangay || '—'}</p>
+              <p><strong>{t('Purok / sitio')}:</strong> {cardJob.purok || t('Not provided')}</p>
               <p><strong>{t('Pinned location')}:</strong> {cardJob.pinnedLocation || t('Not provided')}</p>
               <p><strong>{t('Landmark')}:</strong> {cardJob.landmark || t('Not provided')}</p>
               <p><strong>{t('Coordinates')}:</strong> {cardJob.coordinates ? `${cardJob.coordinates.latitude}, ${cardJob.coordinates.longitude}` : t('Not provided')}</p>

@@ -11,6 +11,8 @@ import {
 } from '../src/lib/reportStages.js'
 import { formatErrorMessage, formatLocationError } from '../src/lib/errors.js'
 import { evaluateGpsState } from '../src/lib/gpsStatus.js'
+import { isValenciaCityGeocode, matchBarangayFromGeocode } from '../src/lib/geo.js'
+import { isValidCoordinates, normalizeGpsPosition } from '../src/lib/location.js'
 
 test('unified 5-stage report progression transitions cleanly across all portals', () => {
   assert.equal(deriveReportStage({ status: 'pending' }), 'submitted')
@@ -65,6 +67,70 @@ test('GPS evaluator detects active, weak, stale, unavailable, and denied states'
 
   const blocked = evaluateGpsState({ errorState: 'denied', nowMs: now })
   assert.equal(blocked.state, 'denied')
+})
+
+test('location helpers reject invalid GPS coordinates and preserve unknown accuracy', () => {
+  assert.equal(isValidCoordinates(7.9, 125.1), true)
+  assert.equal(isValidCoordinates(91, 125.1), false)
+  assert.equal(isValidCoordinates(7.9, Number.NaN), false)
+  assert.deepEqual(
+    normalizeGpsPosition({
+      coords: { latitude: 7.9, longitude: 125.1, accuracy: Number.NaN },
+      timestamp: 123,
+    }),
+    { latitude: 7.9, longitude: 125.1, accuracy: null, timestamp: 123 },
+  )
+  assert.equal(normalizeGpsPosition({ coords: { latitude: 91, longitude: 125.1 } }), null)
+})
+
+test('barangay reverse lookup needs an exact structured match inside Valencia City', () => {
+  const localAddress = { country_code: 'ph', city: 'Valencia City', suburb: 'Poblacion' }
+  assert.equal(isValenciaCityGeocode({ address: localAddress }), true)
+  assert.equal(
+    matchBarangayFromGeocode({
+      address: localAddress,
+      display_name: 'Poblacion, Valencia City, Bukidnon, Philippines',
+    }),
+    'Poblacion',
+  )
+  assert.equal(
+    matchBarangayFromGeocode({
+      address: { country_code: 'ph', city: 'Valencia City' },
+      display_name: 'Poblacion Road, Valencia City, Bukidnon, Philippines',
+    }),
+    null,
+  )
+  assert.equal(
+    matchBarangayFromGeocode({
+      address: { country_code: 'ph', city: 'Malaybalay', suburb: 'Poblacion' },
+    }),
+    null,
+  )
+  assert.equal(isValenciaCityGeocode({ address: { country_code: 'ph', town: 'Valencia' } }), false)
+  assert.equal(
+    isValenciaCityGeocode({
+      address: { country_code: 'ph', town: 'Valencia', province: 'Bukidnon' },
+    }),
+    true,
+  )
+})
+
+test('purok migration preserves existing report rows and adds an empty optional label', async () => {
+  const db = new PGlite()
+  try {
+    await db.exec('create table public.reports (id integer primary key, barangay text not null)')
+    await db.exec("insert into public.reports values (1, 'Poblacion')")
+    const migration = await readFile(
+      new URL('../../backend/database/migrations/report_purok.sql', import.meta.url),
+      'utf8',
+    )
+    await db.exec(migration)
+    const result = await db.query('select id, barangay, purok from public.reports')
+    assert.deepEqual(result.rows, [{ id: 1, barangay: 'Poblacion', purok: null }])
+    await db.exec(migration)
+  } finally {
+    await db.close()
+  }
 })
 
 test('error formatter hides raw Supabase and Postgres internals while keeping readable reasons', () => {

@@ -57,6 +57,7 @@ export function toReport(row, urls, arrivals = {}) {
     startedTime: row.started_time,
     notes: row.notes ?? '',
     barangay: row.barangay,
+    purok: row.purok ?? '',
     landmark: row.landmark ?? '',
     pinnedLocation: row.pinned_location ?? '',
     pin: { x: row.pin_x, y: row.pin_y },

@@ -46,6 +46,7 @@ function ReportPopup({ report, approximate }) {
       <p className="text-brand-muted">
         {report.pinnedLocation || report.landmark || 'No landmark provided'}
       </p>
+      {report.purok && <p className="text-brand-muted">Purok / sitio: {report.purok}</p>}
       {approximate && (
         <p className="font-semibold text-brand-warning">
           No pin captured — plotted at the barangay center.

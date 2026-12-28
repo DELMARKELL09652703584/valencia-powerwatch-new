@@ -21,6 +21,7 @@ create table if not exists public.reports (
   started_time text not null,
   notes text,
   barangay text not null,
+  purok text,
   landmark text,
   pinned_location text,
   pin_x double precision not null,
@@ -48,6 +49,7 @@ create table if not exists public.reports (
 
 -- Migrations for databases created before all columns were present
 alter table public.reports add column if not exists pinned_location text;
+alter table public.reports add column if not exists purok text;
 alter table public.reports add column if not exists assigned_staff_id uuid references auth.users(id) on delete set null;
 alter table public.reports add column if not exists priority text not null default 'medium';
 alter table public.reports add column if not exists is_duplicate boolean not null default false;

@@ -44,6 +44,7 @@ export async function addReport(data) {
     started_time: data.startedTime,
     notes: data.notes || null,
     barangay: data.barangay,
+    purok: data.purok || null,
     landmark: data.landmark || null,
     pinned_location: data.pinnedLocation || null,
     priority: data.priority ?? 'medium',

@@ -13,7 +13,8 @@ import { navigateTo } from '../../lib/offlineSession'
 import { OfflineSyncBanner } from '../../components/common/OfflineSyncBanner'
 import { SubmitReportSuccess } from '../../components/resident/submitReportSuccess'
 import { analyzeEvidenceWithAI, getAiCooldownRemaining } from '../../lib/evidenceAiAnalyzer'
-import { matchBarangayFromGeocode, resolveBarangayName } from '../../lib/geo'
+import { isValenciaCityGeocode, matchBarangayFromGeocode, resolveBarangayName } from '../../lib/geo'
+import { isValidCoordinates, normalizeGpsPosition } from '../../lib/location'
 import {
   DEFAULT_PIN,
   outageTypes,
@@ -80,8 +81,9 @@ export default function SubmitReport() {
   const [description, setDescription] = useState('')
 
   const [barangay, setBarangay] = useState(() =>
-    resolveBarangayName(new URLSearchParams(window.location.search).get('barangay'), 'Guinoyuran'),
+    resolveBarangayName(new URLSearchParams(window.location.search).get('barangay')),
   )
+  const [purok, setPurok] = useState('')
   const [landmark, setLandmark] = useState('')
   const [pinnedLocation, setPinnedLocation] = useState('')
   const [isResolvingLocation, setIsResolvingLocation] = useState(false)
@@ -108,6 +110,9 @@ export default function SubmitReport() {
   const closeMapButtonRef = useRef(null)
   const geocodeControllerRef = useRef(null)
   const geocodeTimerRef = useRef(null)
+  const gpsRequestIdRef = useRef(0)
+  const barangayEditVersionRef = useRef(0)
+  const pinnedLocationEditVersionRef = useRef(0)
 
   const [confirmed, setConfirmed] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -206,6 +211,7 @@ export default function SubmitReport() {
   useEffect(() => () => {
     clearTimeout(geocodeTimerRef.current)
     geocodeControllerRef.current?.abort()
+    gpsRequestIdRef.current += 1
   }, [])
 
   // Auto-fill the pinned location and barangay from the map pin.
@@ -215,6 +221,8 @@ export default function SubmitReport() {
     setIsResolvingLocation(true)
     clearTimeout(geocodeTimerRef.current)
     geocodeControllerRef.current?.abort()
+    const barangayEditVersion = barangayEditVersionRef.current
+    const pinnedLocationEditVersion = pinnedLocationEditVersionRef.current
 
     geocodeTimerRef.current = setTimeout(async () => {
       const controller = new AbortController()
@@ -228,19 +236,25 @@ export default function SubmitReport() {
         if (!response.ok) throw new Error('Address lookup failed')
 
         const data = await response.json()
-        const shortAddress = (data.display_name ?? '')
-          .split(',')
-          .map((part) => part.trim())
-          .filter(Boolean)
-          .slice(0, 4)
-          .join(', ')
-        if (shortAddress) setPinnedLocation(shortAddress)
+        const shortAddress = isValenciaCityGeocode(data)
+          ? (data.display_name ?? '')
+              .split(',')
+              .map((part) => part.trim())
+              .filter(Boolean)
+              .slice(0, 4)
+              .join(', ')
+          : ''
+        if (shortAddress && pinnedLocationEditVersionRef.current === pinnedLocationEditVersion) {
+          setPinnedLocation(shortAddress)
+        }
 
         const matchedBarangay = matchBarangayFromGeocode(data)
-        if (matchedBarangay) setBarangay(matchedBarangay)
+        if (matchedBarangay && barangayEditVersionRef.current === barangayEditVersion) {
+          setBarangay(matchedBarangay)
+        }
       } catch (error) {
         if (error.name !== 'AbortError') {
-          // Offline or lookup failure: the coordinate fallback stays filled in.
+          setLocationMessage(t('Address lookup is unavailable. The pin coordinates are still saved.'))
         }
       } finally {
         if (!controller.signal.aborted) setIsResolvingLocation(false)
@@ -261,18 +275,28 @@ export default function SubmitReport() {
     setGpsErrorState('')
     setLocationMessage('')
     setIsLocationError(false)
+    const requestId = ++gpsRequestIdRef.current
 
     navigator.geolocation.getCurrentPosition(
-      ({ coords, timestamp }) => {
-        const nextPin = { lat: coords.latitude, lng: coords.longitude }
+      (position) => {
+        if (requestId !== gpsRequestIdRef.current) return
+        const fix = normalizeGpsPosition(position)
+        if (!fix) {
+          setIsLocating(false)
+          setIsLocationError(true)
+          setGpsErrorState('unavailable')
+          setLocationMessage(t('The device returned invalid coordinates. Place the pin on the map instead.'))
+          return
+        }
+        const nextPin = { lat: fix.latitude, lng: fix.longitude }
         setIsLocating(false)
-        setGpsUpdatedAt(timestamp || Date.now())
+        setGpsUpdatedAt(fix.timestamp)
         setGpsClockMs(Date.now())
         setGpsErrorState('')
         setCoordinates({
-          latitude: coords.latitude,
-          longitude: coords.longitude,
-          accuracy: coords.accuracy,
+          latitude: fix.latitude,
+          longitude: fix.longitude,
+          accuracy: fix.accuracy,
         })
         setPinPosition(nextPin)
         setPinSource('gps')
@@ -280,19 +304,31 @@ export default function SubmitReport() {
         mapRef.current?.flyTo([nextPin.lat, nextPin.lng], 16)
         expandedMapRef.current?.flyTo([nextPin.lat, nextPin.lng], 16)
         resolvePinnedLocation(nextPin.lat, nextPin.lng)
-        setLocationMessage(t('Location captured to about {meters} m. Adjust the pin if it looks off.', { meters: Math.round(coords.accuracy) }))
+        setLocationMessage(
+          fix.accuracy !== null && fix.accuracy > 50
+            ? t('GPS fix is approximate (±{meters} m). Move to an open area or adjust the pin.', {
+                meters: Math.round(fix.accuracy),
+              })
+            : fix.accuracy !== null
+              ? t('Location captured to about {meters} m. Adjust the pin if it looks off.', {
+                  meters: Math.round(fix.accuracy),
+                })
+              : t('Location captured. GPS accuracy was not provided; adjust the pin if it looks off.'),
+        )
       },
       (error) => {
+        if (requestId !== gpsRequestIdRef.current) return
         setIsLocating(false)
         setIsLocationError(true)
         setGpsErrorState(error.code === error.PERMISSION_DENIED ? 'denied' : 'unavailable')
         setLocationMessage(t(locationErrorMessage(error)))
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+      { enableHighAccuracy: true, timeout: 25000, maximumAge: 0 },
     )
   }
 
   const handlePickPin = (lat, lng, source = 'manual') => {
+    if (!isValidCoordinates(lat, lng)) return
     setPinPosition({ lat, lng })
     setCoordinates({ latitude: lat, longitude: lng, accuracy: null })
     setPinSource(source)
@@ -303,6 +339,16 @@ export default function SubmitReport() {
     setLocationMessage('')
     setIsLocationError(false)
     resolvePinnedLocation(lat, lng)
+  }
+
+  const handleBarangayChange = (value) => {
+    barangayEditVersionRef.current += 1
+    setBarangay(value)
+  }
+
+  const handlePinnedLocationChange = (value) => {
+    pinnedLocationEditVersionRef.current += 1
+    setPinnedLocation(value)
   }
 
   // Handle evidence upload (photo or video)
@@ -420,10 +466,6 @@ export default function SubmitReport() {
           setIsStalePhoto(true)
         }
 
-        if (result.coordinates?.lat && result.coordinates?.lng) {
-          handlePickPin(result.coordinates.lat, result.coordinates.lng, 'gps')
-        }
-
         setStep(2)
       }
     } catch (err) {
@@ -438,6 +480,20 @@ export default function SubmitReport() {
     event.preventDefault()
     if (!confirmed || !isNoticedAtValid || isSubmitting || isProcessingPhoto) return
     if (!outageType || !noticedAt || !pinnedLocation) return
+    if (
+      !coordinates ||
+      !isValidCoordinates(coordinates.latitude, coordinates.longitude) ||
+      !barangay
+    ) {
+      setStep(3)
+      setIsLocationError(true)
+      setLocationMessage(
+        !coordinates || !isValidCoordinates(coordinates.latitude, coordinates.longitude)
+          ? t('Pin a location on the map or use GPS before submitting.')
+          : t('Select the barangay if automatic matching is unavailable.'),
+      )
+      return
+    }
 
     setIsSubmitting(true)
     setSubmitError(null)
@@ -463,6 +519,7 @@ export default function SubmitReport() {
         startedTime: formatDateTime(noticedAt, { locale, fallback: noticedAt }),
         notes: description.trim(),
         barangay,
+        purok: purok.trim(),
         landmark: landmark.trim(),
         pinnedLocation: pinnedLocation.trim(),
         // pin_x/pin_y are legacy columns; the real map position is in `coordinates`.
@@ -678,10 +735,12 @@ export default function SubmitReport() {
             locationMessage={locationMessage}
             isLocationError={isLocationError}
             pinnedLocation={pinnedLocation}
-            setPinnedLocation={setPinnedLocation}
+            setPinnedLocation={handlePinnedLocationChange}
             isResolvingLocation={isResolvingLocation}
             barangay={barangay}
-            setBarangay={setBarangay}
+            setBarangay={handleBarangayChange}
+            purok={purok}
+            setPurok={setPurok}
             alreadyReportedMatch={alreadyReportedMatch}
             activeBarangayReportsCount={activeBarangayReportsCount}
             landmark={landmark}
@@ -697,6 +756,7 @@ export default function SubmitReport() {
             noticedAt={noticedAt}
             description={description}
             barangay={barangay}
+            purok={purok}
             pinnedLocation={pinnedLocation}
             landmark={landmark}
             pinSource={pinSource}

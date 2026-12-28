@@ -195,6 +195,12 @@ export default {
   'Back to my reports': 'Balik sa akong mga report',
   'Back to reports': 'Balik sa mga report',
   Barangay: 'Barangay',
+  'Select barangay': 'Pilia ang barangay',
+  'Purok / sitio (optional)': 'Purok / sitio (opsyonal)',
+  'Purok / sitio': 'Purok / sitio',
+  'Enter the purok name or number': 'Ibutang ang ngalan o numero sa purok',
+  'Enter the purok as residents identify it. No verified purok boundary list is available yet.':
+    'Ibutang ang tawag niini sa mga residente. Wala pay napamatud-ang listahan sa mga utlanan sa purok.',
   'Basemap View': 'Kaliwatan sa base map',
   'Brgy. {barangay}': 'Brgy. {barangay}',
   Cancel: 'Kanselahon',
@@ -224,6 +230,18 @@ export default {
   'Contact number': 'Numero sa contact',
   'Could not access GPS — check location permission.':
     'Dili ma-access ang GPS — susiha ang permiso sa lokasyon.',
+  'Address lookup is unavailable. The pin coordinates are still saved.':
+    'Dili makuha ang address. Na-save gihapon ang coordinates sa pin.',
+  'The device returned invalid coordinates. Place the pin on the map instead.':
+    'Dili sakto ang coordinates sa device. Ibutang na lang ang pin sa mapa.',
+  'Location captured. GPS accuracy was not provided; adjust the pin if it looks off.':
+    'Nakuha ang lokasyon pero walay gihatag nga katukma sa GPS. Usba ang pin kung sayop kini.',
+  'GPS fix is approximate (±{meters} m). Move to an open area or adjust the pin.':
+    'Banabana ra ang GPS (±{meters} m). Adto sa hayag nga lugar o usba ang pin.',
+  'Pin a location on the map or use GPS before submitting.':
+    'Ibutang una ang pin sa mapa o gamita ang GPS sa dili pa isumite.',
+  'Select the barangay if automatic matching is unavailable.':
+    'Pilia ang barangay kung dili kini awtomatikong matino.',
   'Could not save that setting. Try again.': 'Wala na-save ang setting. Sulayi pag-usab.',
   'Current password': 'Kasamtangang password',
   'Damaged line or pole': 'Guba nga linya o poste',

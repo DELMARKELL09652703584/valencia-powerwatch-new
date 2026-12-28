@@ -32,6 +32,7 @@ test('offline queue preserves full report details, photo attachments, user isola
         clientSubmissionId: '30000000-0000-4000-8000-000000000001',
         submittedAt: originalSubmittedAt,
         barangay: 'Guinoyuran',
+        purok: 'Purok 4',
         pinnedLocation: 'Purok 4, Guinoyuran, Valencia City',
         landmark: 'Beside barangay hall',
         outageType: 'Transformer Issue',
@@ -69,6 +70,7 @@ test('offline queue preserves full report details, photo attachments, user isola
   assert.equal(pendingView.isOfflinePending, true)
   assert.equal(pendingView.createdAt, originalSubmittedAt)
   assert.equal(pendingView.barangay, 'Guinoyuran')
+  assert.equal(pendingView.purok, 'Purok 4')
   assert.equal(pendingView.notes, 'Loud spark and smoke from pole transformer during brownout.')
 
   const restoredPhotos = deserializePhotos(queued.payload.photos)

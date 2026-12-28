@@ -451,6 +451,8 @@ export function SubmitLocationStep({
   isResolvingLocation,
   barangay,
   setBarangay,
+  purok,
+  setPurok,
   alreadyReportedMatch,
   activeBarangayReportsCount,
   landmark,
@@ -534,6 +536,7 @@ export function SubmitLocationStep({
             required
             className="box-border w-full min-w-0 max-w-full appearance-none rounded-2xl border border-brand-line bg-white px-3.5 py-2.5 pr-9 text-xs font-bold text-brand-navy shadow-xs focus:border-brand-blue focus:outline-none cursor-pointer"
           >
+            <option value="">{t('Select barangay')}</option>
             {valenciaBarangays.map((b) => (
               <option key={b} value={b}>
                 {b}
@@ -564,6 +567,23 @@ export function SubmitLocationStep({
             </div>
           </div>
         )}
+      </section>
+
+      <section>
+        <label htmlFor="report-purok" className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-brand-muted">
+          {t('Purok / sitio (optional)')}
+        </label>
+        <input
+          id="report-purok"
+          type="text"
+          value={purok}
+          onChange={(e) => setPurok(e.target.value)}
+          placeholder={t('Enter the purok name or number')}
+          className="w-full rounded-2xl border border-brand-line bg-white px-3.5 py-2.5 text-xs text-brand-navy shadow-xs placeholder:text-brand-muted focus:border-brand-blue focus:outline-none font-medium"
+        />
+        <p className="mt-1.5 text-[11px] text-brand-muted">
+          {t('Enter the purok as residents identify it. No verified purok boundary list is available yet.')}
+        </p>
       </section>
 
       <section>
@@ -598,6 +618,7 @@ export function SubmitReviewStep({
   noticedAt,
   description,
   barangay,
+  purok,
   pinnedLocation,
   landmark,
   pinSource,
@@ -668,6 +689,12 @@ export function SubmitReviewStep({
           <div className="flex items-start justify-between gap-3">
             <span className="shrink-0 text-brand-muted">{t('Barangay')}</span>
             <strong className="min-w-0 flex-1 break-words text-right text-brand-ink">{barangay}</strong>
+          </div>
+          <div className="flex items-start justify-between gap-3">
+            <span className="shrink-0 text-brand-muted">{t('Purok / sitio')}</span>
+            <strong className="min-w-0 flex-1 break-words text-right text-brand-ink">
+              {purok || t('Not provided')}
+            </strong>
           </div>
           <div className="flex items-start justify-between gap-3">
             <span className="shrink-0 text-brand-muted">{t('Pinned location')}</span>

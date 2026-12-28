@@ -193,6 +193,7 @@ export default function ResidentReportDetail({ reportId }) {
                   [t('Type'), t(report.outageType)],
                   [t('Noticed'), report.startedTime],
                   [t('Barangay'), report.barangay ? t('Brgy. {barangay}', { barangay: report.barangay }) : null],
+                  [t('Purok / sitio'), report.purok || null],
                   [t('Pinned location'), report.pinnedLocation || null],
                   [t('Landmark'), report.landmark || t('Not provided')],
                   [t('Location pin'), pinLabel(report, t)],

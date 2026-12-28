@@ -401,6 +401,7 @@ export default function StaffJobs() {
               {[
                 ['Reported by', reviewJob.residentName || t('Unknown resident')],
                 ['Barangay', reviewJob.barangay ? t('Brgy. {barangay}', { barangay: reviewJob.barangay }) : '—'],
+                ['Purok / sitio', reviewJob.purok || t('Not provided')],
                 ['Landmark', reviewJob.landmark || '—'],
                 ['Pinned location', reviewJob.pinnedLocation || '—'],
                 ['Priority', t(priorityLabels[reviewJob.priority] ?? 'Medium')],
