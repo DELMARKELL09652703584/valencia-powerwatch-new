@@ -252,9 +252,9 @@ export default function ResidentProfile() {
       </PortalHeader>
 
       {/* MAIN CONTENT AREA */}
-      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-md px-4 pb-32 pt-5 flex-1">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-md px-3.5 pb-32 pt-5 flex-1">
         {/* Page Title */}
-        <h1 className="portal-title mb-5">{t('Profile')}</h1>
+        <h1 className="portal-title mb-4">{t('Profile')}</h1>
 
         {/* USER PROFILE CARD */}
         <section
@@ -287,10 +287,10 @@ export default function ResidentProfile() {
               setPersonalForm({ name: user.name, email: user.email, phone: user.phone })
               setActiveModal('personal')
             }}
-            className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-brand-tint text-brand-blue transition-all hover:bg-brand-tint active:scale-95 cursor-pointer ml-2"
+            className="pw-interactive ml-2 grid size-10 shrink-0 place-items-center rounded-xl bg-brand-tint text-brand-blue hover:bg-[#dce3f8] cursor-pointer"
             aria-label={t('Edit profile')}
           >
-            <Pencil className="size-4.5" />
+            <Pencil className="size-4" aria-hidden="true" />
           </button>
         </section>
 

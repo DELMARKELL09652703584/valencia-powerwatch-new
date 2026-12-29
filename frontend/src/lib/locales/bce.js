@@ -908,4 +908,15 @@ export default {
   'Verified areas in Brgy. {barangay}': 'Mga beripikadong dapit sa Brgy. {barangay}',
   'Confirmed {purok} at your captured GPS pin. Drag the pin if you need to fine-tune.':
     'Gikumpirma ang {purok} sa imong nakuha nga GPS pin. I-drag lang ang pin kung kinahanglan i-adjust.',
+  'Selected {purok} in Brgy. {barangay}. Tap or drag the map pin to mark the exact house.':
+    'Napili ang {purok} sa Brgy. {barangay}. I-tap o i-drag ang pin sa mapa aron mamarkahan ang eksaktong balay.',
+  'Hide list': 'Tagoa ang listahan',
+  'Browse list ({count})': 'Tan-awa ang listahan ({count})',
+  'Recorded in Brgy. {barangay}': 'Narekord sa Brgy. {barangay}',
+  Sitio: 'Sitio',
+  Purok: 'Purok',
+  'Recorded Sitios & Villages': 'Mga Narekord nga Sitio ug Village',
+  'Recorded Purok numbers': 'Mga Narekord nga numero sa Purok',
+  'Provisional barangay list — confirm local spelling or purok number with your barangay if different.':
+    'Provisional nga listahan sa barangay — kumpirmaha sa inyong barangay kung lahi ang lokal nga spelling o numero sa purok.',
 }

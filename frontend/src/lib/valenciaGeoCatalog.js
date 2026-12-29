@@ -179,8 +179,8 @@ export const VERIFIED_VALENCIA_PLACES = [
   { name: 'Purok 2', label: 'Purok 2', barangay: 'Lilingayon', lat: 7.994242, lng: 124.968579 },
   { name: 'Cambangon', label: 'Cambangon', barangay: 'Lilingayon', lat: 7.994653, lng: 124.913247 },
   { name: 'Lower Lilingayon', label: 'Lower Lilingayon', barangay: 'Lilingayon', lat: 7.988201, lng: 124.988191 },
-  { name: 'Tagalawa', label: 'Tagalawa', barangay: 'Lilingayon', lat: 8.000645, lng: 124.905544 },
-  { name: 'Tandacol', label: 'Tandacol', barangay: 'Lilingayon', lat: 7.97815, lng: 124.932433 },
+  { name: 'Tagalawa', aliases: ['Tagolawa'], label: 'Tagalawa', barangay: 'Lilingayon', lat: 8.000645, lng: 124.905544 },
+  { name: 'Tandacol', aliases: ['Tandakol'], label: 'Tandacol', barangay: 'Lilingayon', lat: 7.97815, lng: 124.932433 },
 
   // Lourdes
   { name: 'Purok 1', label: 'Purok 1', barangay: 'Lourdes', lat: 7.895169, lng: 124.951587 },
@@ -192,18 +192,18 @@ export const VERIFIED_VALENCIA_PLACES = [
   // Lumbo
   { name: 'Purok 3', label: 'Purok 3', barangay: 'Lumbo', lat: 7.895503, lng: 125.075532 },
   { name: 'Edlimar', label: 'Edlimar', barangay: 'Lumbo', lat: 7.891124, lng: 125.07158 },
-  { name: 'Liloan', label: 'Liloan', barangay: 'Lumbo', lat: 7.882584, lng: 125.087748 },
-  { name: 'Sinalayan', label: 'Sinalayan', barangay: 'Lumbo', lat: 7.846219, lng: 125.07868 },
+  { name: 'Liloan', aliases: ['Lilo-an'], label: 'Liloan', barangay: 'Lumbo', lat: 7.882584, lng: 125.087748 },
+  { name: 'Sinalayan', aliases: ['Sinanlayan'], label: 'Sinalayan', barangay: 'Lumbo', lat: 7.846219, lng: 125.07868 },
   { name: 'Sugarland', label: 'Sugarland', barangay: 'Lumbo', lat: 7.888996, lng: 125.081715 },
   { name: 'Valencia Estates', label: 'Valencia Estates', barangay: 'Lumbo', lat: 7.889354, lng: 125.071008 },
 
   // Lurugan
   { name: 'Puerta', label: 'Puerta', barangay: 'Lurugan', lat: 7.985543, lng: 125.035151 },
-  { name: 'Ulaligan', label: 'Ulaligan', barangay: 'Lurugan', lat: 7.938491, lng: 125.001306 },
-  { name: 'Kilangi', label: 'Kilangi', barangay: 'Lurugan', lat: 7.960006, lng: 125.026301 },
+  { name: 'Ulaligan', aliases: ['Olaligan'], label: 'Ulaligan', barangay: 'Lurugan', lat: 7.938491, lng: 125.001306 },
+  { name: 'Kilangi', aliases: ['Kilang'], label: 'Kilangi', barangay: 'Lurugan', lat: 7.960006, lng: 125.026301 },
 
   // Mailag
-  { name: 'Dabongdabong', label: 'Dabongdabong', barangay: 'Mailag', lat: 7.972586, lng: 125.116331 },
+  { name: 'Dabongdabong', aliases: ['Dabong-Dabong', 'Dabong Dabong'], label: 'Dabongdabong', barangay: 'Mailag', lat: 7.972586, lng: 125.116331 },
   { name: 'Purok 9', label: 'Purok 9', barangay: 'Mailag', lat: 7.965377, lng: 125.112769 },
 
   // Mt. Nebo
@@ -234,7 +234,7 @@ export const VERIFIED_VALENCIA_PLACES = [
   { name: 'San Vicente', label: 'San Vicente', barangay: 'Tongantongan', lat: 7.914249, lng: 125.189193 },
 
   // Tugaya
-  { name: 'Migtukwan', label: 'Migtukwan', barangay: 'Tugaya', lat: 7.916514, lng: 125.001774 },
+  { name: 'Migtukwan', aliases: ['Migtugwan'], label: 'Migtukwan', barangay: 'Tugaya', lat: 7.916514, lng: 125.001774 },
 ]
 
 // Alternate spellings returned by OSM Nominatim or legacy portal records.

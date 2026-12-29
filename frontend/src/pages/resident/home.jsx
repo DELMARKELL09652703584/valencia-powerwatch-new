@@ -87,15 +87,18 @@ export default function ResidentHome() {
         <BellLink />
       </PortalHeader>
 
-      <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-3 pb-32 pt-5 sm:px-5 sm:pt-7 md:pb-10">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-3.5 pb-32 pt-5 sm:px-5 sm:pt-7 md:pb-10">
         <div className="pw-fade-up mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 className="portal-title">{t('Power updates')}</h1>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-line bg-white px-3 py-1 text-xs font-semibold text-brand-navy shadow-2xs">
-            <span className="size-1.5 rounded-full bg-brand-blue" aria-hidden="true" />
-            {homeAddress ? `${t('Home barangay')}: ${homeAddress}` : t('Set your home barangay in your profile.')}
-          </span>
+          <a
+            href="/community/profile"
+            className="pw-interactive inline-flex min-h-8 items-center gap-1.5 rounded-full border border-brand-line bg-white px-3 py-1 text-xs font-semibold text-brand-navy shadow-2xs no-underline hover:border-brand-blue/35 hover:bg-brand-tint/40"
+          >
+            <span className="size-2 rounded-full bg-brand-blue" aria-hidden="true" />
+            <span>{homeAddress ? `${t('Home barangay')}: ${homeAddress}` : t('Set your home barangay in your profile.')}</span>
+          </a>
         </div>
 
         <div className="pw-fade-up pw-stagger-1">

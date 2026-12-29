@@ -222,11 +222,11 @@ export default function ResidentNotifications() {
     <div className="min-h-screen bg-brand-paper text-brand-navy">
       <PortalHeader />
 
-      <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-3 pb-32 pt-5 sm:px-5 sm:pt-8 md:pb-10">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-3.5 pb-32 pt-5 sm:px-5 sm:pt-7 md:pb-10">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="portal-title">{t('Notifications')}</h1>
-            <p className="mt-1 text-[11px] leading-4 text-brand-muted sm:mt-2 sm:text-sm sm:leading-6">{t('Report updates, outage alerts and advisories.')}</p>
+            <p className="mt-1 text-xs leading-relaxed text-brand-muted sm:text-sm">{t('Report updates, outage alerts and advisories.')}</p>
           </div>
           <button
             type="button"
@@ -269,19 +269,19 @@ export default function ResidentNotifications() {
             const Icon = item.icon
             const card = (
               <>
-                <span className={`grid size-10 shrink-0 place-items-center rounded-xl transition-colors duration-200 ${item.read ? 'bg-[#e5e9f6] text-brand-muted' : 'bg-[#fff1a8] text-brand-warning'}`}>
-                  <Icon className="size-5" />
+                <span className={`grid size-10 shrink-0 place-items-center rounded-xl transition-colors duration-200 ${item.read ? 'bg-brand-tint text-brand-blue/80' : 'bg-[#fff1a8] text-brand-warning'}`}>
+                  <Icon className="size-5" aria-hidden="true" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-extrabold text-brand-navy">{item.title}</span>
-                  <span className="mt-0.5 block text-xs leading-5 text-brand-muted">{item.body}</span>
-                  <span className="mt-1 block text-[10px] font-semibold text-brand-muted">{timeAgo(item.when, locale, t)}</span>
+                  <span className="block text-sm font-bold text-brand-navy">{item.title}</span>
+                  <span className="mt-0.5 block text-xs leading-relaxed text-brand-muted">{item.body}</span>
+                  <span className="mt-1.5 block text-[11px] font-semibold text-brand-muted">{timeAgo(item.when, locale, t)}</span>
                 </span>
-                {!item.read && <span className="size-2 shrink-0 rounded-full bg-brand-blue" aria-label={t('Unread')} />}
+                {!item.read && <span className="mt-1.5 size-2.5 shrink-0 rounded-full bg-brand-blue" aria-label={t('Unread')} />}
               </>
             )
             const delayStyle = { animationDelay: `${Math.min(index, 5) * 45}ms` }
-            const className = 'pw-fade-up flex items-start gap-3 rounded-2xl border border-brand-line bg-white p-3.5 shadow-[0_6px_18px_rgba(23,43,104,0.04)] sm:p-5'
+            const className = `pw-card pw-fade-up flex items-start gap-3 p-4 sm:p-5 ${!item.read ? 'border-brand-blue/30 bg-[#f9fbff]' : ''}`
             return item.href
               ? <a key={item.id} href={item.href} style={delayStyle} onClick={() => handleOpenItem(item)} className={`${className} pw-card-interactive no-underline`}>{card}</a>
               : <article key={item.id} style={delayStyle} className={className}>{card}</article>

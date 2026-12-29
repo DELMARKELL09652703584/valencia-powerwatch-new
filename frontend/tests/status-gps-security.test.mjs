@@ -12,13 +12,16 @@ import {
 import { formatErrorMessage, formatLocationError } from '../src/lib/errors.js'
 import { evaluateGpsState } from '../src/lib/gpsStatus.js'
 import {
+  BARANGAY_PUROK_DIRECTORY,
   VALENCIA_CENTER,
   VERIFIED_VALENCIA_PLACES,
   barangayCenters,
   composeConfirmedPinnedLocation,
+  findDirectoryPlaceMatch,
   findNearestBarangay,
   findVerifiedPlaceMatch,
   formatReverseGeocodeAddress,
+  getBarangayDirectoryOptions,
   isWithinValenciaBounds,
   resolveBarangayCenter,
   resolveLocationFromCoordinates,
@@ -125,8 +128,16 @@ test('Valencia City place search and reverse-geocode fallback locate all 31 bara
     fetchImpl: null,
   })
   assert.equal(offlinePurok.barangay, 'Bagontaas')
-  assert.equal(offlinePurok.source, 'catalog')
+  assert.equal(offlinePurok.source, 'directory')
   assert.match(offlinePurok.label, /Purok 5/)
+
+  const unrecordedPurok = await searchValenciaLocation('Purok 99, Bagontaas', {
+    fallbackBarangay: 'Guinoyuran',
+    fetchImpl: null,
+  })
+  assert.equal(unrecordedPurok.barangay, 'Bagontaas')
+  assert.equal(unrecordedPurok.source, 'catalog')
+  assert.match(unrecordedPurok.label, /Purok 99/)
 
   const onlineHit = await searchValenciaLocation('Purok 3, Poblacion', {
     fallbackBarangay: 'Guinoyuran',
@@ -250,6 +261,38 @@ test('Valencia City place search and reverse-geocode fallback locate all 31 bara
   assert.equal(nabagoGps.barangay, 'Nabag-o')
   assert.equal(nabagoGps.purok, '')
   assert.equal(nabagoGps.unverifiedReason, 'unverified_area')
+
+  // 7) Complete 31-barangay Purok & Sitio directory coverage + alternate spelling resolution
+  assert.equal(Object.keys(BARANGAY_PUROK_DIRECTORY).length, 31)
+  for (const brgyName of valenciaBarangays) {
+    const dir = getBarangayDirectoryOptions(brgyName)
+    assert.ok(dir.totalCount > 0, `${brgyName} must have recorded purok/sitio entries`)
+  }
+  assert.deepEqual(findDirectoryPlaceMatch('Kalimonda, Sugod'), {
+    barangay: 'Sugod',
+    label: 'Sitio Kalimonda',
+    kind: 'sitio',
+  })
+  assert.deepEqual(findDirectoryPlaceMatch('Sitio Dumagook', 'Sinabuagan'), {
+    barangay: 'Sinabuagan',
+    label: 'Sitio Dumagook',
+    kind: 'sitio',
+  })
+  const kalimondaSearch = await searchValenciaLocation('Kalimonda, Sugod', {
+    fallbackBarangay: 'Guinoyuran',
+    fetchImpl: null,
+  })
+  assert.equal(kalimondaSearch.barangay, 'Sugod')
+  assert.equal(kalimondaSearch.purok, 'Sitio Kalimonda')
+  assert.equal(kalimondaSearch.source, 'directory')
+
+  const migtugwanSearch = await searchValenciaLocation('Migtugwan, Tugaya', { fetchImpl: null })
+  assert.equal(migtugwanSearch.barangay, 'Tugaya')
+  assert.equal(migtugwanSearch.source, 'verified-osm')
+
+  const dabongSearch = await searchValenciaLocation('Sitio Dabong-Dabong, Mailag', { fetchImpl: null })
+  assert.equal(dabongSearch.barangay, 'Mailag')
+  assert.equal(dabongSearch.source, 'verified-osm')
 
   for (const place of VERIFIED_VALENCIA_PLACES) {
     assert.equal(isWithinValenciaBounds(place.lat, place.lng), true, `${place.label} inside bounds`)

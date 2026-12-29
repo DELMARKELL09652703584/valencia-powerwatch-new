@@ -906,4 +906,15 @@ export default {
   'Verified areas in Brgy. {barangay}': 'Mga beripikadong lugar sa Brgy. {barangay}',
   'Confirmed {purok} at your captured GPS pin. Drag the pin if you need to fine-tune.':
     'Nakumpirma ang {purok} sa nakuha mong GPS pin. I-drag ang pin kung kailangang ayusin.',
+  'Selected {purok} in Brgy. {barangay}. Tap or drag the map pin to mark the exact house.':
+    'Napili ang {purok} sa Brgy. {barangay}. I-tap o i-drag ang pin sa mapa upang markahan ang eksaktong bahay.',
+  'Hide list': 'Itago ang listahan',
+  'Browse list ({count})': 'Tingnan ang listahan ({count})',
+  'Recorded in Brgy. {barangay}': 'Naitala sa Brgy. {barangay}',
+  Sitio: 'Sitio',
+  Purok: 'Purok',
+  'Recorded Sitios & Villages': 'Mga Naitalang Sitio at Village',
+  'Recorded Purok numbers': 'Mga Naitalang numero ng Purok',
+  'Provisional barangay list — confirm local spelling or purok number with your barangay if different.':
+    'Pansamantalang listahan ng barangay — kumpirmahin sa inyong barangay kung iba ang lokal na baybay o numero ng purok.',
 }

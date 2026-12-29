@@ -15,17 +15,19 @@ export function ScheduleCard({ schedule, style }) {
   const day = Number.isNaN(date.getTime()) ? schedule.date : String(date.getDate())
 
   return (
-    <article style={style} className="pw-card pw-fade-up flex items-center gap-3 p-2.5 sm:p-3.5">
-      <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#e5e9f6] text-center text-brand-blue sm:size-12">
-        <span className="block text-[8px] font-extrabold leading-none tracking-[.08em]">{month}</span>
-        <strong className="block text-base font-extrabold leading-4">{day}</strong>
+    <article style={style} className="pw-card pw-fade-up flex items-center gap-3.5 p-3.5 sm:p-4">
+      <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-brand-tint text-center text-brand-blue">
+        <span className="block text-[10px] font-bold leading-none tracking-[.06em]">{month}</span>
+        <strong className="block text-base font-extrabold leading-tight tabular-nums">{day}</strong>
       </div>
-      <div className="min-w-0">
-        <h3 className="truncate text-[11px] font-extrabold text-brand-navy sm:text-sm">{schedule.title || t('Scheduled outage')}</h3>
-        <p className="mt-0.5 truncate text-[10px] text-brand-muted sm:text-xs">{schedule.barangay ? t('Brgy. {barangay}', { barangay: schedule.barangay }) : t('Multiple barangays')} · {schedule.timeLabel}</p>
-        <p className="mt-0.5 truncate text-[10px] text-brand-muted sm:text-xs">{schedule.type}</p>
+      <div className="min-w-0 flex-1">
+        <h3 className="truncate text-sm font-bold text-brand-navy">{schedule.title || t('Scheduled outage')}</h3>
+        <p className="mt-0.5 truncate text-xs font-medium text-brand-muted">
+          {schedule.barangay ? t('Brgy. {barangay}', { barangay: schedule.barangay }) : t('Multiple barangays')} · {schedule.timeLabel}
+        </p>
+        <p className="mt-0.5 truncate text-[11px] font-semibold text-brand-blue">{schedule.type}</p>
         {schedule.description && (
-          <p className="mt-0.5 line-clamp-2 text-[10px] leading-4 text-brand-muted sm:text-xs">{schedule.description}</p>
+          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-brand-muted">{schedule.description}</p>
         )}
       </div>
     </article>
@@ -70,10 +72,10 @@ export default function ResidentSchedules() {
         <BellLink />
       </PortalHeader>
 
-      <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-3 pb-32 pt-5 sm:px-5 sm:pt-8 md:pb-10">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-3.5 pb-32 pt-5 sm:px-5 sm:pt-7 md:pb-10">
         <div className="mb-4">
           <h1 className="portal-title">{t('Scheduled outages')}</h1>
-          <p className="mt-1 text-[11px] leading-4 text-brand-muted sm:mt-2 sm:text-sm sm:leading-6">{t('Planned maintenance published by the utility in your area.')}</p>
+          <p className="mt-1 text-xs leading-relaxed text-brand-muted sm:text-sm">{t('Planned maintenance published by the utility in your area.')}</p>
         </div>
 
         <div className="space-y-2.5 sm:space-y-3">

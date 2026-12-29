@@ -88,21 +88,21 @@ export function ExpandedLocationModal({
       aria-modal="true"
       aria-labelledby="expanded-map-title"
     >
-      <header className="flex items-center justify-between border-b border-brand-line bg-white px-4 py-3">
-        <div>
-          <h2 id="expanded-map-title" className="text-sm font-extrabold text-brand-navy">
+      <header className="flex items-center justify-between gap-3 border-b border-brand-line bg-white/95 px-4 py-3 backdrop-blur-lg">
+        <div className="min-w-0">
+          <h2 id="expanded-map-title" className="truncate text-sm font-bold text-brand-navy">
             {t('Pick the report location')}
           </h2>
-          <p className="text-[11px] text-brand-muted">{t('Tap the map, drag the pin, or search Barangay / Purok.')}</p>
+          <p className="truncate text-xs text-brand-muted">{t('Tap the map, drag the pin, or search Barangay / Purok.')}</p>
         </div>
         <button
           ref={closeMapButtonRef}
           type="button"
           onClick={onClose}
           aria-label={t('Close expanded map')}
-          className="grid size-9 place-items-center rounded-xl border border-brand-line bg-white text-brand-muted cursor-pointer"
+          className="pw-interactive grid size-9 shrink-0 place-items-center rounded-xl border border-brand-line bg-white text-brand-navy hover:bg-brand-paper cursor-pointer"
         >
-          <X className="size-4.5" />
+          <X className="size-4.5" aria-hidden="true" />
         </button>
       </header>
 
@@ -110,7 +110,7 @@ export function ExpandedLocationModal({
         <SubmitLocationMap pin={pinPosition} onPick={onPickPin} mapRef={expandedMapRef} expanded />
       </div>
 
-      <div className="space-y-2 border-t border-brand-line bg-white p-4">
+      <div className="space-y-2.5 rounded-t-3xl border-t border-brand-line bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] shadow-[0_-10px_30px_rgba(20,38,92,0.12)]">
         <form onSubmit={handleSearch} className="flex items-center gap-2">
           <input
             type="text"
@@ -118,27 +118,36 @@ export function ExpandedLocationModal({
             onChange={(event) => setPinnedLocation?.(event.target.value)}
             placeholder={t('Search Barangay, Purok, or street…')}
             aria-label={t('Search Barangay, Purok, or street')}
-            className="min-w-0 flex-1 rounded-xl border border-brand-line bg-brand-paper px-3 py-2 text-xs font-medium text-brand-navy placeholder:text-brand-muted focus:border-brand-blue focus:bg-white focus:outline-none"
+            className="min-h-11 min-w-0 flex-1 rounded-xl border border-brand-line bg-brand-paper/60 px-3.5 py-2 text-sm font-medium text-brand-navy placeholder:text-brand-muted focus:border-brand-blue focus:bg-white focus:ring-2 focus:ring-brand-blue/15 focus:outline-none"
           />
           <button
             type="submit"
             disabled={isSearchingPlace}
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-brand-blue px-3 text-xs font-bold text-white shadow-xs hover:bg-brand-navy cursor-pointer disabled:opacity-60"
+            className="pw-interactive inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-brand-blue px-3.5 text-xs font-bold text-white shadow-xs hover:bg-brand-navy cursor-pointer disabled:opacity-60"
           >
-            <Search className={`size-3.5 ${isSearchingPlace ? 'animate-pulse' : ''}`} />
+            <Search className={`size-3.5 ${isSearchingPlace ? 'animate-pulse' : ''}`} aria-hidden="true" />
             <span>{isSearchingPlace ? t('Locating…') : t('Locate')}</span>
           </button>
         </form>
 
-        <button
-          type="button"
-          onClick={onUseCurrentLocation}
-          disabled={isLocating}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-brand-line bg-white text-xs font-bold text-brand-blue shadow-xs hover:bg-brand-paper active:scale-[0.99] transition-all cursor-pointer disabled:cursor-wait disabled:opacity-70"
-        >
-          <LocateFixed className={`size-4 ${isLocating ? 'animate-spin' : ''}`} />
-          <span>{isLocating ? t('Locating…') : t('Use my current location')}</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onUseCurrentLocation}
+            disabled={isLocating}
+            className="pw-interactive flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-brand-blue/25 bg-brand-tint/60 px-3 text-xs font-bold text-brand-blue hover:bg-brand-tint cursor-pointer disabled:cursor-wait disabled:opacity-70"
+          >
+            <LocateFixed className={`size-4 ${isLocating ? 'animate-spin' : ''}`} aria-hidden="true" />
+            <span>{isLocating ? t('Locating…') : t('Use my current location')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="pw-interactive min-h-11 shrink-0 rounded-xl bg-brand-navy px-4 text-xs font-bold text-white shadow-xs hover:bg-brand-blue cursor-pointer"
+          >
+            {t('Done')}
+          </button>
+        </div>
         <GpsStatusBanner
           hasFix={pinSource === 'gps' && Boolean(coordinates)}
           accuracy={coordinates?.accuracy}
@@ -149,12 +158,12 @@ export function ExpandedLocationModal({
           compact
         />
         {locationMessage && (
-          <p className={`break-words text-[11px] leading-relaxed ${isLocationError ? 'text-brand-warning' : 'text-[#137a48]'}`}>
+          <p className={`break-words text-xs font-medium leading-relaxed ${isLocationError ? 'text-brand-warning' : 'text-[#137a48]'}`}>
             {locationMessage}
           </p>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-brand-muted">
-          <span>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-brand-line/70 pt-2 text-[11px] text-brand-muted">
+          <span className="tabular-nums">
             {t('Pin: {lat}, {lng}', { lat: pinPosition.lat.toFixed(5), lng: pinPosition.lng.toFixed(5) })}
           </span>
           <span className="font-semibold text-brand-navy">

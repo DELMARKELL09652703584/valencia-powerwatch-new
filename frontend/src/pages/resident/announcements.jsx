@@ -67,10 +67,10 @@ export default function ResidentAnnouncements() {
         <BellLink />
       </PortalHeader>
 
-      <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-3 pb-32 pt-5 sm:px-5 sm:pt-8 md:pb-10">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-3.5 pb-32 pt-5 sm:px-5 sm:pt-7 md:pb-10">
         <div className="mb-4">
           <h1 className="portal-title">{t('Advisories')}</h1>
-          <p className="mt-1 text-[11px] leading-4 text-brand-muted sm:mt-2 sm:text-sm sm:leading-6">{t('Official announcements, maintenance and restoration information.')}</p>
+          <p className="mt-1 text-xs leading-relaxed text-brand-muted sm:text-sm">{t('Official announcements, maintenance and restoration information.')}</p>
         </div>
 
         <div className="space-y-2.5 sm:space-y-3">
@@ -111,13 +111,13 @@ export default function ResidentAnnouncements() {
           {!isLoading && !loadError && announcements.map((item, index) => {
             const meta = categoryMeta[item.category] ?? categoryMeta.general
             return (
-              <article key={item.id} style={{ animationDelay: `${Math.min(index, 5) * 45}ms` }} className="pw-card pw-fade-up p-3.5 sm:p-5">
+              <article key={item.id} style={{ animationDelay: `${Math.min(index, 5) * 45}ms` }} className="pw-card pw-fade-up p-4 sm:p-5">
                 <div className="flex items-start justify-between gap-3">
-                  <h2 className="min-w-0 text-sm font-extrabold leading-tight break-words text-brand-navy sm:text-base">{item.title}</h2>
-                  <Badge variant="secondary" className={`text-[10px] font-bold ${meta.badge}`}>{t(meta.label)}</Badge>
+                  <h2 className="min-w-0 text-sm font-bold leading-snug break-words text-brand-navy sm:text-base">{item.title}</h2>
+                  <Badge variant="secondary" className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${meta.badge}`}>{t(meta.label)}</Badge>
                 </div>
-                <p className="mt-2 text-xs leading-5 break-words whitespace-pre-line text-brand-muted sm:text-sm">{item.body}</p>
-                <p className="mt-2 text-[10px] font-semibold text-brand-muted sm:text-xs">
+                <p className="mt-2 text-xs leading-relaxed break-words whitespace-pre-line text-brand-muted sm:text-sm">{item.body}</p>
+                <p className="mt-2.5 border-t border-brand-line/70 pt-2 text-[11px] font-semibold text-brand-muted">
                   {item.barangay ? `${t('Brgy. {barangay}', { barangay: item.barangay })} · ` : ''}{formatDate(item.publishedAt, locale)}
                 </p>
               </article>

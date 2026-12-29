@@ -39,13 +39,19 @@ function ReportCard({ report, onDismissOffline, style }) {
             <ReportStatusBadge tone={report.tone} status={report.status} />
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-medium text-brand-muted sm:text-xs">
-          <span className="inline-flex items-center gap-1"><MapPin className="size-3 text-brand-blue" aria-hidden="true" />{t('Brgy. {barangay}', { barangay: report.barangay })}</span>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-brand-muted">
+          <span className="inline-flex items-center gap-1">
+            <MapPin className="size-3.5 shrink-0 text-brand-blue" aria-hidden="true" />
+            {t('Brgy. {barangay}', { barangay: report.barangay })}
+            {report.pinnedLocation && !String(report.pinnedLocation).toLowerCase().startsWith(`brgy. ${String(report.barangay || '').toLowerCase()}`)
+              ? ` · ${report.pinnedLocation}`
+              : ''}
+          </span>
           <span>·</span>
           <span className="tabular-nums">{new Date(report.createdAt).toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
         </div>
       </div>
-      <p className="mt-3 max-w-[48ch] text-[11px] leading-4 text-brand-muted sm:text-sm sm:leading-6">
+      <p className="mt-2.5 max-w-[48ch] text-xs leading-5 text-brand-muted sm:text-sm sm:leading-6">
         {t('Reported at {time}. {summary}', { time, summary })}
       </p>
       {report.isOfflinePending && (
@@ -82,11 +88,11 @@ function ReportCard({ report, onDismissOffline, style }) {
           <span>{t('Linked to an existing report in your area — crews are coordinating one response.')}</span>
         </p>
       )}
-      <ReportTimeline progress={report.progress} />
-      <div className="mt-3 flex items-center justify-between border-t border-brand-line pt-2.5">
-        <span className="text-[9px] font-semibold tracking-[.04em] text-brand-muted sm:text-[11px]">{report.id}</span>
-        <a href={`/community/reports/${report.id}`} className="pw-interactive inline-flex min-h-11 items-center gap-0.5 rounded-lg px-2 text-xs font-bold text-brand-blue no-underline hover:bg-brand-tint/60 hover:text-brand-navy">
-          {t('View details')} <ChevronRight className="size-3" aria-hidden="true" />
+      <ReportTimeline progress={report.progress} tone={report.tone} />
+      <div className="mt-3 flex items-center justify-between border-t border-brand-line/80 pt-2.5">
+        <span className="text-[11px] font-semibold tracking-[.03em] text-brand-muted tabular-nums">{report.id}</span>
+        <a href={`/community/reports/${report.id}`} className="pw-interactive inline-flex min-h-10 items-center gap-1 rounded-xl bg-brand-tint/60 px-3 text-xs font-bold text-brand-blue no-underline hover:bg-brand-tint hover:text-brand-navy">
+          {t('View details')} <ChevronRight className="size-3.5" aria-hidden="true" />
         </a>
       </div>
     </article>
@@ -162,19 +168,19 @@ export default function ResidentReports() {
         <BellLink />
       </PortalHeader>
 
-      <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-3 pb-32 pt-5 sm:px-5 sm:pt-8 md:pb-10">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-3.5 pb-32 pt-5 sm:px-5 sm:pt-7 md:pb-10">
         <div className="mb-4">
           <h1 className="portal-title">{t('My Reports')}</h1>
-          <p className="mt-1 text-sm leading-6 text-brand-muted">{t('Track your submitted reports and their status.')}</p>
+          <p className="mt-1 text-xs leading-relaxed text-brand-muted sm:text-sm">{t('Track your submitted reports and their status.')}</p>
         </div>
 
-        <div className="mb-3 grid grid-cols-3 gap-2.5 sm:mb-5 sm:gap-3">
+        <div className="mb-4 grid grid-cols-3 gap-2.5 sm:gap-3">
           {[
             [String(reports.length), 'Total', 'text-brand-navy'],
             [String(activeCount), 'Active', 'text-brand-blue'],
             [String(resolvedCount), 'Resolved', 'text-[#137a48]'],
           ].map(([value, label, color], index) => (
-            <div key={label} style={{ animationDelay: `${index * 55}ms` }} className="pw-card pw-fade-up px-3 py-2.5 sm:px-4 sm:py-3">
+            <div key={label} style={{ animationDelay: `${index * 55}ms` }} className="pw-card pw-fade-up px-3.5 py-3">
               <strong className={`block text-xl font-bold leading-none tabular-nums ${color}`}>{value}</strong>
               <span className="mt-1.5 block text-xs font-semibold text-brand-muted">{t(label)}</span>
             </div>
@@ -184,19 +190,19 @@ export default function ResidentReports() {
         <ReportOutageLink />
 
         <section aria-labelledby="report-history-heading">
-          <div className="mb-2 flex items-center justify-between gap-3 sm:mb-3">
-            <h2 id="report-history-heading" className="text-base font-extrabold tracking-[-.02em] text-brand-navy sm:text-lg">{t('Report history')}</h2>
-            <span className="text-[10px] font-semibold text-brand-muted sm:text-xs">{isLoading ? t('Loading…') : loadError ? t('Unavailable') : t('{count} reports', { count: visibleReports.length })}</span>
+          <div className="mb-2.5 flex items-center justify-between gap-3">
+            <h2 id="report-history-heading" className="text-sm font-bold tracking-[-0.015em] text-brand-navy sm:text-base">{t('Report history')}</h2>
+            <span className="text-xs font-semibold text-brand-muted">{isLoading ? t('Loading…') : loadError ? t('Unavailable') : t('{count} reports', { count: visibleReports.length })}</span>
           </div>
-          <label className="mb-2 flex min-h-12 items-center gap-2 rounded-xl border border-brand-line bg-white px-3 text-sm text-brand-muted focus-within:border-brand-blue focus-within:ring-2 focus-within:ring-brand-blue/20 sm:mb-3">
-            <Search className="size-3.5 sm:size-4" aria-hidden="true" />
+          <label className="mb-3 flex min-h-11 items-center gap-2.5 rounded-2xl border border-brand-line bg-white px-3.5 text-sm text-brand-muted shadow-2xs focus-within:border-brand-blue focus-within:ring-2 focus-within:ring-brand-blue/15">
+            <Search className="size-4 shrink-0" aria-hidden="true" />
             <span className="sr-only">{t('Search reports')}</span>
-            <input className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-brand-muted" type="search" placeholder={t('Search by place or report ID')} value={query} onChange={(event) => setQuery(event.target.value)} />
+            <input className="min-w-0 flex-1 bg-transparent text-sm text-brand-navy outline-none placeholder:text-brand-muted" type="search" placeholder={t('Search by place or report ID')} value={query} onChange={(event) => setQuery(event.target.value)} />
           </label>
-          <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1 sm:gap-2">
+          <div className="mb-3.5 flex gap-1.5 overflow-x-auto pb-1 scrollbar-none sm:gap-2">
             {filters.map(({ label, matches }) => {
               const count = reports.filter(matches).length
-              return <button key={label} type="button" aria-pressed={filter === label} onClick={() => setFilter(label)} className={`pw-interactive min-h-11 shrink-0 rounded-full px-3 py-2 text-xs font-bold cursor-pointer ${filter === label ? 'bg-brand-blue text-white shadow-xs' : 'border border-brand-line bg-white text-brand-muted hover:border-brand-blue/35 hover:text-brand-navy'}`}>{t(label)} <span className="opacity-80">{count}</span></button>
+              return <button key={label} type="button" aria-pressed={filter === label} onClick={() => setFilter(label)} className={`pw-interactive min-h-10 shrink-0 rounded-full px-3.5 py-2 text-xs font-bold cursor-pointer ${filter === label ? 'bg-brand-blue text-white shadow-xs' : 'border border-brand-line bg-white text-brand-muted hover:border-brand-blue/35 hover:text-brand-navy'}`}>{t(label)} <span className="opacity-80">{count}</span></button>
             })}
           </div>
 

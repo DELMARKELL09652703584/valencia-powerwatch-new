@@ -331,27 +331,27 @@ export default function ResidentMap() {
               type="button"
               onClick={() => setFilter(filter === 'active' ? 'all' : 'active')}
               aria-pressed={filter === 'active'}
-              className={`pw-interactive inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold shadow-sm cursor-pointer whitespace-nowrap ${filter === 'active' ? 'bg-brand-blue text-white' : 'bg-white border border-brand-line text-brand-navy hover:bg-brand-paper'}`}
+              className={`pw-interactive inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-sm cursor-pointer whitespace-nowrap ${filter === 'active' ? 'bg-brand-blue text-white' : 'bg-white/95 border border-brand-line text-brand-navy hover:bg-brand-paper'}`}
             >
-              <Zap className="size-3.5 fill-brand-yellow text-brand-yellow" />
+              <Zap className="size-3.5 fill-brand-yellow text-brand-yellow" aria-hidden="true" />
               <span>{t('Active {count}', { count: activeCount })}</span>
             </button>
             <button
               type="button"
               onClick={() => setFilter(filter === 'scheduled' ? 'all' : 'scheduled')}
               aria-pressed={filter === 'scheduled'}
-              className={`pw-interactive inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold shadow-sm cursor-pointer whitespace-nowrap ${filter === 'scheduled' ? 'bg-brand-blue text-white' : 'bg-white border border-brand-line text-brand-navy hover:bg-brand-paper'}`}
+              className={`pw-interactive inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-sm cursor-pointer whitespace-nowrap ${filter === 'scheduled' ? 'bg-brand-blue text-white' : 'bg-white/95 border border-brand-line text-brand-navy hover:bg-brand-paper'}`}
             >
-              <Calendar className="size-3.5 text-brand-blue" />
+              <Calendar className={`size-3.5 ${filter === 'scheduled' ? 'text-brand-yellow' : 'text-brand-blue'}`} aria-hidden="true" />
               <span>{t('Scheduled {count}', { count: scheduledCount })}</span>
             </button>
             <button
               type="button"
               onClick={() => setFilter(filter === 'resolved' ? 'all' : 'resolved')}
               aria-pressed={filter === 'resolved'}
-              className={`pw-interactive inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold shadow-sm cursor-pointer whitespace-nowrap ${filter === 'resolved' ? 'bg-brand-blue text-white' : 'bg-white border border-brand-line text-brand-navy hover:bg-brand-paper'}`}
+              className={`pw-interactive inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-sm cursor-pointer whitespace-nowrap ${filter === 'resolved' ? 'bg-brand-blue text-white' : 'bg-white/95 border border-brand-line text-brand-navy hover:bg-brand-paper'}`}
             >
-              <Check className="size-3.5 text-[#137a48]" />
+              <Check className={`size-3.5 ${filter === 'resolved' ? 'text-emerald-300' : 'text-[#137a48]'}`} aria-hidden="true" />
               <span>{t('Resolved {count}', { count: resolvedCount })}</span>
             </button>
           </div>

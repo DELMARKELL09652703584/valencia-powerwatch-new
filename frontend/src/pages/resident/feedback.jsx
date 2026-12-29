@@ -74,10 +74,10 @@ export default function ResidentFeedback() {
         <BellLink />
       </PortalHeader>
 
-      <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-3 pb-32 pt-5 sm:px-5 sm:pt-8 md:pb-10">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-3.5 pb-32 pt-5 sm:px-5 sm:pt-7 md:pb-10">
         <div className="mb-4">
           <h1 className="portal-title">{t('Feedback')}</h1>
-          <p className="mt-1 text-[11px] leading-4 text-brand-muted sm:mt-2 sm:text-sm sm:leading-6">{t('Rate your experience and help the response team improve.')}</p>
+          <p className="mt-1 text-xs leading-relaxed text-brand-muted sm:text-sm">{t('Rate your experience and help the response team improve.')}</p>
         </div>
 
         {submitted ? (
@@ -135,7 +135,7 @@ export default function ResidentFeedback() {
             </section>
 
             <section className="pw-card p-4 sm:p-5">
-              <label htmlFor="feedback-message" className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-brand-muted">
+              <label htmlFor="feedback-message" className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-brand-muted">
                 {t('Comments (optional)')}
               </label>
               <textarea
@@ -144,18 +144,18 @@ export default function ResidentFeedback() {
                 value={message}
                 onChange={(event) => setMessage(event.target.value)}
                 placeholder={t('Tell us what went well or what we should fix')}
-                className="w-full rounded-2xl border border-brand-line bg-white p-3.5 text-xs text-brand-ink placeholder:text-brand-muted focus:border-brand-blue focus:outline-none"
+                className="w-full rounded-xl border border-brand-line bg-brand-paper/45 p-3.5 text-sm text-brand-ink placeholder:text-brand-muted focus:border-brand-blue focus:bg-white focus:ring-2 focus:ring-brand-blue/15 focus:outline-none"
               />
             </section>
 
-            {status && <p role="alert" className="text-xs font-semibold text-[#b42318]">{t(status)}</p>}
+            {status && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-[#b42318]">{t(status)}</p>}
 
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-blue px-4 text-xs font-bold text-white shadow-[0_7px_16px_rgba(36,68,154,0.2)] transition-transform hover:-translate-y-0.5 disabled:cursor-wait disabled:opacity-60 cursor-pointer"
+              className="pw-interactive flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand-blue px-4 text-sm font-bold text-white shadow-[0_6px_16px_-4px_rgba(36,68,154,0.34)] hover:bg-brand-navy disabled:cursor-wait disabled:opacity-60 cursor-pointer"
             >
-              <Send className="size-4" />
+              <Send className="size-4" aria-hidden="true" />
               <span>{isSubmitting ? t('Sending…') : t('Send feedback')}</span>
             </button>
           </form>

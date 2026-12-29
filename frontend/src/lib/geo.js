@@ -16,13 +16,20 @@ import {
   isPointInPolygon,
 } from './valenciaGeoCatalog.js'
 
+import {
+  BARANGAY_PUROK_DIRECTORY,
+  getBarangayDirectoryOptions,
+} from './valenciaPurokDirectory.js'
+
 export {
   BARANGAY_NAME_ALIASES,
+  BARANGAY_PUROK_DIRECTORY,
   MAX_PUROK_GPS_ACCURACY_METERS,
   VALENCIA_CENTER,
   VERIFIED_PLACE_RADIUS_METERS,
   VERIFIED_VALENCIA_PLACES,
   distanceMetersBetween,
+  getBarangayDirectoryOptions,
   isPointInPolygon,
 }
 
@@ -220,17 +227,25 @@ export function findVerifiedPlaceMatch(rawQuery, preferredBarangay = '') {
   }
 
   const isGenericNumberedPurok = /^(?:purok|prk\.?|zone)\s*\d+/i.test(placeSegment) || /^\d+[a-z]?$/i.test(placeSegment)
-  const matchingAcrossAll = VERIFIED_VALENCIA_PLACES.filter((place) => {
-    const token = normalizeLookupToken(place.name)
-    return token === strippedTarget || normalizeLookupToken(place.label) === fullTarget
-  })
+  const matchesPlaceToken = (place, token, exactFull) => {
+    const tokens = [
+      place.name,
+      place.label,
+      stripAdministrativePrefix(place.label),
+      ...(place.aliases || []),
+    ].map((t) => normalizeLookupToken(t))
+    return tokens.includes(token) || (exactFull && tokens.includes(exactFull))
+  }
+  const matchingAcrossAll = VERIFIED_VALENCIA_PLACES.filter((place) =>
+    matchesPlaceToken(place, strippedTarget, fullTarget),
+  )
 
   let candidates
   if (explicitBarangay) {
     candidates = VERIFIED_VALENCIA_PLACES.filter((place) => place.barangay === explicitBarangay)
   } else if (targetBarangay) {
     const inTarget = VERIFIED_VALENCIA_PLACES.filter((place) => place.barangay === targetBarangay)
-    const hasMatchInTarget = inTarget.some((place) => normalizeLookupToken(place.name) === strippedTarget)
+    const hasMatchInTarget = inTarget.some((place) => matchesPlaceToken(place, strippedTarget, fullTarget))
     if (hasMatchInTarget) {
       candidates = inTarget
     } else if (isGenericNumberedPurok || matchingAcrossAll.length > 1) {
@@ -244,15 +259,20 @@ export function findVerifiedPlaceMatch(rawQuery, preferredBarangay = '') {
   }
 
   const scoreMatch = (place) => {
-    const nameToken = normalizeLookupToken(place.name)
+    const candidateTokens = [
+      place.name,
+      stripAdministrativePrefix(place.label),
+      ...(place.aliases || []),
+    ]
+      .map((t) => normalizeLookupToken(t))
+      .filter(Boolean)
     const labelToken = normalizeLookupToken(place.label)
-    const strippedLabelToken = normalizeLookupToken(stripAdministrativePrefix(place.label))
     let score = 0
-    if (nameToken === strippedTarget || labelToken === fullTarget || strippedLabelToken === strippedTarget) {
+    if (candidateTokens.includes(strippedTarget) || labelToken === fullTarget) {
       score = 100
     } else if (
       strippedTarget.length >= 4 &&
-      (nameToken.startsWith(strippedTarget) || strippedTarget.startsWith(nameToken))
+      candidateTokens.some((tok) => tok.startsWith(strippedTarget) || strippedTarget.startsWith(tok))
     ) {
       score = 60
     }
@@ -495,11 +515,9 @@ export function suggestValenciaPlaces(query = '', activeBarangay = '') {
   const needle = normalizeLookupToken(stripAdministrativePrefix(clean.split(',')[0] || clean))
   if (needle.length >= 2) {
     for (const place of VERIFIED_VALENCIA_PLACES) {
-      const placeToken = normalizeLookupToken(place.name)
-      const labelToken = normalizeLookupToken(place.label)
+      const placeTokens = [place.name, place.label, ...(place.aliases || [])].map((t) => normalizeLookupToken(t))
       if (
-        placeToken.includes(needle) ||
-        labelToken.includes(needle) ||
+        placeTokens.some((tok) => tok.includes(needle)) ||
         (mentionedBarangay && place.barangay === mentionedBarangay)
       ) {
         push({
@@ -524,6 +542,30 @@ export function suggestValenciaPlaces(query = '', activeBarangay = '') {
       lat: exactCatalogMatch?.lat,
       lng: exactCatalogMatch?.lng,
     })
+  }
+
+  // Match recorded Sitios & Puroks from the 31-barangay city directory (useful even before OSM coordinates exist).
+  if (needle.length >= 2) {
+    const scopedBarangays = targetBarangay ? [targetBarangay] : valenciaBarangays
+    for (const brgy of scopedBarangays) {
+      const dir = getBarangayDirectoryOptions(brgy)
+      for (const item of [...dir.sitios, ...dir.puroks]) {
+        const tokens = [item.label, item.name, item.number, item.note, ...(item.aliases || [])]
+          .filter(Boolean)
+          .map((t) => normalizeLookupToken(t))
+        if (tokens.some((tok) => tok.includes(needle))) {
+          const verifiedMatch = findVerifiedPlaceMatch(`${item.label}, ${brgy}`, brgy)
+          push({
+            label: `${item.label}, Brgy. ${brgy}, Valencia City`,
+            barangay: brgy,
+            purok: item.label,
+            verified: Boolean(verifiedMatch),
+            lat: verifiedMatch?.lat,
+            lng: verifiedMatch?.lng,
+          })
+        }
+      }
+    }
   }
 
   if (!clean && targetBarangay) {
@@ -582,6 +624,43 @@ async function queryNominatimBounded(searchString, fetchImpl, signal) {
   return Array.isArray(hits) ? hits : []
 }
 
+/** Matches a recorded Sitio or Purok from the 31-barangay Valencia directory (names only). */
+export function findDirectoryPlaceMatch(rawQuery, preferredBarangay = '') {
+  const clean = String(rawQuery || '').trim()
+  if (!clean) return null
+  const mentionedBarangay = extractBarangayHintFromQuery(clean)
+  const fallbackBrgy = resolveBarangayName(preferredBarangay)
+  const scopedBarangays = mentionedBarangay
+    ? [mentionedBarangay]
+    : fallbackBrgy
+      ? [fallbackBrgy]
+      : valenciaBarangays
+
+  const segment = stripAdministrativePrefix(clean.split(',')[0] || clean)
+  const token = normalizeLookupToken(segment)
+  const fullToken = normalizeLookupToken(clean.split(',')[0] || clean)
+  if (!token || token.length < 1) return null
+
+  for (const brgy of scopedBarangays) {
+    const dir = getBarangayDirectoryOptions(brgy)
+    for (const item of [...dir.sitios, ...dir.puroks]) {
+      const matchTokens = [
+        item.label,
+        stripAdministrativePrefix(item.label),
+        item.name,
+        item.number,
+        ...(item.aliases || []),
+      ]
+        .filter(Boolean)
+        .map((t) => normalizeLookupToken(t))
+      if (matchTokens.includes(token) || (fullToken && matchTokens.includes(fullToken))) {
+        return { barangay: brgy, label: item.label, kind: item.kind }
+      }
+    }
+  }
+  return null
+}
+
 /**
  * Searches a typed Barangay / Purok / street inside Valencia City.
  * Resolves verified OSM sub-barangay places directly (so `"Purok Magsal, Guinoyuran"` works
@@ -596,11 +675,12 @@ export async function searchValenciaLocation(
 
   const extractedPurok = extractPurokOrSitio(clean)
   const mentionedBarangay = extractBarangayHintFromQuery(clean)
+  const directoryHit = findDirectoryPlaceMatch(clean, mentionedBarangay || fallbackBarangay)
 
   // Bare barangay queries (such as "Guinoyuran" or "Brgy. Guinoyuran, Valencia City" from
   // Quick Locate or "Pin Brgy. center") resolve straight to the verified barangay center
   // rather than letting Nominatim match a random clinic/hall inside the barangay.
-  if (!extractedPurok) {
+  if (!extractedPurok && !directoryHit) {
     const queryWithoutCitySuffix = clean
       .replace(/(?:,\s*(?:valencia(?:\s+city)?|bukidnon|northern mindanao|philippines))+$/gi, '')
       .trim()
@@ -661,8 +741,8 @@ export async function searchValenciaLocation(
           data: validHit,
           fallbackBarangay: mentionedBarangay || fallbackBarangay,
         })
-        const resolvedBarangay = mentionedBarangay || resolution.barangay
-        const resolvedPurok = extractedPurok || resolution.purok
+        const resolvedBarangay = mentionedBarangay || directoryHit?.barangay || resolution.barangay
+        const resolvedPurok = extractedPurok || resolution.purok || directoryHit?.label || ''
         const label = resolvedPurok
           ? `${resolvedPurok}, Brgy. ${resolvedBarangay}, Valencia City`
           : resolution.pinnedAddress
@@ -683,24 +763,28 @@ export async function searchValenciaLocation(
     }
   }
 
-  // 3. Offline / unmapped catalog fallback: center on the resolved barangay while preserving typed Purok.
-  const matchedBarangay = mentionedBarangay || resolveBarangayName(clean) || resolveBarangayName(fallbackBarangay)
+  // 3. Recorded directory & barangay fallback: preserve recorded Sitio/Purok even without OSM coordinates,
+  //    or center on the verified Barangay center while letting the user confirm exact house position.
+  const matchedBarangay =
+    mentionedBarangay || directoryHit?.barangay || resolveBarangayName(clean) || resolveBarangayName(fallbackBarangay)
   if (!matchedBarangay) return null
 
   const center = resolveBarangayCenter(matchedBarangay)
   if (!center) return null
 
+  const recordedLabel = extractedPurok || directoryHit?.label || ''
+
   return {
     lat: center.lat,
     lng: center.lng,
     barangay: center.name,
-    purok: extractedPurok,
+    purok: recordedLabel,
     purokVerified: false,
-    label: extractedPurok
-      ? `${extractedPurok}, Brgy. ${center.name}, Valencia City`
+    label: recordedLabel
+      ? `${recordedLabel}, Brgy. ${center.name}, Valencia City`
       : `Brgy. ${center.name}, Valencia City`,
     exact: false,
-    source: 'catalog',
+    source: directoryHit ? 'directory' : 'catalog',
   }
 }
 

@@ -15,6 +15,7 @@ import { SubmitReportSuccess } from '../../components/resident/submitReportSucce
 import { analyzeEvidenceWithAI, getAiCooldownRemaining } from '../../lib/evidenceAiAnalyzer'
 import {
   composeConfirmedPinnedLocation,
+  findVerifiedPlaceMatch,
   resolveBarangayCenter,
   resolveBarangayName,
   resolveLocationFromCoordinates,
@@ -510,6 +511,36 @@ export default function SubmitReport() {
     )
   }
 
+  const handleSelectDirectoryPurok = (label) => {
+    const cleanLabel = String(label || '').trim()
+    if (!cleanLabel) return
+
+    // If this recorded area also has a verified OSM coordinate inside the current barangay,
+    // use the verified handler (which snaps the map pin when GPS isn't already locked).
+    const verifiedMatch = findVerifiedPlaceMatch(`${cleanLabel}, ${barangay}`, barangay)
+    if (verifiedMatch && verifiedMatch.barangay === barangay) {
+      handleSelectVerifiedPlaceChip(verifiedMatch)
+      return
+    }
+
+    purokDirtyRef.current = true
+    setPurok(cleanLabel)
+    setPurokStatus('manual')
+    const updatedPinned = composeConfirmedPinnedLocation(cleanLabel, pinnedLocation, barangay)
+    if (updatedPinned) setPinnedLocation(updatedPinned)
+    setIsLocationError(false)
+    setLocationMessage(
+      pinSource === 'gps' && coordinates
+        ? t('Confirmed {purok} at your captured GPS pin. Drag the pin if you need to fine-tune.', {
+            purok: cleanLabel,
+          })
+        : t('Selected {purok} in Brgy. {barangay}. Tap or drag the map pin to mark the exact house.', {
+            purok: cleanLabel,
+            barangay,
+          }),
+    )
+  }
+
   // Handle evidence upload (photo or video)
   const handleAddEvidence = async (event) => {
     const file = event.target.files?.[0]
@@ -752,19 +783,21 @@ export default function SubmitReport() {
       />
 
       {/* TOP HEADER */}
-      <header className="sticky top-0 z-20 border-b border-brand-line bg-white/95 px-4 py-3 backdrop-blur-md">
-        <div className="mx-auto flex max-w-md items-center justify-between">
+      <header className="sticky top-0 z-20 border-b border-brand-line/90 bg-white/95 px-3.5 py-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)] backdrop-blur-lg sm:px-4">
+        <div className="mx-auto flex max-w-md items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => (step > 1 ? setStep(step - 1) : navigateTo('/community'))}
-            className="grid size-9 place-items-center rounded-xl text-brand-muted hover:bg-[#e5e9f6] cursor-pointer"
+            className="pw-interactive grid size-9 shrink-0 place-items-center rounded-xl border border-brand-line/80 bg-white text-brand-navy hover:bg-brand-paper cursor-pointer"
             aria-label={t('Back')}
           >
-            <ChevronLeft className="size-5" />
+            <ChevronLeft className="size-4.5" aria-hidden="true" />
           </button>
 
-          <div className="text-center">
-            <h1 className="text-sm font-extrabold text-brand-navy">{t('Report an interruption')}</h1>
+          <div className="min-w-0 text-center">
+            <h1 className="truncate text-[15px] font-bold tracking-tight text-brand-navy">
+              {t('Report an interruption')}
+            </h1>
             <p className="text-[11px] font-semibold text-brand-muted">
               {t('Step {step} of 4 · {title}', { step, title: t(stepTitles[step]) })}
             </p>
@@ -772,19 +805,19 @@ export default function SubmitReport() {
 
           <a
             href="/community"
-            className="grid size-9 place-items-center rounded-xl text-brand-muted hover:bg-[#e5e9f6] hover:text-brand-muted"
+            className="pw-interactive grid size-9 shrink-0 place-items-center rounded-xl border border-brand-line/80 bg-white text-brand-muted hover:bg-brand-paper hover:text-brand-navy"
             aria-label={t('Close')}
           >
-            <X className="size-5" />
+            <X className="size-4.5" aria-hidden="true" />
           </a>
         </div>
 
         {/* STEPPER PROGRESS BAR */}
-        <div className="mx-auto max-w-md pt-3 pb-1 px-3">
-          <div className="relative flex items-center justify-between">
-            <div className="absolute left-3.5 right-3.5 top-3.5 h-[2px] overflow-hidden bg-brand-line">
+        <div className="mx-auto max-w-md px-2 pt-3 pb-0.5">
+          <div className="relative grid grid-cols-4 items-start">
+            <div className="absolute left-[12.5%] right-[12.5%] top-3.5 h-[3px] overflow-hidden rounded-full bg-brand-line/80">
               <div
-                className="h-full bg-brand-blue transition-all duration-300"
+                className="h-full rounded-full bg-brand-blue transition-all duration-300 ease-out"
                 style={{ width: `${((step - 1) / 3) * 100}%` }}
               />
             </div>
@@ -792,23 +825,42 @@ export default function SubmitReport() {
             {[1, 2, 3, 4].map((s) => {
               const isActive = step === s
               const isDone = step > s
+              const circle = (
+                <span
+                  className={`relative z-10 grid size-7 place-items-center rounded-full text-xs font-bold transition-all duration-200 ease-out ${
+                    isActive
+                      ? 'scale-105 bg-brand-yellow text-brand-navy ring-4 ring-brand-yellow/25 shadow-xs font-extrabold'
+                      : isDone
+                      ? 'bg-brand-blue text-white shadow-2xs'
+                      : 'border-2 border-brand-line bg-white text-brand-muted'
+                  }`}
+                >
+                  {isDone ? <Check className="size-3.5 stroke-[3]" aria-hidden="true" /> : s}
+                </span>
+              )
 
-              return (
-                <div key={s} className="relative z-10 flex flex-col items-center">
-                  <div
-                    className={`grid size-7 place-items-center rounded-full text-xs font-bold transition-all duration-200 ease-out ${
-                      isActive
-                        ? 'bg-brand-yellow text-brand-navy ring-2 ring-white shadow-xs scale-110 font-extrabold'
-                        : isDone
-                        ? 'bg-brand-blue text-white'
-                        : 'bg-white border-2 border-brand-line text-brand-muted'
-                    }`}
-                  >
-                    {isDone ? <Check className="size-3.5 stroke-[3]" /> : s}
-                  </div>
+              return isDone ? (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setStep(s)}
+                  className="flex flex-col items-center cursor-pointer focus-visible:outline-2 focus-visible:outline-brand-blue rounded-lg"
+                >
+                  {circle}
+                  <span className="mt-1.5 text-[11px] font-bold text-brand-blue">
+                    {t(stepTitles[s])}
+                  </span>
+                </button>
+              ) : (
+                <div
+                  key={s}
+                  aria-current={isActive ? 'step' : undefined}
+                  className="flex flex-col items-center"
+                >
+                  {circle}
                   <span
-                    className={`mt-1 text-[10px] font-bold ${
-                      isActive ? 'text-brand-navy' : isDone ? 'text-brand-blue' : 'text-brand-muted'
+                    className={`mt-1.5 text-[11px] ${
+                      isActive ? 'font-bold text-brand-navy' : 'font-semibold text-brand-muted'
                     }`}
                   >
                     {t(stepTitles[s])}
@@ -893,6 +945,7 @@ export default function SubmitReport() {
             purokStatus={purokStatus}
             onChangePurok={handleChangePurok}
             onSelectVerifiedPlace={handleSelectVerifiedPlaceChip}
+            onSelectDirectoryPurok={handleSelectDirectoryPurok}
             alreadyReportedMatch={alreadyReportedMatch}
             activeBarangayReportsCount={activeBarangayReportsCount}
             landmark={landmark}
@@ -926,12 +979,12 @@ export default function SubmitReport() {
       </main>
 
       {/* STICKY FOOTER ACTIONS */}
-      <footer className="sticky bottom-0 z-20 border-t border-brand-line bg-white/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] backdrop-blur-md">
-        <div className="mx-auto flex max-w-md items-center gap-3">
+      <footer className="sticky bottom-0 z-20 border-t border-brand-line/90 bg-white/95 px-4 pt-3 pb-[calc(0.8rem+env(safe-area-inset-bottom,0px))] shadow-[0_-6px_24px_rgba(20,38,92,0.06)] backdrop-blur-lg">
+        <div className="mx-auto flex max-w-md items-center gap-2.5">
           <button
             type="button"
             onClick={() => (step > 1 ? setStep(step - 1) : navigateTo('/community'))}
-            className="min-h-12 flex-1 rounded-2xl border border-brand-line bg-white py-3 text-sm font-bold text-brand-navy hover:bg-brand-paper active:scale-[0.99] transition-all cursor-pointer"
+            className="pw-interactive min-h-12 flex-[0.42] rounded-2xl border border-brand-line bg-white px-4 py-3 text-sm font-bold text-brand-navy hover:bg-brand-paper cursor-pointer"
           >
             {step === 1 ? t('Cancel') : t('Back')}
           </button>
@@ -946,23 +999,23 @@ export default function SubmitReport() {
                 (step === 2 && (!outageType || !isNoticedAtValid)) ||
                 (step === 3 && (!pinnedLocation.trim()))
               }
-              className="min-h-12 flex-1 rounded-2xl bg-brand-blue py-3 text-sm font-bold text-white shadow-xs hover:bg-brand-navy active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center gap-1 disabled:cursor-not-allowed disabled:opacity-60"
+              className="pw-interactive min-h-12 flex-[0.58] rounded-2xl bg-brand-blue px-4 py-3 text-sm font-bold text-white shadow-[0_6px_16px_-4px_rgba(36,68,154,0.34)] hover:bg-brand-navy cursor-pointer flex items-center justify-center gap-1.5 disabled:cursor-not-allowed disabled:opacity-55 disabled:shadow-none"
             >
               <span>{step === 1 && photos.length === 0 ? t('Skip photo') : t('Next')}</span>
-              <ChevronRight className="size-4" />
+              <ChevronRight className="size-4" aria-hidden="true" />
             </button>
           ) : (
             <button
               type="button"
               disabled={!confirmed || isSubmitting || isProcessingPhoto}
               onClick={handleSubmit}
-              className={`min-h-12 flex-1 rounded-2xl py-3 text-sm font-black shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2 ${
+              className={`pw-interactive min-h-12 flex-[0.58] rounded-2xl px-4 py-3 text-sm font-extrabold transition-all cursor-pointer flex items-center justify-center gap-2 ${
                 confirmed && !isSubmitting && !isProcessingPhoto
-                  ? 'bg-brand-yellow text-brand-navy hover:bg-brand-yellow active:scale-[0.99]'
+                  ? 'bg-brand-yellow text-brand-navy shadow-[0_6px_18px_-4px_rgba(234,179,8,0.45)] hover:bg-[#f2c800]'
                   : 'bg-brand-line text-brand-muted cursor-not-allowed'
               }`}
             >
-              <Send className="size-3.5 fill-current" />
+              <Send className="size-3.5 fill-current" aria-hidden="true" />
               <span>
                 {isSubmitting ? t('Submitting…') : t('Submit report')}
               </span>

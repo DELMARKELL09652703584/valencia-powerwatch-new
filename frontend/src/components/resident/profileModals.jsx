@@ -40,9 +40,10 @@ export function ResidentProfileModals({
               <button
                 type="button"
                 onClick={() => setActiveModal(null)}
-                className="grid size-8 place-items-center rounded-full text-brand-muted hover:bg-[#e5e9f6] hover:text-brand-muted"
+                aria-label={t('Close')}
+                className="pw-interactive grid size-9 place-items-center rounded-xl border border-brand-line/80 bg-white text-brand-muted hover:bg-brand-paper cursor-pointer"
               >
-                <X className="size-4" />
+                <X className="size-4" aria-hidden="true" />
               </button>
             </div>
 
@@ -51,45 +52,45 @@ export function ResidentProfileModals({
               {activeModal === 'personal' && (
                 <form onSubmit={handleSavePersonal} className="space-y-3.5">
                   <div>
-                    <label className="block text-xs font-semibold text-brand-muted mb-1">{t('Full name')}</label>
+                    <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-brand-muted">{t('Full name')}</label>
                     <input
                       type="text"
                       required
                       value={personalForm.name}
                       onChange={(e) => setPersonalForm({ ...personalForm, name: e.target.value })}
-                      className="w-full rounded-xl border border-brand-line px-3 py-2 text-sm text-brand-ink focus:border-brand-blue focus:outline-none"
+                      className="min-h-11 w-full rounded-xl border border-brand-line bg-brand-paper/45 px-3.5 py-2 text-sm text-brand-ink focus:border-brand-blue focus:bg-white focus:ring-2 focus:ring-brand-blue/15 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-brand-muted mb-1">{t('Email address')}</label>
+                    <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-brand-muted">{t('Email address')}</label>
                     <input
                       type="email"
                       required
                       value={personalForm.email}
                       onChange={(e) => setPersonalForm({ ...personalForm, email: e.target.value })}
-                      className="w-full rounded-xl border border-brand-line px-3 py-2 text-sm text-brand-ink focus:border-brand-blue focus:outline-none"
+                      className="min-h-11 w-full rounded-xl border border-brand-line bg-brand-paper/45 px-3.5 py-2 text-sm text-brand-ink focus:border-brand-blue focus:bg-white focus:ring-2 focus:ring-brand-blue/15 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-brand-muted mb-1">{t('Contact number')}</label>
+                    <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-brand-muted">{t('Contact number')}</label>
                     <input
                       type="tel"
                       value={personalForm.phone}
                       onChange={(e) => setPersonalForm({ ...personalForm, phone: e.target.value })}
-                      className="w-full rounded-xl border border-brand-line px-3 py-2 text-sm text-brand-ink focus:border-brand-blue focus:outline-none"
+                      className="min-h-11 w-full rounded-xl border border-brand-line bg-brand-paper/45 px-3.5 py-2 text-sm text-brand-ink focus:border-brand-blue focus:bg-white focus:ring-2 focus:ring-brand-blue/15 focus:outline-none"
                     />
                   </div>
-                  <div className="flex gap-2 pt-2">
+                  <div className="flex gap-2.5 pt-2">
                     <button
                       type="button"
                       onClick={() => setActiveModal(null)}
-                      className="flex-1 rounded-xl border border-brand-line py-2.5 text-xs font-bold text-brand-muted hover:bg-brand-paper"
+                      className="pw-interactive min-h-11 flex-1 rounded-xl border border-brand-line bg-white text-xs font-bold text-brand-navy hover:bg-brand-paper cursor-pointer"
                     >
                       {t('Cancel')}
                     </button>
                     <button
                       type="submit"
-                      className="flex-1 rounded-xl bg-brand-blue py-2.5 text-xs font-bold text-white shadow-xs hover:bg-brand-navy"
+                      className="pw-interactive min-h-11 flex-1 rounded-xl bg-brand-blue text-xs font-bold text-white shadow-xs hover:bg-brand-navy cursor-pointer"
                     >
                       {t('Save changes')}
                     </button>
@@ -126,17 +127,17 @@ export function ResidentProfileModals({
                       </label>
                     ))}
                   </div>
-                  <div className="flex gap-2 pt-2">
+                  <div className="flex gap-2.5 pt-2">
                     <button
                       type="button"
                       onClick={() => setActiveModal(null)}
-                      className="flex-1 rounded-xl border border-brand-line py-2.5 text-xs font-bold text-brand-muted hover:bg-brand-paper"
+                      className="pw-interactive min-h-11 flex-1 rounded-xl border border-brand-line bg-white text-xs font-bold text-brand-navy hover:bg-brand-paper cursor-pointer"
                     >
                       {t('Cancel')}
                     </button>
                     <button
                       type="submit"
-                      className="flex-1 rounded-xl bg-brand-blue py-2.5 text-xs font-bold text-white shadow-xs hover:bg-brand-navy"
+                      className="pw-interactive min-h-11 flex-1 rounded-xl bg-brand-blue text-xs font-bold text-white shadow-xs hover:bg-brand-navy cursor-pointer"
                     >
                       {t('Confirm')}
                     </button>
@@ -154,14 +155,14 @@ export function ResidentProfileModals({
                       key={code}
                       type="button"
                       onClick={() => onSelectLanguage(code, label)}
-                      className={`flex w-full items-center justify-between rounded-xl border p-3 text-sm font-semibold transition-colors ${
+                      className={`pw-interactive flex min-h-12 w-full items-center justify-between rounded-xl border px-3.5 text-sm font-semibold cursor-pointer ${
                         language === code
                           ? 'border-brand-blue bg-brand-tint text-brand-navy'
                           : 'border-brand-line bg-white text-brand-ink hover:bg-brand-paper'
                       }`}
                     >
                       <span>{label}</span>
-                      {language === code && <Check className="size-4 text-brand-blue" />}
+                      {language === code && <Check className="size-4 text-brand-blue" aria-hidden="true" />}
                     </button>
                   ))}
                 </div>
@@ -170,49 +171,49 @@ export function ResidentProfileModals({
               {activeModal === 'password' && (
                 <form onSubmit={handleSavePassword} className="space-y-3.5">
                   <div>
-                    <label className="block text-xs font-semibold text-brand-muted mb-1">{t('Current password')}</label>
+                    <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-brand-muted">{t('Current password')}</label>
                     <input
                       type="password"
                       required
                       placeholder="••••••••"
                       value={passwordForm.current}
                       onChange={(e) => setPasswordForm({ ...passwordForm, current: e.target.value })}
-                      className="w-full rounded-xl border border-brand-line px-3 py-2 text-sm text-brand-ink focus:border-brand-blue focus:outline-none"
+                      className="min-h-11 w-full rounded-xl border border-brand-line bg-brand-paper/45 px-3.5 py-2 text-sm text-brand-ink focus:border-brand-blue focus:bg-white focus:ring-2 focus:ring-brand-blue/15 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-brand-muted mb-1">{t('New password')}</label>
+                    <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-brand-muted">{t('New password')}</label>
                     <input
                       type="password"
                       required
                       placeholder="••••••••"
                       value={passwordForm.newPass}
                       onChange={(e) => setPasswordForm({ ...passwordForm, newPass: e.target.value })}
-                      className="w-full rounded-xl border border-brand-line px-3 py-2 text-sm text-brand-ink focus:border-brand-blue focus:outline-none"
+                      className="min-h-11 w-full rounded-xl border border-brand-line bg-brand-paper/45 px-3.5 py-2 text-sm text-brand-ink focus:border-brand-blue focus:bg-white focus:ring-2 focus:ring-brand-blue/15 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-brand-muted mb-1">{t('Confirm new password')}</label>
+                    <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-brand-muted">{t('Confirm new password')}</label>
                     <input
                       type="password"
                       required
                       placeholder="••••••••"
                       value={passwordForm.confirm}
                       onChange={(e) => setPasswordForm({ ...passwordForm, confirm: e.target.value })}
-                      className="w-full rounded-xl border border-brand-line px-3 py-2 text-sm text-brand-ink focus:border-brand-blue focus:outline-none"
+                      className="min-h-11 w-full rounded-xl border border-brand-line bg-brand-paper/45 px-3.5 py-2 text-sm text-brand-ink focus:border-brand-blue focus:bg-white focus:ring-2 focus:ring-brand-blue/15 focus:outline-none"
                     />
                   </div>
-                  <div className="flex gap-2 pt-2">
+                  <div className="flex gap-2.5 pt-2">
                     <button
                       type="button"
                       onClick={() => setActiveModal(null)}
-                      className="flex-1 rounded-xl border border-brand-line py-2.5 text-xs font-bold text-brand-muted hover:bg-brand-paper"
+                      className="pw-interactive min-h-11 flex-1 rounded-xl border border-brand-line bg-white text-xs font-bold text-brand-navy hover:bg-brand-paper cursor-pointer"
                     >
                       {t('Cancel')}
                     </button>
                     <button
                       type="submit"
-                      className="flex-1 rounded-xl bg-brand-blue py-2.5 text-xs font-bold text-white shadow-xs hover:bg-brand-navy"
+                      className="pw-interactive min-h-11 flex-1 rounded-xl bg-brand-blue text-xs font-bold text-white shadow-xs hover:bg-brand-navy cursor-pointer"
                     >
                       {t('Update password')}
                     </button>
@@ -225,18 +226,18 @@ export function ResidentProfileModals({
                   <p className="text-sm text-brand-muted">
                     {t('Are you sure you want to sign out of the Valencia PowerWatch Community Portal?')}
                   </p>
-                  <div className="flex gap-2">
+                  <div className="flex gap-2.5">
                     <button
                       type="button"
                       onClick={() => setActiveModal(null)}
-                      className="flex-1 rounded-xl border border-brand-line py-2.5 text-xs font-bold text-brand-muted hover:bg-brand-paper cursor-pointer"
+                      className="pw-interactive min-h-11 flex-1 rounded-xl border border-brand-line bg-white text-xs font-bold text-brand-navy hover:bg-brand-paper cursor-pointer"
                     >
                       {t('Cancel')}
                     </button>
                     <button
                       type="button"
                       onClick={handleSignOut}
-                      className="flex-1 rounded-xl bg-red-600 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-red-700 cursor-pointer"
+                      className="pw-interactive min-h-11 flex-1 rounded-xl bg-red-600 text-xs font-bold text-white shadow-xs hover:bg-red-700 cursor-pointer"
                     >
                       {t('Yes, sign out')}
                     </button>

@@ -18,13 +18,13 @@ export function ReportOutageLink() {
   return (
     <a
       href="/community/reports/new"
-      className="group mb-4 flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-brand-yellow px-4 text-sm font-bold text-brand-navy no-underline shadow-[0_6px_18px_-4px_rgba(234,179,8,0.45)] transition-all hover:bg-[#f7cd00] active:scale-[0.99] sm:mb-5"
+      className="pw-interactive group mb-4 flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-brand-yellow px-4 py-3 text-sm font-bold text-brand-navy no-underline shadow-[0_8px_20px_-6px_rgba(234,179,8,0.5)] hover:bg-[#f5cb00] sm:mb-5"
     >
-      <span className="flex min-w-0 items-center gap-2.5">
-        <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-brand-navy/10">
+      <span className="flex min-w-0 items-center gap-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-navy/10 text-brand-navy">
           <FilePlus2 className="size-4.5" aria-hidden="true" />
         </span>
-        <span>{t('Report an interruption')}</span>
+        <span className="min-w-0 truncate">{t('Report an interruption')}</span>
       </span>
       <ChevronRight className="size-5 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
     </a>

@@ -96,19 +96,19 @@ export default function ResidentReportDetail({ reportId }) {
 
   return (
     <div className="min-h-screen overflow-x-clip bg-brand-paper text-brand-navy">
-      <header className="sticky top-0 z-20 border-b border-brand-line bg-white/95 px-3 py-2.5 backdrop-blur-md sm:px-5 sm:py-3.5">
-        <div className="mx-auto flex max-w-3xl items-center justify-between">
-          <a href="/community/reports" className="pw-interactive grid size-9 place-items-center rounded-xl border border-brand-line bg-white text-brand-muted hover:bg-brand-paper" aria-label={t('Back to reports')}>
+      <header className="sticky top-0 z-20 border-b border-brand-line/90 bg-white/95 px-3.5 py-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)] backdrop-blur-lg sm:px-5">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-2">
+          <a href="/community/reports" className="pw-interactive grid size-9 place-items-center rounded-xl border border-brand-line/80 bg-white text-brand-navy hover:bg-brand-paper" aria-label={t('Back to reports')}>
             <ChevronLeft className="size-4.5" aria-hidden="true" />
           </a>
-          <h1 className="text-sm font-extrabold text-brand-navy">{t('Report details')}</h1>
-          <a href="/community" className="pw-interactive grid size-9 place-items-center rounded-xl border border-brand-line bg-white text-brand-muted hover:bg-brand-paper" aria-label={t('Close')}>
+          <h1 className="text-[15px] font-bold tracking-tight text-brand-navy">{t('Report details')}</h1>
+          <a href="/community" className="pw-interactive grid size-9 place-items-center rounded-xl border border-brand-line/80 bg-white text-brand-muted hover:bg-brand-paper hover:text-brand-navy" aria-label={t('Close')}>
             <X className="size-4.5" aria-hidden="true" />
           </a>
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-3 pb-32 pt-5 sm:px-5 sm:pt-8 md:pb-10">
+      <main className="mx-auto max-w-3xl px-3.5 pb-32 pt-5 sm:px-5 sm:pt-7 md:pb-10">
         <OfflineSyncBanner compact className="mb-3" />
         {isLoading && (
           <div role="status" aria-busy="true" className="pw-card space-y-3 p-5">
@@ -133,16 +133,16 @@ export default function ResidentReportDetail({ reportId }) {
         )}
 
         {!isLoading && report && (
-          <div className="pw-fade-up space-y-3 sm:space-y-4">
-            <article className="pw-card p-3.5 sm:p-5">
+          <div className="pw-fade-up space-y-3.5 sm:space-y-4">
+            <article className="pw-card p-4 sm:p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <span className="text-[9px] font-semibold tracking-[.04em] text-brand-muted sm:text-[11px]">{report.id}</span>
-                  <h2 className="mt-1 text-base font-extrabold leading-tight text-brand-navy sm:text-lg">
+                  <span className="text-[11px] font-semibold tracking-[.03em] text-brand-muted tabular-nums">{report.id}</span>
+                  <h2 className="mt-1 text-base font-bold leading-snug text-brand-navy sm:text-lg">
                     {t('{type} in Brgy. {barangay}', { type: t(report.outageType), barangay: report.barangay })}
                   </h2>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-medium text-brand-muted sm:text-xs">
-                    <span className="inline-flex items-center gap-1"><MapPin className="size-3 text-brand-blue" aria-hidden="true" />{t('Brgy. {barangay}', { barangay: report.barangay })}</span>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-brand-muted">
+                    <span className="inline-flex items-center gap-1"><MapPin className="size-3.5 text-brand-blue" aria-hidden="true" />{t('Brgy. {barangay}', { barangay: report.barangay })}</span>
                     <span>·</span>
                     <span>{new Date(report.createdAt).toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
                   </div>
@@ -155,7 +155,7 @@ export default function ResidentReportDetail({ reportId }) {
                   <ReportStatusBadge tone={report.tone} status={report.status} />
                 </div>
               </div>
-              <p className="mt-3 max-w-[60ch] text-[11px] leading-4 text-brand-muted sm:text-sm sm:leading-6">
+              <p className="mt-3 max-w-[60ch] text-xs leading-5 text-brand-muted sm:text-sm sm:leading-6">
                 {t('Reported at {time}. {summary}', {
                   time: new Date(report.createdAt).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' }),
                   summary: t(getReportStageMeta(report).summary),
@@ -185,8 +185,8 @@ export default function ResidentReportDetail({ reportId }) {
             <ResidentWork report={report} />
             {!report.masterReference && isVerifiedWorkflowStage(report.tone) && <StaffTrackingMap report={report} />}
 
-            <section className="rounded-2xl border border-brand-line bg-white p-3.5 sm:p-5" aria-labelledby="report-info-heading">
-              <h2 id="report-info-heading" className="text-sm font-extrabold text-brand-navy">{t('What you reported')}</h2>
+            <section className="pw-card p-4 sm:p-5" aria-labelledby="report-info-heading">
+              <h2 id="report-info-heading" className="text-sm font-bold text-brand-navy">{t('What you reported')}</h2>
               <IssueTags value={report.issueTags} />
               <dl className="mt-3 grid gap-3 text-xs sm:grid-cols-2">
                 {[
@@ -198,21 +198,21 @@ export default function ResidentReportDetail({ reportId }) {
                   [t('Location pin'), pinLabel(report, t)],
                   [t('Submitted'), submittedAt(report, locale, t)],
                 ].map(([label, value]) => (
-                  <div key={label}>
+                  <div key={label} className="rounded-xl bg-brand-paper/55 px-3 py-2">
                     <dt className="text-[10px] font-bold uppercase tracking-wider text-brand-muted">{label}</dt>
-                    <dd className="mt-0.5 font-semibold text-brand-muted">{value || t('Not provided')}</dd>
+                    <dd className="mt-0.5 font-semibold text-brand-navy break-words">{value || t('Not provided')}</dd>
                   </div>
                 ))}
               </dl>
             </section>
 
-            <section className="rounded-2xl border border-brand-line bg-white p-3.5 sm:p-5" aria-labelledby="report-notes-heading">
-              <h2 id="report-notes-heading" className="text-sm font-extrabold text-brand-navy">{t('Notes')}</h2>
+            <section className="pw-card p-4 sm:p-5" aria-labelledby="report-notes-heading">
+              <h2 id="report-notes-heading" className="text-sm font-bold text-brand-navy">{t('Notes')}</h2>
               <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-brand-muted sm:text-sm sm:leading-6">{report.notes || t('No additional notes.')}</p>
             </section>
 
-            <section className="rounded-2xl border border-brand-line bg-white p-3.5 sm:p-5" aria-labelledby="report-evidence-heading">
-              <h2 id="report-evidence-heading" className="text-sm font-extrabold text-brand-navy">{t('Evidence')}</h2>
+            <section className="pw-card p-4 sm:p-5" aria-labelledby="report-evidence-heading">
+              <h2 id="report-evidence-heading" className="text-sm font-bold text-brand-navy">{t('Evidence')}</h2>
               {(report.photos ?? []).length === 0 ? (
                 <p className="mt-2 text-xs text-brand-muted sm:text-sm">{t('No evidence was attached.')}</p>
               ) : photos.length === 0 ? (
@@ -238,15 +238,17 @@ export default function ResidentReportDetail({ reportId }) {
               )}
             </section>
 
-            <a href="/community/reports/new" className="flex min-h-11 items-center justify-center rounded-xl bg-brand-blue px-4 text-xs font-bold text-white no-underline shadow-[0_7px_16px_rgba(36,68,154,0.2)] transition-transform hover:-translate-y-0.5">
-              {t('Report another interruption')}
-            </a>
-
-            {report.status === 'Resolved' && (
-              <a href={`/community/feedback?report=${encodeURIComponent(report.id)}`} className="flex min-h-11 items-center justify-center rounded-xl bg-brand-yellow px-4 text-xs font-black text-brand-navy no-underline shadow-[0_7px_16px_rgba(36,68,154,0.2)] transition-transform hover:-translate-y-0.5">
-                {t('Rate this response')}
+            <div className="grid gap-2.5 pt-1">
+              <a href="/community/reports/new" className="pw-interactive flex min-h-12 items-center justify-center rounded-2xl bg-brand-blue px-4 text-sm font-bold text-white no-underline shadow-[0_6px_16px_-4px_rgba(36,68,154,0.34)] hover:bg-brand-navy">
+                {t('Report another interruption')}
               </a>
-            )}
+
+              {report.status === 'Resolved' && (
+                <a href={`/community/feedback?report=${encodeURIComponent(report.id)}`} className="pw-interactive flex min-h-12 items-center justify-center rounded-2xl bg-brand-yellow px-4 text-sm font-extrabold text-brand-navy no-underline shadow-[0_6px_16px_-4px_rgba(234,179,8,0.45)] hover:bg-[#f5cb00]">
+                  {t('Rate this response')}
+                </a>
+              )}
+            </div>
           </div>
         )}
       </main>
