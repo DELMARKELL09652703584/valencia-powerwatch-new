@@ -240,6 +240,8 @@ export const VERIFIED_VALENCIA_PLACES = [
 // Alternate spellings returned by OSM Nominatim or legacy portal records.
 export const BARANGAY_NAME_ALIASES = {
   guinyoran: 'Guinoyuran',
+  guinuyoran: 'Guinoyuran',
+  guinuyuran: 'Guinoyuran',
   ginoyuran: 'Guinoyuran',
   lurogan: 'Lurugan',
   mountnebo: 'Mt. Nebo',

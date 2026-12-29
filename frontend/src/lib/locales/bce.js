@@ -919,4 +919,9 @@ export default {
   'Recorded Purok numbers': 'Mga Narekord nga numero sa Purok',
   'Provisional barangay list — confirm local spelling or purok number with your barangay if different.':
     'Provisional nga listahan sa barangay — kumpirmaha sa inyong barangay kung lahi ang lokal nga spelling o numero sa purok.',
+  'Moved pin to {place} ({meters} m from your GPS fix). Drag the pin to your exact spot.':
+    'Gibalhin ang pin sa {place} ({meters} m gikan sa imong GPS fix). I-drag ang pin sa imong eksaktong puwesto.',
+  'Keep my GPS pin instead': 'Gamita na lang ang akong GPS pin',
+  Satellite: 'Satellite',
+  Street: 'Mapa sa dalan',
 }

@@ -290,6 +290,16 @@ test('Valencia City place search and reverse-geocode fallback locate all 31 bara
   assert.equal(migtugwanSearch.barangay, 'Tugaya')
   assert.equal(migtugwanSearch.source, 'verified-osm')
 
+  const p1MagsalSearch = await searchValenciaLocation('P1 Magsal Guinuyoran', {
+    fallbackBarangay: 'Poblacion',
+    fetchImpl: null,
+  })
+  assert.equal(p1MagsalSearch.barangay, 'Guinoyuran')
+  assert.equal(p1MagsalSearch.purok, 'Purok 1 Magsal')
+  assert.equal(p1MagsalSearch.purokVerified, true)
+  assert.ok(Math.abs(p1MagsalSearch.lat - 7.927729) < 0.001)
+  assert.ok(Math.abs(p1MagsalSearch.lng - 124.956554) < 0.001)
+
   const dabongSearch = await searchValenciaLocation('Sitio Dabong-Dabong, Mailag', { fetchImpl: null })
   assert.equal(dabongSearch.barangay, 'Mailag')
   assert.equal(dabongSearch.source, 'verified-osm')

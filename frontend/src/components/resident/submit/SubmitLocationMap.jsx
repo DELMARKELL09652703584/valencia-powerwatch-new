@@ -1,10 +1,16 @@
 import L from 'leaflet'
-import { LocateFixed, Search, X } from 'lucide-react'
+import { Layers, LocateFixed, Search, X } from 'lucide-react'
 import { MapContainer, Marker, TileLayer } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { MapClickToPin, MapSizeFix } from '../../common/MapHelpers'
 import { GpsStatusBanner } from '../../common/GpsStatusBanner'
 import { useLanguage } from '../../../lib/i18n'
+
+const STREET_TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
+const STREET_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+const SATELLITE_TILE_URL =
+  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+const SATELLITE_ATTRIBUTION = 'Tiles &copy; Esri'
 
 const reportPinIcon = L.divIcon({
   className: '',
@@ -18,7 +24,8 @@ const reportPinIcon = L.divIcon({
 })
 
 /** Interactive Leaflet pin picker used both inline in Step 3 and in the full-screen modal. */
-export function SubmitLocationMap({ pin, onPick, mapRef, expanded = false }) {
+export function SubmitLocationMap({ pin, onPick, mapRef, expanded = false, basemap = 'street' }) {
+  const isSatellite = basemap === 'satellite'
   return (
     <MapContainer
       ref={mapRef}
@@ -29,8 +36,9 @@ export function SubmitLocationMap({ pin, onPick, mapRef, expanded = false }) {
       className="h-full w-full"
     >
       <TileLayer
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        key={basemap}
+        url={isSatellite ? SATELLITE_TILE_URL : STREET_TILE_URL}
+        attribution={isSatellite ? SATELLITE_ATTRIBUTION : STREET_ATTRIBUTION}
       />
       <MapSizeFix delayMs={150} />
       <MapClickToPin onPick={onPick} />
@@ -54,6 +62,8 @@ export function ExpandedLocationModal({
   pinPosition,
   expandedMapRef,
   closeMapButtonRef,
+  basemap = 'street',
+  onToggleBasemap,
   onPickPin,
   onClose,
   onUseCurrentLocation,
@@ -65,6 +75,8 @@ export function ExpandedLocationModal({
   gpsClockMs,
   locationMessage,
   isLocationError,
+  canRestoreGpsPin = false,
+  onRestoreSavedGpsPin,
   pinnedLocation,
   setPinnedLocation,
   onLocatePlace,
@@ -107,7 +119,17 @@ export function ExpandedLocationModal({
       </header>
 
       <div className="relative z-0 min-h-0 flex-1">
-        <SubmitLocationMap pin={pinPosition} onPick={onPickPin} mapRef={expandedMapRef} expanded />
+        <SubmitLocationMap pin={pinPosition} onPick={onPickPin} mapRef={expandedMapRef} expanded basemap={basemap} />
+        {onToggleBasemap && (
+          <button
+            type="button"
+            onClick={onToggleBasemap}
+            className="pw-interactive absolute right-3 top-3 z-[1000] inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-brand-line bg-white/95 px-2.5 text-[11px] font-bold text-brand-navy shadow-sm backdrop-blur-xs hover:bg-white cursor-pointer"
+          >
+            <Layers className="size-3.5 text-brand-blue" aria-hidden="true" />
+            <span>{basemap === 'street' ? t('Satellite') : t('Street')}</span>
+          </button>
+        )}
       </div>
 
       <div className="space-y-2.5 rounded-t-3xl border-t border-brand-line bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] shadow-[0_-10px_30px_rgba(20,38,92,0.12)]">
@@ -158,9 +180,20 @@ export function ExpandedLocationModal({
           compact
         />
         {locationMessage && (
-          <p className={`break-words text-xs font-medium leading-relaxed ${isLocationError ? 'text-brand-warning' : 'text-[#137a48]'}`}>
-            {locationMessage}
-          </p>
+          <div className="space-y-1">
+            <p className={`break-words text-xs font-medium leading-relaxed ${isLocationError ? 'text-brand-warning' : 'text-[#137a48]'}`}>
+              {locationMessage}
+            </p>
+            {canRestoreGpsPin && onRestoreSavedGpsPin && (
+              <button
+                type="button"
+                onClick={onRestoreSavedGpsPin}
+                className="text-xs font-bold text-brand-blue underline underline-offset-2 hover:text-brand-navy cursor-pointer"
+              >
+                {t('Keep my GPS pin instead')}
+              </button>
+            )}
+          </div>
         )}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-brand-line/70 pt-2 text-[11px] text-brand-muted">
           <span className="tabular-nums">

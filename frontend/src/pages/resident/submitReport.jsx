@@ -14,7 +14,9 @@ import { OfflineSyncBanner } from '../../components/common/OfflineSyncBanner'
 import { SubmitReportSuccess } from '../../components/resident/submitReportSuccess'
 import { analyzeEvidenceWithAI, getAiCooldownRemaining } from '../../lib/evidenceAiAnalyzer'
 import {
+  VERIFIED_PLACE_RADIUS_METERS,
   composeConfirmedPinnedLocation,
+  distanceMetersBetween,
   findVerifiedPlaceMatch,
   resolveBarangayCenter,
   resolveBarangayName,
@@ -105,6 +107,8 @@ export default function SubmitReport() {
   const [locationMessage, setLocationMessage] = useState('')
   const [isLocationError, setIsLocationError] = useState(false)
   const [isMapExpanded, setIsMapExpanded] = useState(false)
+  const [basemap, setBasemap] = useState('street')
+  const [savedGpsFix, setSavedGpsFix] = useState(null)
 
   const [photos, setPhotos] = useState([])
   const [photoError, setPhotoError] = useState('')
@@ -119,6 +123,8 @@ export default function SubmitReport() {
   const geocodeControllerRef = useRef(null)
   const geocodeTimerRef = useRef(null)
   const placeSearchControllerRef = useRef(null)
+  const gpsWatchIdRef = useRef(null)
+  const gpsWatchTimerRef = useRef(null)
   const hasExplicitPinRef = useRef(false)
   const purokDirtyRef = useRef(false)
 
@@ -216,10 +222,20 @@ export default function SubmitReport() {
     return () => clearInterval(timer)
   }, [step, isMapExpanded])
 
+  const clearGpsWatch = () => {
+    clearTimeout(gpsWatchTimerRef.current)
+    gpsWatchTimerRef.current = null
+    if (gpsWatchIdRef.current !== null && navigator.geolocation?.clearWatch) {
+      navigator.geolocation.clearWatch(gpsWatchIdRef.current)
+      gpsWatchIdRef.current = null
+    }
+  }
+
   useEffect(() => () => {
     clearTimeout(geocodeTimerRef.current)
     geocodeControllerRef.current?.abort()
     placeSearchControllerRef.current?.abort()
+    clearGpsWatch()
   }, [])
 
   // Auto-fill verified barangay and purok from the pin without guessing neighboring puroks.
@@ -273,7 +289,7 @@ export default function SubmitReport() {
     }, 350)
   }
 
-  const applyGpsFix = ({ coords, timestamp }) => {
+  const applyGpsFix = ({ coords, timestamp }, { fromFallback = false } = {}) => {
     const nextPin = { lat: coords.latitude, lng: coords.longitude }
     const accuracyMeters = Number.isFinite(Number(coords.accuracy)) ? Number(coords.accuracy) : null
     hasExplicitPinRef.current = true
@@ -281,6 +297,7 @@ export default function SubmitReport() {
     setGpsUpdatedAt(timestamp || Date.now())
     setGpsClockMs(Date.now())
     setGpsErrorState('')
+    setSavedGpsFix(null)
     setCoordinates({
       latitude: coords.latitude,
       longitude: coords.longitude,
@@ -293,9 +310,9 @@ export default function SubmitReport() {
     expandedMapRef.current?.flyTo([nextPin.lat, nextPin.lng], 16)
     resolvePinnedLocation(nextPin.lat, nextPin.lng, accuracyMeters)
     setLocationMessage(
-      accuracyMeters !== null && accuracyMeters > 150
+      fromFallback || (accuracyMeters !== null && accuracyMeters > 150)
         ? t('Low GPS precision (±{meters} m). Adjust the pin on the map and confirm your Barangay and Purok below.', {
-            meters: Math.round(accuracyMeters),
+            meters: Math.round(accuracyMeters ?? 0),
           })
         : t('GPS location captured (±{meters} m). Confirm your Purok / Sitio and drag the pin if needed.', {
             meters: Math.round(accuracyMeters ?? 0),
@@ -303,7 +320,7 @@ export default function SubmitReport() {
     )
   }
 
-  // Handle Current Location (two-stage: high-accuracy GPS, falling back to network/Wi-Fi on timeout indoors).
+  // Handle Current Location (high-accuracy GPS with short satellite refinement when initial fix is coarse, falling back indoors).
   const handleUseCurrentLocation = () => {
     if (!navigator.geolocation) {
       setIsLocationError(true)
@@ -312,17 +329,39 @@ export default function SubmitReport() {
       return
     }
 
+    clearGpsWatch()
     setIsLocating(true)
     setGpsErrorState('')
     setLocationMessage('')
     setIsLocationError(false)
 
     navigator.geolocation.getCurrentPosition(
-      applyGpsFix,
+      (position) => {
+        applyGpsFix(position)
+        let bestAccuracy = Number(position.coords?.accuracy ?? Infinity)
+        // Indoors or on cold GNSS start, Chrome often emits an initial coarse fused estimate (>25m);
+        // briefly listen on watchPosition so a tighter satellite lock replaces it automatically.
+        if (bestAccuracy > 25 && typeof navigator.geolocation.watchPosition === 'function') {
+          const watchId = navigator.geolocation.watchPosition(
+            (refined) => {
+              const acc = Number(refined.coords?.accuracy ?? Infinity)
+              if (acc < bestAccuracy - 3) {
+                bestAccuracy = acc
+                applyGpsFix(refined)
+                if (acc <= 20) clearGpsWatch()
+              }
+            },
+            () => clearGpsWatch(),
+            { enableHighAccuracy: true, timeout: 4000, maximumAge: 0 },
+          )
+          gpsWatchIdRef.current = watchId
+          gpsWatchTimerRef.current = setTimeout(clearGpsWatch, 3500)
+        }
+      },
       (error) => {
         if (error.code !== error.PERMISSION_DENIED) {
           navigator.geolocation.getCurrentPosition(
-            applyGpsFix,
+            (fallbackPosition) => applyGpsFix(fallbackPosition, { fromFallback: true }),
             (fallbackError) => {
               setIsLocating(false)
               setIsLocationError(true)
@@ -343,6 +382,7 @@ export default function SubmitReport() {
   }
 
   const handlePickPin = (lat, lng, source = 'manual') => {
+    clearGpsWatch()
     hasExplicitPinRef.current = true
     clearTimeout(geocodeTimerRef.current)
     placeSearchControllerRef.current?.abort()
@@ -352,6 +392,7 @@ export default function SubmitReport() {
     if (source !== 'gps') {
       setGpsUpdatedAt(null)
       setGpsErrorState('')
+      setSavedGpsFix(null)
     }
     setLocationMessage('')
     setIsLocationError(false)
@@ -360,6 +401,7 @@ export default function SubmitReport() {
   }
 
   const handleLocatePlace = async (rawQuery) => {
+    clearGpsWatch()
     const query = String(rawQuery ?? pinnedLocation ?? '').trim() || barangay
     placeSearchControllerRef.current?.abort()
     const controller = new AbortController()
@@ -388,6 +430,7 @@ export default function SubmitReport() {
       setPinSource('manual')
       setGpsUpdatedAt(null)
       setGpsErrorState('')
+      setSavedGpsFix(null)
       setPinnedLocation(result.label)
       if (result.barangay) setBarangay(result.barangay)
       if (result.purok) {
@@ -420,6 +463,7 @@ export default function SubmitReport() {
   }
 
   const handleSelectBarangay = (nextBarangay) => {
+    clearGpsWatch()
     const previousBarangay = barangay
     setBarangay(nextBarangay)
     if (!purokDirtyRef.current) {
@@ -471,6 +515,7 @@ export default function SubmitReport() {
 
   const handleSelectVerifiedPlaceChip = (place) => {
     if (!place) return
+    clearGpsWatch()
     hasExplicitPinRef.current = true
     clearTimeout(geocodeTimerRef.current)
     geocodeControllerRef.current?.abort()
@@ -485,9 +530,18 @@ export default function SubmitReport() {
     const formatted = `${place.label}, Brgy. ${place.barangay}, Valencia City`
     setIsLocationError(false)
 
-    // Preserve captured house GPS coordinates if the resident already took a live GPS fix;
-    // only update the confirmed purok/address text rather than moving their house pin away.
-    if (pinSource === 'gps' && coordinates) {
+    const distanceToPlaceMeters =
+      coordinates && Number.isFinite(Number(coordinates.latitude)) && Number.isFinite(Number(coordinates.longitude))
+        ? Math.round(distanceMetersBetween(coordinates.latitude, coordinates.longitude, place.lat, place.lng))
+        : null
+    const isAlreadyInsidePlace =
+      distanceToPlaceMeters !== null && distanceToPlaceMeters <= VERIFIED_PLACE_RADIUS_METERS
+
+    // Preserve captured house GPS coordinates ONLY when the GPS pin is already inside/near that
+    // verified place (<=450m). If the GPS pin is far away (e.g. indoor Wi-Fi/cell drift >450m),
+    // move the pin onto the selected area and keep a 1-tap option to restore the GPS fix.
+    if (pinSource === 'gps' && coordinates && isAlreadyInsidePlace) {
+      setSavedGpsFix(null)
       setPinnedLocation(composeConfirmedPinnedLocation(place.label, pinnedLocation, place.barangay) || formatted)
       setLocationMessage(
         t('Confirmed {purok} at your captured GPS pin. Drag the pin if you need to fine-tune.', {
@@ -495,6 +549,13 @@ export default function SubmitReport() {
         }),
       )
       return
+    }
+
+    const hadDistantGps = pinSource === 'gps' && coordinates
+    if (hadDistantGps) {
+      setSavedGpsFix({ coords: coordinates, timestamp: gpsUpdatedAt })
+    } else {
+      setSavedGpsFix(null)
     }
 
     const nextPin = { lat: place.lat, lng: place.lng }
@@ -507,8 +568,41 @@ export default function SubmitReport() {
     mapRef.current?.flyTo([place.lat, place.lng], 16)
     expandedMapRef.current?.flyTo([place.lat, place.lng], 16)
     setLocationMessage(
-      t('Located {place}. Drag the pin if you need to fine-tune the exact spot.', { place: formatted }),
+      hadDistantGps && distanceToPlaceMeters !== null
+        ? t('Moved pin to {place} ({meters} m from your GPS fix). Drag the pin to your exact spot.', {
+            place: formatted,
+            meters: distanceToPlaceMeters,
+          })
+        : t('Located {place}. Drag the pin if you need to fine-tune the exact spot.', { place: formatted }),
     )
+  }
+
+  const handleRestoreSavedGpsPin = () => {
+    if (!savedGpsFix?.coords) return
+    const { coords, timestamp } = savedGpsFix
+    const nextPin = { lat: coords.latitude, lng: coords.longitude }
+    hasExplicitPinRef.current = true
+    setPinPosition(nextPin)
+    setCoordinates(coords)
+    setPinSource('gps')
+    setGpsUpdatedAt(timestamp || Date.now())
+    setGpsClockMs(Date.now())
+    setGpsErrorState('')
+    setSavedGpsFix(null)
+    setIsLocationError(false)
+    mapRef.current?.flyTo([nextPin.lat, nextPin.lng], 16)
+    expandedMapRef.current?.flyTo([nextPin.lat, nextPin.lng], 16)
+    if (purok) {
+      const updated = composeConfirmedPinnedLocation(purok, `Brgy. ${barangay}, Valencia City`, barangay)
+      if (updated) setPinnedLocation(updated)
+      setLocationMessage(
+        t('Confirmed {purok} at your captured GPS pin. Drag the pin if you need to fine-tune.', {
+          purok,
+        }),
+      )
+    } else {
+      resolvePinnedLocation(nextPin.lat, nextPin.lng, coords.accuracy)
+    }
   }
 
   const handleSelectDirectoryPurok = (label) => {
@@ -516,7 +610,7 @@ export default function SubmitReport() {
     if (!cleanLabel) return
 
     // If this recorded area also has a verified OSM coordinate inside the current barangay,
-    // use the verified handler (which snaps the map pin when GPS isn't already locked).
+    // use the verified handler (which snaps the map pin when GPS is absent or outside 450m).
     const verifiedMatch = findVerifiedPlaceMatch(`${cleanLabel}, ${barangay}`, barangay)
     if (verifiedMatch && verifiedMatch.barangay === barangay) {
       handleSelectVerifiedPlaceChip(verifiedMatch)
@@ -526,6 +620,16 @@ export default function SubmitReport() {
     purokDirtyRef.current = true
     setPurok(cleanLabel)
     setPurokStatus('manual')
+    if (pinSource !== 'gps' && (!hasExplicitPinRef.current || !coordinates)) {
+      const center = resolveBarangayCenter(barangay)
+      if (center) {
+        hasExplicitPinRef.current = true
+        setPinPosition({ lat: center.lat, lng: center.lng })
+        setCoordinates({ latitude: center.lat, longitude: center.lng, accuracy: null })
+        mapRef.current?.flyTo([center.lat, center.lng], 14)
+        expandedMapRef.current?.flyTo([center.lat, center.lng], 14)
+      }
+    }
     const updatedPinned = composeConfirmedPinnedLocation(cleanLabel, pinnedLocation, barangay)
     if (updatedPinned) setPinnedLocation(updatedPinned)
     setIsLocationError(false)
@@ -923,6 +1027,8 @@ export default function SubmitReport() {
             pinPosition={pinPosition}
             mapRef={mapRef}
             expandMapButtonRef={expandMapButtonRef}
+            basemap={basemap}
+            onToggleBasemap={() => setBasemap((b) => (b === 'street' ? 'satellite' : 'street'))}
             onPickPin={handlePickPin}
             onExpandMap={() => setIsMapExpanded(true)}
             onUseCurrentLocation={handleUseCurrentLocation}
@@ -934,6 +1040,8 @@ export default function SubmitReport() {
             gpsClockMs={gpsClockMs}
             locationMessage={locationMessage}
             isLocationError={isLocationError}
+            canRestoreGpsPin={Boolean(savedGpsFix?.coords)}
+            onRestoreSavedGpsPin={handleRestoreSavedGpsPin}
             pinnedLocation={pinnedLocation}
             setPinnedLocation={setPinnedLocation}
             isResolvingLocation={isResolvingLocation}
@@ -1029,6 +1137,8 @@ export default function SubmitReport() {
           pinPosition={pinPosition}
           expandedMapRef={expandedMapRef}
           closeMapButtonRef={closeMapButtonRef}
+          basemap={basemap}
+          onToggleBasemap={() => setBasemap((b) => (b === 'street' ? 'satellite' : 'street'))}
           onPickPin={handlePickPin}
           onClose={() => setIsMapExpanded(false)}
           onUseCurrentLocation={handleUseCurrentLocation}
@@ -1040,6 +1150,8 @@ export default function SubmitReport() {
           gpsClockMs={gpsClockMs}
           locationMessage={locationMessage}
           isLocationError={isLocationError}
+          canRestoreGpsPin={Boolean(savedGpsFix?.coords)}
+          onRestoreSavedGpsPin={handleRestoreSavedGpsPin}
           pinnedLocation={pinnedLocation}
           setPinnedLocation={setPinnedLocation}
           onLocatePlace={handleLocatePlace}

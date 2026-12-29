@@ -69,6 +69,13 @@ export function stripAdministrativePrefix(value) {
     .trim()
 }
 
+function stripTrailingPlaceBeforeNumberedPurok(value) {
+  const match = String(value || '')
+    .trim()
+    .match(/^(?:(?:purok|prk\.?|zone)\s*\d+[a-z]?|p[-.]?\s*\d+[a-z]?)(?:\s*,\s*|\s+)+([a-z].+)$/i)
+  return match ? match[1].trim() : ''
+}
+
 export function isWithinValenciaBounds(lat, lng) {
   const numLat = Number(lat)
   const numLng = Number(lng)
@@ -158,24 +165,43 @@ export function findNearestBarangay(lat, lng, barangayNames = valenciaBarangays)
   return nearest.name
 }
 
-/** Extracts an explicit Purok/Prk/Sitio designator from free-form query/address text. */
-export function extractPurokOrSitio(value) {
+const BARANGAY_STRIP_CANDIDATES = [
+  ...barangayCenters.map((b) => b.name),
+  ...Object.keys(BARANGAY_NAME_ALIASES).filter((k) => k !== 'valencia'),
+].sort((a, b) => b.length - a.length)
+
+function stripTrailingBarangaySuffix(value) {
   let clean = String(value || '')
     .trim()
-    .replace(/,\s*(?:valencia(?:\s+city)?|bukidnon|northern mindanao|philippines).*$/i, '')
+    .replace(/,\s*(?:valencia(?:\s+city)?|valecia(?:\s+city)?|bukidnon|northern mindanao|philippines).*$/i, '')
     .trim()
 
-  // Strip trailing barangay names (with or without comma, e.g. "Purok 3 San Carlos" or "Sitio Sto. Tomas, Colonia")
-  const sorted = [...barangayCenters].sort((a, b) => b.name.length - a.name.length)
-  for (const item of sorted) {
-    const escaped = item.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    clean = clean.replace(new RegExp(`(?:,|\\s+)+(?:brgy\\.?|barangay)?\\s*${escaped}$`, 'i'), '').trim()
+  for (const name of BARANGAY_STRIP_CANDIDATES) {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const stripped = clean.replace(new RegExp(`(?:,|\\s+)+(?:brgy\\.?|barangay)?\\s*${escaped}$`, 'i'), '').trim()
+    if (stripped !== clean) {
+      clean = stripped
+      break
+    }
   }
+  return clean
+}
+
+/** Extracts an explicit Purok/Prk/Sitio designator from free-form query/address text. */
+export function extractPurokOrSitio(value) {
+  const clean = stripTrailingBarangaySuffix(value)
 
   const match = clean.match(/\b(?:purok|prk\.?|sitio|zone)\s+([a-z0-9.-]+(?:\s+[a-z0-9.-]+){0,2})/i)
-  if (!match) return ''
-  const full = match[0].trim()
-  return full.replace(/\s+(?:in|of|sa|brgy\.?|barangay).*$/i, '').trim()
+  if (match) {
+    return match[0].trim().replace(/\s+(?:in|of|sa|brgy\.?|barangay).*$/i, '').trim()
+  }
+
+  const shortMatch = clean.match(/^\s*p[-.]?\s*(\d+[a-z]?)(?:\s+([a-z0-9.-]+(?:\s+[a-z0-9.-]+){0,2}))?/i)
+  if (!shortMatch) return ''
+  const tail = shortMatch[2]
+    ? shortMatch[2].trim().replace(/\s+(?:in|of|sa|brgy\.?|barangay).*$/i, '').trim()
+    : ''
+  return tail ? `Purok ${shortMatch[1]} ${tail}` : `Purok ${shortMatch[1]}`
 }
 
 /**
@@ -203,6 +229,16 @@ export function findVerifiedPlaceMatch(rawQuery, preferredBarangay = '') {
   }
 
   if (!explicitBarangay) {
+    const tokens = clean.split(/\s+/).filter(Boolean)
+    for (let i = tokens.length - 1; i >= 0; i -= 1) {
+      const candidate = resolveBarangayName(tokens[i])
+      if (candidate && normalizeLookupToken(tokens[i]) !== 'valencia') {
+        explicitBarangay = candidate
+        break
+      }
+    }
+  }
+  if (!explicitBarangay) {
     const sorted = [...barangayCenters].sort((a, b) => b.name.length - a.name.length)
     const tokenClean = normalizeLookupToken(clean)
     for (const item of sorted) {
@@ -216,9 +252,11 @@ export function findVerifiedPlaceMatch(rawQuery, preferredBarangay = '') {
   }
 
   const targetBarangay = explicitBarangay || resolveBarangayName(preferredBarangay)
-  const placeSegment = nonBarangayParts[0] || parts[0] || clean
+  const rawSegment = nonBarangayParts[0] || parts[0] || clean
+  const placeSegment = parts.length === 1 ? stripTrailingBarangaySuffix(rawSegment) : rawSegment
   const strippedTarget = normalizeLookupToken(stripAdministrativePrefix(placeSegment))
   const fullTarget = normalizeLookupToken(placeSegment)
+  const trailingSubplaceToken = normalizeLookupToken(stripTrailingPlaceBeforeNumberedPurok(placeSegment))
   if (!strippedTarget) return null
 
   // Do not match if the query was only a barangay name itself.
@@ -226,7 +264,9 @@ export function findVerifiedPlaceMatch(rawQuery, preferredBarangay = '') {
     return null
   }
 
-  const isGenericNumberedPurok = /^(?:purok|prk\.?|zone)\s*\d+/i.test(placeSegment) || /^\d+[a-z]?$/i.test(placeSegment)
+  const isGenericNumberedPurok =
+    !trailingSubplaceToken &&
+    (/^(?:purok|prk\.?|zone|p[-.]?)\s*\d+/i.test(placeSegment) || /^\d+[a-z]?$/i.test(placeSegment))
   const matchesPlaceToken = (place, token, exactFull) => {
     const tokens = [
       place.name,
@@ -234,7 +274,11 @@ export function findVerifiedPlaceMatch(rawQuery, preferredBarangay = '') {
       stripAdministrativePrefix(place.label),
       ...(place.aliases || []),
     ].map((t) => normalizeLookupToken(t))
-    return tokens.includes(token) || (exactFull && tokens.includes(exactFull))
+    return (
+      tokens.includes(token) ||
+      (exactFull && tokens.includes(exactFull)) ||
+      (trailingSubplaceToken && tokens.includes(trailingSubplaceToken))
+    )
   }
   const matchingAcrossAll = VERIFIED_VALENCIA_PLACES.filter((place) =>
     matchesPlaceToken(place, strippedTarget, fullTarget),
@@ -268,7 +312,11 @@ export function findVerifiedPlaceMatch(rawQuery, preferredBarangay = '') {
       .filter(Boolean)
     const labelToken = normalizeLookupToken(place.label)
     let score = 0
-    if (candidateTokens.includes(strippedTarget) || labelToken === fullTarget) {
+    if (
+      candidateTokens.includes(strippedTarget) ||
+      labelToken === fullTarget ||
+      (trailingSubplaceToken && candidateTokens.includes(trailingSubplaceToken))
+    ) {
       score = 100
     } else if (
       strippedTarget.length >= 4 &&
@@ -492,6 +540,14 @@ function extractBarangayHintFromQuery(query) {
     const escaped = item.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     if (new RegExp(`\\b${escaped}\\b`, 'i').test(clean)) return item.name
   }
+
+  const words = clean.split(/[\s,]+/).filter(Boolean)
+  for (let i = words.length - 1; i >= 0; i -= 1) {
+    const token = normalizeLookupToken(words[i])
+    if (token !== 'valencia' && BARANGAY_NAME_ALIASES[token]) {
+      return BARANGAY_NAME_ALIASES[token]
+    }
+  }
   return ''
 }
 
@@ -512,7 +568,11 @@ export function suggestValenciaPlaces(query = '', activeBarangay = '') {
   }
 
   // Put verified OSM places matching query cleanly at the top (e.g. Magsal, Tambulan, Kibalaan, Patag, etc.).
-  const needle = normalizeLookupToken(stripAdministrativePrefix(clean.split(',')[0] || clean))
+  const rawFirst = clean.split(',')[0] || clean
+  const firstSegment = clean.includes(',') ? rawFirst : stripTrailingBarangaySuffix(rawFirst) || rawFirst
+  const needle = normalizeLookupToken(
+    stripTrailingPlaceBeforeNumberedPurok(firstSegment) || stripAdministrativePrefix(firstSegment),
+  )
   if (needle.length >= 2) {
     for (const place of VERIFIED_VALENCIA_PLACES) {
       const placeTokens = [place.name, place.label, ...(place.aliases || [])].map((t) => normalizeLookupToken(t))

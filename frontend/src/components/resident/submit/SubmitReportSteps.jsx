@@ -8,6 +8,7 @@ import {
   FileText,
   Image as ImageIcon,
   Info,
+  Layers,
   LocateFixed,
   MapPin,
   MapPinOff,
@@ -468,6 +469,8 @@ export function SubmitLocationStep({
   pinPosition,
   mapRef,
   expandMapButtonRef,
+  basemap = 'street',
+  onToggleBasemap,
   onPickPin,
   onExpandMap,
   onUseCurrentLocation,
@@ -479,6 +482,8 @@ export function SubmitLocationStep({
   gpsClockMs,
   locationMessage,
   isLocationError,
+  canRestoreGpsPin = false,
+  onRestoreSavedGpsPin,
   pinnedLocation,
   setPinnedLocation,
   isResolvingLocation,
@@ -529,21 +534,34 @@ export function SubmitLocationStep({
       {/* CARD 1: INTERACTIVE MAP, GPS CAPTURE & LOCATION SEARCH */}
       <section className="pw-card p-3 sm:p-3.5 space-y-3">
         <div className="relative z-0 h-48 w-full overflow-hidden rounded-xl border border-brand-line bg-brand-tint">
-          <SubmitLocationMap pin={pinPosition} onPick={onPickPin} mapRef={mapRef} />
+          <SubmitLocationMap pin={pinPosition} onPick={onPickPin} mapRef={mapRef} basemap={basemap} />
 
-          <span className="pointer-events-none absolute left-2.5 top-2.5 z-[1000] max-w-[calc(100%-4rem)] truncate rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-brand-navy shadow-sm backdrop-blur-xs">
+          <span className="pointer-events-none absolute left-2.5 top-2.5 z-[1000] max-w-[calc(100%-8.5rem)] truncate rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-brand-navy shadow-sm backdrop-blur-xs">
             {t('Tap the map or drag the pin')}
           </span>
 
-          <button
-            ref={expandMapButtonRef}
-            type="button"
-            onClick={onExpandMap}
-            aria-label={t('Expand map')}
-            className="pw-interactive absolute right-2.5 top-2.5 z-[1000] grid size-9 place-items-center rounded-xl border border-brand-line bg-white/95 text-brand-blue shadow-sm backdrop-blur-xs hover:bg-white cursor-pointer"
-          >
-            <Maximize2 className="size-4" aria-hidden="true" />
-          </button>
+          <div className="absolute right-2.5 top-2.5 z-[1000] flex items-center gap-1.5">
+            {onToggleBasemap && (
+              <button
+                type="button"
+                onClick={onToggleBasemap}
+                aria-label={basemap === 'street' ? t('Satellite') : t('Street')}
+                className="pw-interactive inline-flex h-9 items-center gap-1 rounded-xl border border-brand-line bg-white/95 px-2.5 text-[11px] font-bold text-brand-navy shadow-sm backdrop-blur-xs hover:bg-white cursor-pointer"
+              >
+                <Layers className="size-3.5 text-brand-blue" aria-hidden="true" />
+                <span>{basemap === 'street' ? t('Satellite') : t('Street')}</span>
+              </button>
+            )}
+            <button
+              ref={expandMapButtonRef}
+              type="button"
+              onClick={onExpandMap}
+              aria-label={t('Expand map')}
+              className="pw-interactive grid size-9 place-items-center rounded-xl border border-brand-line bg-white/95 text-brand-blue shadow-sm backdrop-blur-xs hover:bg-white cursor-pointer"
+            >
+              <Maximize2 className="size-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         <button
@@ -579,7 +597,18 @@ export function SubmitLocationStep({
             ) : (
               <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
             )}
-            <span className="min-w-0 font-medium break-words">{locationMessage}</span>
+            <div className="min-w-0 space-y-1">
+              <p className="font-medium break-words">{locationMessage}</p>
+              {canRestoreGpsPin && onRestoreSavedGpsPin && (
+                <button
+                  type="button"
+                  onClick={onRestoreSavedGpsPin}
+                  className="font-bold text-brand-blue underline underline-offset-2 hover:text-brand-navy cursor-pointer"
+                >
+                  {t('Keep my GPS pin instead')}
+                </button>
+              )}
+            </div>
           </div>
         )}
 

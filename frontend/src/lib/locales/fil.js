@@ -917,4 +917,9 @@ export default {
   'Recorded Purok numbers': 'Mga Naitalang numero ng Purok',
   'Provisional barangay list — confirm local spelling or purok number with your barangay if different.':
     'Pansamantalang listahan ng barangay — kumpirmahin sa inyong barangay kung iba ang lokal na baybay o numero ng purok.',
+  'Moved pin to {place} ({meters} m from your GPS fix). Drag the pin to your exact spot.':
+    'Inilipat ang pin sa {place} ({meters} m mula sa iyong GPS fix). I-drag ang pin sa eksaktong puwesto mo.',
+  'Keep my GPS pin instead': 'Panatilihin na lang ang GPS pin ko',
+  Satellite: 'Satellite',
+  Street: 'Mapa ng kalsada',
 }
