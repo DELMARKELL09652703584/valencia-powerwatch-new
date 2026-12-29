@@ -17,6 +17,10 @@ import {
   VERIFIED_PLACE_RADIUS_METERS,
   composeConfirmedPinnedLocation,
   distanceMetersBetween,
+  findBarangayBoundaryMatch,
+  findDirectoryPlaceMatch,
+  findNearestBarangay,
+  findNearestVerifiedPlace,
   findVerifiedPlaceMatch,
   resolveBarangayCenter,
   resolveBarangayName,
@@ -462,18 +466,49 @@ export default function SubmitReport() {
     }
   }
 
+  const isPinInBarangay = (lat, lng, targetBarangay) => {
+    if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng)) || !targetBarangay) return false
+    const boundary = findBarangayBoundaryMatch(lat, lng)
+    if (boundary) return boundary === targetBarangay
+    const nearby = findNearestVerifiedPlace(lat, lng, VERIFIED_PLACE_RADIUS_METERS)
+    if (nearby) return nearby.barangay === targetBarangay
+    return findNearestBarangay(lat, lng) === targetBarangay
+  }
+
   const handleSelectBarangay = (nextBarangay) => {
     clearGpsWatch()
     const previousBarangay = barangay
     setBarangay(nextBarangay)
-    if (!purokDirtyRef.current) {
+    if (previousBarangay && previousBarangay !== nextBarangay && purok) {
+      const currentPurokInNext =
+        findVerifiedPlaceMatch(`${purok}, ${nextBarangay}`, nextBarangay)?.barangay === nextBarangay ||
+        findDirectoryPlaceMatch(purok, nextBarangay)?.barangay === nextBarangay
+      if (!currentPurokInNext) {
+        purokDirtyRef.current = false
+        setPurok('')
+        setPurokStatus('unverified')
+      }
+    } else if (!purokDirtyRef.current) {
       setPurok('')
       setPurokStatus('unverified')
     }
     const center = resolveBarangayCenter(nextBarangay)
     if (!center) return
 
-    if (!hasExplicitPinRef.current && pinSource !== 'gps') {
+    const pinAlreadyInTarget = isPinInBarangay(pinPosition.lat, pinPosition.lng, center.name)
+    const gpsDistanceToTarget =
+      pinSource === 'gps' && coordinates
+        ? Math.round(distanceMetersBetween(coordinates.latitude, coordinates.longitude, center.lat, center.lng))
+        : null
+    const shouldMoveDistantGps =
+      pinSource === 'gps' && !pinAlreadyInTarget && gpsDistanceToTarget !== null && gpsDistanceToTarget > 8000
+
+    if ((pinSource !== 'gps' && (!hasExplicitPinRef.current || !pinAlreadyInTarget)) || shouldMoveDistantGps) {
+      if (shouldMoveDistantGps) {
+        setSavedGpsFix({ coords: coordinates, timestamp: gpsUpdatedAt })
+      } else {
+        setSavedGpsFix(null)
+      }
       const nextPin = { lat: center.lat, lng: center.lng }
       setPinPosition(nextPin)
       setCoordinates({ latitude: center.lat, longitude: center.lng, accuracy: null })
@@ -489,16 +524,9 @@ export default function SubmitReport() {
           barangay: center.name,
         }),
       )
-    } else if (previousBarangay && previousBarangay !== nextBarangay && pinnedLocation) {
-      // Keep the resident's exact pin coordinates intact, and update the barangay suffix in the text.
-      const escapedPrev = previousBarangay.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      const updatedPinned = pinnedLocation.replace(
-        new RegExp(`Brgy\\.\\s*${escapedPrev}\\b`, 'i'),
-        `Brgy. ${center.name}`,
-      )
-      if (updatedPinned !== pinnedLocation) {
-        setPinnedLocation(updatedPinned)
-      }
+    } else if (previousBarangay && previousBarangay !== nextBarangay) {
+      const updated = composeConfirmedPinnedLocation(purok, `Brgy. ${center.name}, Valencia City`, center.name)
+      if (updated) setPinnedLocation(updated)
     }
   }
 
@@ -620,21 +648,38 @@ export default function SubmitReport() {
     purokDirtyRef.current = true
     setPurok(cleanLabel)
     setPurokStatus('manual')
-    if (pinSource !== 'gps' && (!hasExplicitPinRef.current || !coordinates)) {
-      const center = resolveBarangayCenter(barangay)
-      if (center) {
-        hasExplicitPinRef.current = true
-        setPinPosition({ lat: center.lat, lng: center.lng })
-        setCoordinates({ latitude: center.lat, longitude: center.lng, accuracy: null })
-        mapRef.current?.flyTo([center.lat, center.lng], 14)
-        expandedMapRef.current?.flyTo([center.lat, center.lng], 14)
+    const center = resolveBarangayCenter(barangay)
+    const pinAlreadyInBarangay = isPinInBarangay(pinPosition.lat, pinPosition.lng, barangay)
+    const distantGpsMeters =
+      pinSource === 'gps' && coordinates && center
+        ? Math.round(distanceMetersBetween(coordinates.latitude, coordinates.longitude, center.lat, center.lng))
+        : null
+    const moveDistantGpsToBarangay =
+      pinSource === 'gps' && !pinAlreadyInBarangay && distantGpsMeters !== null && distantGpsMeters > 8000
+
+    let keepGpsPin = pinSource === 'gps' && Boolean(coordinates) && !moveDistantGpsToBarangay
+    if (center && ((pinSource !== 'gps' && (!hasExplicitPinRef.current || !coordinates || !pinAlreadyInBarangay)) || moveDistantGpsToBarangay)) {
+      if (moveDistantGpsToBarangay) {
+        setSavedGpsFix({ coords: coordinates, timestamp: gpsUpdatedAt })
+      } else {
+        setSavedGpsFix(null)
       }
+      hasExplicitPinRef.current = true
+      setPinPosition({ lat: center.lat, lng: center.lng })
+      setCoordinates({ latitude: center.lat, longitude: center.lng, accuracy: null })
+      setPinSource('manual')
+      setGpsUpdatedAt(null)
+      setGpsErrorState('')
+      mapRef.current?.flyTo([center.lat, center.lng], 14)
+      expandedMapRef.current?.flyTo([center.lat, center.lng], 14)
+      keepGpsPin = false
     }
+
     const updatedPinned = composeConfirmedPinnedLocation(cleanLabel, pinnedLocation, barangay)
     if (updatedPinned) setPinnedLocation(updatedPinned)
     setIsLocationError(false)
     setLocationMessage(
-      pinSource === 'gps' && coordinates
+      keepGpsPin
         ? t('Confirmed {purok} at your captured GPS pin. Drag the pin if you need to fine-tune.', {
             purok: cleanLabel,
           })

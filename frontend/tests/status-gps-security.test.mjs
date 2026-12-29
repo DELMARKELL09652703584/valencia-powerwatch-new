@@ -304,6 +304,51 @@ test('Valencia City place search and reverse-geocode fallback locate all 31 bara
   assert.equal(dabongSearch.barangay, 'Mailag')
   assert.equal(dabongSearch.source, 'verified-osm')
 
+  // Comma-less directory search, shorthand P1-P21, no duplicate Purok stacking, and newly verified barangay sitii
+  assert.deepEqual(findDirectoryPlaceMatch('Kalimonda Sugod'), {
+    barangay: 'Sugod',
+    label: 'Sitio Kalimonda',
+    kind: 'sitio',
+  })
+  assert.deepEqual(findDirectoryPlaceMatch('P7, Mailag'), {
+    barangay: 'Mailag',
+    label: 'Purok 7',
+    kind: 'purok',
+  })
+  assert.equal(
+    composeConfirmedPinnedLocation('Purok 6', 'Purok 2, Brgy. Bagontaas, Valencia City', 'Bagontaas'),
+    'Purok 6, Brgy. Bagontaas, Valencia City',
+  )
+  assert.equal(
+    composeConfirmedPinnedLocation('Sitio Kalimonda', 'Purok Magsal, Brgy. Guinoyuran, Valencia City', 'Sugod'),
+    'Sitio Kalimonda, Brgy. Sugod, Valencia City',
+  )
+
+  for (const [query, expectedBrgy, minLat, minLng] of [
+    ['Sitio Dalit, Lumbayao', 'Lumbayao', 7.95, 125.25],
+    ['Purok Logdeck, Dagat-Kidavao', 'Dagat-Kidavao', 7.80, 125.14],
+    ['Sitio Araneta, Kahaponan', 'Kahaponan', 7.91, 125.15],
+    ['Sitio Bagaobawan, Guinoyuran', 'Guinoyuran', 7.92, 124.97],
+    ['Cabanuangan, Poblacion', 'Poblacion', 7.91, 125.07],
+  ]) {
+    const hit = await searchValenciaLocation(query, { fetchImpl: null })
+    assert.equal(hit.barangay, expectedBrgy, `${query} must map to ${expectedBrgy}`)
+    assert.equal(hit.source, 'verified-osm')
+    assert.ok(hit.lat > minLat && hit.lng > minLng)
+  }
+
+  // Generic Purok 3 query for Mailag must NOT snap 12km away to another barangay's Purok 3 from Nominatim
+  const mailagP3 = await searchValenciaLocation('Purok 3, Mailag', {
+    fallbackBarangay: 'Poblacion',
+    fetchImpl: async () => ({
+      ok: true,
+      json: async () => [{ lat: '7.87075', lon: '125.14378', display_name: 'Purok 3, Sinayawan, Valencia' }],
+    }),
+  })
+  assert.equal(mailagP3.barangay, 'Mailag')
+  assert.equal(mailagP3.purok, 'Purok 3')
+  assert.equal(mailagP3.source, 'directory')
+
   for (const place of VERIFIED_VALENCIA_PLACES) {
     assert.equal(isWithinValenciaBounds(place.lat, place.lng), true, `${place.label} inside bounds`)
     const check = resolveLocationFromCoordinates({ lat: place.lat, lng: place.lng, accuracy: 10 })

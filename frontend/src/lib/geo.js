@@ -491,11 +491,20 @@ export function composeConfirmedPinnedLocation(purok = '', pinnedLocation = '', 
   const cleanPinned = String(pinnedLocation || '').trim()
   const cleanBarangay = resolveBarangayName(barangay) || String(barangay || '').trim()
 
+  const brgyFallback = cleanBarangay ? `Brgy. ${cleanBarangay}, Valencia City` : ''
+  const pinnedBrgyMatch = cleanPinned.match(/Brgy\.\s*([^,]+)/i)
+  const pinnedBrgy = pinnedBrgyMatch ? resolveBarangayName(pinnedBrgyMatch[1]) || pinnedBrgyMatch[1].trim() : ''
+  const belongsToOtherBarangay = Boolean(cleanBarangay && pinnedBrgy && normalizeLookupToken(pinnedBrgy) !== normalizeLookupToken(cleanBarangay))
+  const startsWithOtherPurokOrSitio =
+    Boolean(cleanPurok && cleanPinned) &&
+    (/^(?:purok|prk\.?|sitio|zone)\s+/i.test(cleanPinned) ||
+      Boolean(findVerifiedPlaceMatch(cleanPinned.split(',')[0], cleanBarangay)))
+
   const parts = []
   if (cleanPurok) {
     parts.push(cleanPurok)
   }
-  if (cleanPinned) {
+  if (cleanPinned && !belongsToOtherBarangay) {
     const pinnedToken = normalizeLookupToken(cleanPinned)
     const purokToken = normalizeLookupToken(cleanPurok)
     const strippedPurokToken = normalizeLookupToken(stripAdministrativePrefix(cleanPurok))
@@ -508,15 +517,16 @@ export function composeConfirmedPinnedLocation(purok = '', pinnedLocation = '', 
       parts.push(cleanPinned)
     } else if (
       !cleanPurok ||
-      normalizeLookupToken(cleanPinned) !== normalizeLookupToken(`Brgy. ${cleanBarangay}, Valencia City`)
+      (!startsWithOtherPurokOrSitio &&
+        normalizeLookupToken(cleanPinned) !== normalizeLookupToken(`Brgy. ${cleanBarangay}, Valencia City`))
     ) {
-      // Avoid duplicating leading "Purok X," if already present in pinnedLocation.
+      // Avoid duplicating or stacking a different Purok/Sitio in front of another Purok/Sitio.
       parts.push(cleanPinned)
-    } else if (cleanBarangay) {
-      parts.push(`Brgy. ${cleanBarangay}, Valencia City`)
+    } else if (brgyFallback) {
+      parts.push(brgyFallback)
     }
-  } else if (cleanBarangay) {
-    parts.push(`Brgy. ${cleanBarangay}, Valencia City`)
+  } else if (brgyFallback) {
+    parts.push(brgyFallback)
   }
 
   return parts.join(', ').replace(/,\s*,+/g, ', ').trim()
@@ -696,9 +706,15 @@ export function findDirectoryPlaceMatch(rawQuery, preferredBarangay = '') {
       ? [fallbackBrgy]
       : valenciaBarangays
 
-  const segment = stripAdministrativePrefix(clean.split(',')[0] || clean)
+  const hasComma = clean.includes(',')
+  const rawHead = clean.split(',')[0] || clean
+  const cleanedHead = hasComma ? rawHead : stripTrailingBarangaySuffix(rawHead)
+  const shortPurokMatch = cleanedHead.trim().match(/^p[-.]?\s*(\d+[a-z]?)$/i)
+  const expandedHead = shortPurokMatch ? `Purok ${shortPurokMatch[1]}` : cleanedHead
+
+  const segment = stripAdministrativePrefix(expandedHead)
   const token = normalizeLookupToken(segment)
-  const fullToken = normalizeLookupToken(clean.split(',')[0] || clean)
+  const fullToken = normalizeLookupToken(expandedHead)
   if (!token || token.length < 1) return null
 
   for (const brgy of scopedBarangays) {
@@ -785,10 +801,21 @@ export async function searchValenciaLocation(
       const bareQuery = clean.replace(/\b(?:purok|prk\.?|sitio)\s+/gi, '').trim()
       const queries = bareQuery && bareQuery.toLowerCase() !== clean.toLowerCase() ? [clean, bareQuery] : [clean]
 
+      const mentionedCenter = mentionedBarangay ? resolveBarangayCenter(mentionedBarangay) : null
+      const isGenericNumberedQuery = Boolean(extractedPurok && /^(?:purok|prk\.?|zone)\s+\d+/i.test(extractedPurok))
       let validHit = null
       for (const candidateQuery of queries) {
         const hits = await queryNominatimBounded(candidateQuery, fetchImpl, signal)
-        validHit = hits.find((hit) => isWithinValenciaBounds(Number(hit.lat), Number(hit.lon)))
+        validHit = hits.find((hit) => {
+          const lat = Number(hit.lat)
+          const lng = Number(hit.lon)
+          if (!isWithinValenciaBounds(lat, lng)) return false
+          // Prevent generic "Purok 3" queries in one barangay from snapping 15km away to another barangay's Purok 3.
+          if (isGenericNumberedQuery && mentionedCenter) {
+            return distanceMetersBetween(lat, lng, mentionedCenter.lat, mentionedCenter.lng) <= 7500
+          }
+          return true
+        })
         if (validHit) break
       }
 

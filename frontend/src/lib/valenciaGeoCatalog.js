@@ -133,6 +133,8 @@ export const VERIFIED_VALENCIA_PLACES = [
   { name: 'Magsal', label: 'Purok Magsal', barangay: 'Guinoyuran', lat: 7.927729, lng: 124.956554 },
   { name: 'Tambulan', label: 'Tambulan', barangay: 'Guinoyuran', lat: 7.908883, lng: 124.964295 },
   { name: 'Kibalaan', label: 'Kibalaan', barangay: 'Guinoyuran', lat: 7.897959, lng: 124.985180 },
+  { name: 'Bagawbawan', aliases: ['Bagaobawan'], label: 'Sitio Bagaobawan', barangay: 'Guinoyuran', lat: 7.929288, lng: 124.973547 },
+  { name: 'Cabanbanagan', label: 'Sitio Cabanbanagan', barangay: 'Guinoyuran', lat: 7.875933, lng: 125.033469 },
 
   // Bagontaas
   { name: 'GK Robinhood', label: 'GK Robinhood', barangay: 'Bagontaas', lat: 7.953874, lng: 125.098418 },
@@ -163,15 +165,16 @@ export const VERIFIED_VALENCIA_PLACES = [
   { name: 'Bulacao', label: 'Bulacao', barangay: 'Concepcion', lat: 7.867147, lng: 125.240951 },
   { name: 'Mahayahay', label: 'Mahayahay', barangay: 'Concepcion', lat: 7.914035, lng: 125.230802 },
   { name: 'Cabayugan', label: 'Cabayugan', barangay: 'Concepcion', lat: 7.869081, lng: 125.203345 },
-  { name: 'Dalit', label: 'Dalit', barangay: 'Concepcion', lat: 7.955, lng: 125.260144 },
 
   // Dagat-Kidavao
   { name: 'Janiuay', label: 'Janiuay', barangay: 'Dagat-Kidavao', lat: 7.818624, lng: 125.130215 },
+  { name: 'Logdeck', label: 'Purok Logdeck', barangay: 'Dagat-Kidavao', lat: 7.804345, lng: 125.146294 },
   { name: 'Maligaya', label: 'Maligaya', barangay: 'Dagat-Kidavao', lat: 7.8122, lng: 125.128338 },
   { name: 'Pag-asa', label: 'Pag-asa', barangay: 'Dagat-Kidavao', lat: 7.824156, lng: 125.13781 },
   { name: 'Rang-ay', label: 'Rang-ay', barangay: 'Dagat-Kidavao', lat: 7.833993, lng: 125.134017 },
 
   // Kahaponan
+  { name: 'Araneta', label: 'Sitio Araneta', barangay: 'Kahaponan', lat: 7.917040, lng: 125.152445 },
   { name: 'Arfi', label: 'Arfi', barangay: 'Kahaponan', lat: 7.918201, lng: 125.151614 },
   { name: 'Purok 3-B', label: 'Purok 3-B', barangay: 'Kahaponan', lat: 7.939978, lng: 125.158406 },
 
@@ -188,6 +191,9 @@ export const VERIFIED_VALENCIA_PLACES = [
   { name: 'Purok 4', label: 'Purok 4', barangay: 'Lourdes', lat: 7.885269, lng: 124.942829 },
   { name: 'Lower Lourdes', label: 'Lower Lourdes', barangay: 'Lourdes', lat: 7.89362, lng: 124.950099 },
   { name: 'Olango', label: 'Olango', barangay: 'Lourdes', lat: 7.921608, lng: 124.945112 },
+
+  // Lumbayao
+  { name: 'Dalit', label: 'Dalit', barangay: 'Lumbayao', lat: 7.955, lng: 125.260144 },
 
   // Lumbo
   { name: 'Purok 3', label: 'Purok 3', barangay: 'Lumbo', lat: 7.895503, lng: 125.075532 },
@@ -214,6 +220,7 @@ export const VERIFIED_VALENCIA_PLACES = [
   { name: 'Purok 9', label: 'Purok 9', barangay: 'Pinatilan', lat: 7.882841, lng: 125.111261 },
 
   // Poblacion
+  { name: 'Cabanuangan', aliases: ['Sitio Cabanuangan'], label: 'Cabanuangan', barangay: 'Poblacion', lat: 7.919722, lng: 125.071772 },
   { name: 'Hagkol', label: 'Hagkol', barangay: 'Poblacion', lat: 7.923556, lng: 125.094266 },
   { name: 'Jestra Hills', label: 'Jestra Hills', barangay: 'Poblacion', lat: 7.908335, lng: 125.083011 },
   { name: 'Laviña Village', label: 'Laviña Village', barangay: 'Poblacion', lat: 7.904571, lng: 125.099156 },
