@@ -4,6 +4,7 @@ import {
   HardHat,
   LocateFixed,
   MapPin,
+  Navigation,
   Truck,
   X,
 } from 'lucide-react'
@@ -44,9 +45,11 @@ export function AdminMapSidebar({
   teams,
   activeReportsByTeam,
   trackedTeamId,
+  monitoredReportId = null,
   nowMs,
   onTrackTeam,
   onStopTracking,
+  onMonitorReport,
 }) {
   return (
     <aside className="pw-card pw-fade-up pw-stagger-1 flex max-h-[520px] w-full shrink-0 flex-col overflow-hidden lg:max-h-none lg:min-h-0 lg:w-[350px]">
@@ -149,51 +152,72 @@ export function AdminMapSidebar({
             </div>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto p-2">
+          <div className="min-h-0 flex-1 overflow-y-auto p-2 space-y-1">
             {visibleReports.map((report) => {
               const meta = statusMeta[report.tone] ?? statusMeta.pending
-              const isActive = flyTarget?.id === report.id
+              const isMonitored = monitoredReportId === report.id
+              const isActive = isMonitored || flyTarget?.id === report.id
               const assignedTeam = teamMap[report.assignedTeamId]
               return (
-                <button
+                <div
                   key={report.id}
-                  type="button"
-                  onClick={() =>
-                    setFlyTarget({
-                      id: report.id,
-                      lat: report.position[0],
-                      lng: report.position[1],
-                    })
-                  }
-                  className={`pw-interactive flex w-full items-start gap-2.5 rounded-xl px-2.5 py-2 text-left cursor-pointer ${
+                  className={`pw-interactive flex w-full items-start gap-2.5 rounded-xl px-2.5 py-2 transition-colors ${
                     isActive ? 'bg-[#e5e9f6]' : 'hover:bg-brand-paper'
                   }`}
                 >
-                  <span className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: meta.color }} />
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="flex min-w-0 items-center gap-1.5 truncate text-xs font-bold text-brand-ink">
-                        <span className="truncate">{report.outageType}</span>
-                        {report.isDemo && <ReportDemoBadge label="Demo" />}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFlyTarget({
+                        id: report.id,
+                        lat: report.position[0],
+                        lng: report.position[1],
+                      })
+                    }
+                    className="flex min-w-0 flex-1 items-start gap-2.5 text-left cursor-pointer"
+                  >
+                    <span className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: meta.color }} />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="flex min-w-0 items-center gap-1.5 truncate text-xs font-bold text-brand-ink">
+                          <span className="truncate">{report.outageType}</span>
+                          {report.isDemo && <ReportDemoBadge label="Demo" />}
+                        </span>
+                        <span className="shrink-0 text-[10px] font-semibold text-brand-muted">{report.id}</span>
                       </span>
-                      <span className="shrink-0 text-[10px] font-semibold text-brand-muted">{report.id}</span>
-                    </span>
-                    <span className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-brand-muted">
-                      <MapPin className="size-3 shrink-0" aria-hidden="true" />
-                      {report.barangay ? `Brgy. ${report.barangay}` : 'Barangay not provided'}
-                      {report.approximate ? ' · approximate' : ''}
-                    </span>
-                    {assignedTeam && (
-                      <span className="mt-0.5 flex items-center gap-1 truncate text-[10px] font-semibold text-brand-blue">
-                        <Truck className="size-2.5 shrink-0" />
-                        {assignedTeam}
+                      <span className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-brand-muted">
+                        <MapPin className="size-3 shrink-0" aria-hidden="true" />
+                        {report.barangay ? `Brgy. ${report.barangay}` : 'Barangay not provided'}
+                        {report.approximate ? ' · approximate' : ''}
                       </span>
-                    )}
-                    <span className="mt-0.5 block text-[10px] font-medium text-brand-muted">
-                      {report.date} · {report.status}
+                      {assignedTeam && (
+                        <span className="mt-0.5 flex items-center gap-1 truncate text-[10px] font-semibold text-brand-blue">
+                          <Truck className="size-2.5 shrink-0" />
+                          {assignedTeam}
+                        </span>
+                      )}
+                      <span className="mt-0.5 block text-[10px] font-medium text-brand-muted">
+                        {report.date} · {report.status}
+                      </span>
                     </span>
-                  </span>
-                </button>
+                  </button>
+                  {onMonitorReport && (
+                    <button
+                      type="button"
+                      onClick={() => onMonitorReport(report)}
+                      title="Route guidance and live monitor on map"
+                      aria-label={`Route to ${report.id}`}
+                      className={`mt-1 shrink-0 inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-bold transition-colors cursor-pointer ${
+                        isMonitored
+                          ? 'border-[#1d4ed8] bg-[#1d4ed8] text-white'
+                          : 'border-brand-line bg-white text-brand-blue hover:bg-brand-tint'
+                      }`}
+                    >
+                      <Navigation className="size-3" aria-hidden="true" />
+                      <span>{isMonitored ? 'Active' : 'Route'}</span>
+                    </button>
+                  )}
+                </div>
               )
             })}
 

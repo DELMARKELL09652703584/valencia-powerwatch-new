@@ -2,12 +2,12 @@ import { Navigation, Truck } from 'lucide-react'
 import { ReportDemoBadge } from '../../resident/reportView'
 import { formatMapPingAge, hasValidLocation, statusMeta } from './mapUtils'
 
-/** Leaflet marker popup displaying incident summary and quick review link. */
-export function ReportPopup({ report, teamName }) {
+/** Leaflet marker popup displaying incident summary, route trigger, and quick review link. */
+export function ReportPopup({ report, teamName, isMonitored = false, onMonitorReport }) {
   const meta = statusMeta[report.tone] ?? statusMeta.submitted
 
   return (
-    <div className="min-w-[190px] space-y-1 text-xs text-brand-ink">
+    <div className="min-w-[205px] space-y-1.5 text-xs text-brand-ink">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <strong className="text-brand-navy">{report.id}</strong>
         <div className="flex items-center gap-1">
@@ -30,9 +30,21 @@ export function ReportPopup({ report, teamName }) {
           No pin captured — plotted at the barangay center.
         </p>
       )}
-      <a href="/admin/reports" className="inline-block pt-1 font-bold text-brand-blue underline underline-offset-2">
-        Review report
-      </a>
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-brand-line/70">
+        {onMonitorReport && (
+          <button
+            type="button"
+            onClick={() => onMonitorReport(report)}
+            className="inline-flex items-center gap-1 rounded-lg bg-[#1d4ed8] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-brand-navy cursor-pointer"
+          >
+            <Navigation className="size-3" aria-hidden="true" />
+            <span>{isMonitored ? 'Reframe route' : 'Route & monitor'}</span>
+          </button>
+        )}
+        <a href="/admin/reports" className="font-bold text-brand-blue underline underline-offset-2">
+          Review report
+        </a>
+      </div>
     </div>
   )
 }

@@ -3,7 +3,12 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { PGlite } from '@electric-sql/pglite'
 import { confirmArrival, validateArrivalPosition } from '../src/lib/arrival.js'
-import { routeProgress } from '../src/lib/routing.js'
+import {
+  pickRouteCalloutPoint,
+  pointAlongRoute,
+  routeProgress,
+  selectAlternativeRoute,
+} from '../src/lib/routing.js'
 
 const fix = (latitude = 7.9, longitude = 125.1, accuracy = 10, timestamp = Date.now()) => ({ coords: { latitude, longitude, accuracy }, timestamp })
 const pin = [7.9, 125.1]
@@ -25,6 +30,42 @@ test('arrival requires a fresh, accurate fix near the actual report pin', async 
 test('route progress does not claim arrival when far from the route endpoint', () => {
   const route = { geometry: [[7.9, 125.1], [7.9001, 125.1]], steps: [], distance: 11, duration: 10 }
   assert.equal(routeProgress(route, [7.91, 125.1]).arrived, false)
+})
+
+test('route guidance helpers interpolate simulation position, select alternatives, and place non-overlapping callouts', () => {
+  const primary = {
+    geometry: [[7.9, 125.09], [7.91, 125.09], [7.92, 125.09]],
+    distance: 2220,
+    duration: 240,
+    steps: [
+      { instruction: 'Head north', routeIndex: 0 },
+      { instruction: 'Arrive at pin', routeIndex: 2 },
+    ],
+  }
+  const alt = {
+    geometry: [[7.9, 125.09], [7.91, 125.105], [7.92, 125.09]],
+    distance: 3100,
+    duration: 360,
+    steps: [{ instruction: 'Alternate branch', routeIndex: 0 }],
+  }
+  const combined = { ...primary, alternatives: [alt] }
+
+  const mid = pointAlongRoute(combined, 0.5)
+  assert.ok(mid && Math.abs(mid.position[0] - 7.91) < 0.002)
+  assert.equal(mid.arrived, false)
+  assert.ok(mid.remainingGeometry.length >= 2)
+  const end = pointAlongRoute(combined, 1)
+  assert.equal(end.arrived, true)
+  assert.equal(end.remainingDistanceMeters, 0)
+
+  const switched = selectAlternativeRoute(combined, alt)
+  assert.equal(switched.distance, 3100)
+  assert.equal(switched.alternatives.length, 1)
+  assert.equal(switched.alternatives[0].distance, 2220)
+
+  const primaryCallout = pickRouteCalloutPoint(primary.geometry, [primary.geometry[0], primary.geometry[2]])
+  const altCallout = pickRouteCalloutPoint(alt.geometry, [primaryCallout, alt.geometry[0], alt.geometry[2]])
+  assert.ok(primaryCallout && altCallout && altCallout[1] > primaryCallout[1])
 })
 
 test('arrival SQL enforces assignment, GPS bounds, status and read privacy', async () => {

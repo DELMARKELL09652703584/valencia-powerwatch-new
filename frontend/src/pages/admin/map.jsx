@@ -7,11 +7,12 @@ import {
 } from 'lucide-react'
 import L from 'leaflet'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { MapContainer, Marker, Polyline, Popup, TileLayer } from 'react-leaflet'
+import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import AdminNavbar from '../../components/admin/navbar'
 import AdminSidebar from '../../components/admin/sidebar'
 import PageHeader from '../../components/common/pageHeader'
+import { RouteGuidanceLayer } from '../../components/common/RouteGuidanceLayer'
 import {
   SidebarInset,
   SidebarProvider,
@@ -24,12 +25,17 @@ import { VALENCIA_CENTER, barangayCenters, resolveReportCoordinates } from '../.
 import {
   distanceMeters,
   fetchDrivingRoute,
+  formatDistance,
+  formatDuration,
   nearestRouteIndex,
+  pointAlongRoute,
   routeProgress,
+  selectAlternativeRoute,
 } from '../../lib/routing'
 import { icons } from '../../components/admin/mapData'
 import { FlyToControl } from '../../components/admin/mapControls'
 import TeamTrackingCard from '../../components/admin/TeamTrackingCard'
+import ReportRouteMonitorCard from '../../components/admin/ReportRouteMonitorCard'
 import {
   formatMapPingAge,
   groupActiveTeamReports,
@@ -46,7 +52,14 @@ const OFF_ROUTE_METERS = 120
 const ROUTE_MOVE_THRESHOLD_METERS = 80
 const REROUTE_COOLDOWN_MS = 15000
 const LIVE_POLL_INTERVAL_MS = 10000
+const SIM_TICK_MS = 140
 const liveStaffIcon = L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14], html: '<div style="width:28px;height:28px;border:3px solid white;border-radius:50%;background:#16a34a;box-shadow:0 2px 8px #0008"></div>' })
+const simUnitIcon = L.divIcon({
+  className: 'pw-sim-crew-icon',
+  iconSize: [34, 34],
+  iconAnchor: [17, 17],
+  html: '<div style="position:relative;width:34px;height:34px;display:flex;align-items:center;justify-content:center;"><span style="position:absolute;inset:-4px;border-radius:9999px;background:rgba(29,78,216,0.35);animation:ping 1.6s cubic-bezier(0,0,.2,1) infinite;"></span><div style="position:relative;width:28px;height:28px;border-radius:50%;background:#1d4ed8;border:3px solid #ffd500;box-shadow:0 4px 12px rgba(15,23,42,0.45);display:flex;align-items:center;justify-content:center;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg></div></div>',
+})
 
 export default function AdminMap() {
   const [reports, setReports] = useState([])
@@ -77,12 +90,26 @@ export default function AdminMap() {
   const [isFetchingRoute, setIsFetchingRoute] = useState(false)
   const [routeRetryKey, setRouteRetryKey] = useState(0)
 
+  // Submitted report route monitoring, real-time admin GPS & route simulation
+  const [monitoredReportId, setMonitoredReportId] = useState(null)
+  const [reportOriginMode, setReportOriginMode] = useState('auto')
+  const [adminGps, setAdminGps] = useState(null)
+  const [adminGpsError, setAdminGpsError] = useState('')
+  const [reportRouteState, setReportRouteState] = useState(null)
+  const [isFetchingReportRoute, setIsFetchingReportRoute] = useState(false)
+  const [reportRouteRetryKey, setReportRouteRetryKey] = useState(0)
+  const [simPlaying, setSimPlaying] = useState(false)
+  const [simProgress, setSimProgress] = useState(0)
+  const [simSpeed, setSimSpeed] = useState(1)
+
   const mapRef = useRef(null)
   const mapContainerRef = useRef(null)
   const hasInitialFitRef = useRef(false)
   const lastRouteFetchRef = useRef({ key: '', from: null, at: 0, shouldFit: false })
   const refreshInFlightRef = useRef(false)
   const routeSessionRef = useRef(0)
+  const reportRouteSessionRef = useRef(0)
+  const adminGpsWatchRef = useRef(null)
 
   useEffect(() => {
     if (!supabase) return undefined
@@ -317,14 +344,150 @@ export default function AdminMap() {
       : [trackedTeamPosition, activeRoute.geometry[activeRoute.geometry.length - 1]]
   }, [activeRoute, trackedTeamPosition])
 
-  // Ensure the tracked incident destination marker stays visible while its blue route is shown.
+  // Monitored submitted report route guidance + origin resolution
+  const monitoredReport = useMemo(
+    () => (monitoredReportId ? reports.find((r) => r.id === monitoredReportId) ?? null : null),
+    [monitoredReportId, reports],
+  )
+  const monitoredTarget = useMemo(() => resolveReportCoordinates(monitoredReport), [monitoredReport])
+  const monitoredLiveStaffMatch = useMemo(() => {
+    if (!monitoredReport) return null
+    return (
+      currentStaff.find((s) => s.report_reference === monitoredReport.id) ||
+      currentStaff.find((s) => monitoredReport.assignedStaffId && s.staff_id === monitoredReport.assignedStaffId) ||
+      null
+    )
+  }, [currentStaff, monitoredReport])
+  const monitoredOrigin = useMemo(() => {
+    if (reportOriginMode === 'my_gps' && adminGps) {
+      return { kind: 'gps', position: [adminGps.lat, adminGps.lng], accuracy: adminGps.accuracy, label: 'Your Live GPS' }
+    }
+    if (reportOriginMode.startsWith('team:')) {
+      const id = reportOriginMode.slice(5)
+      const chosen = mappedTeams.find((t) => t.id === id)
+      if (chosen) {
+        return {
+          kind: 'team',
+          position: [chosen.lastKnownLocation.latitude, chosen.lastKnownLocation.longitude],
+          accuracy: chosen.lastKnownLocation.accuracy ?? null,
+          label: `${chosen.name} (Team GPS)`,
+        }
+      }
+    }
+    if (reportOriginMode === 'auto' && monitoredReport) {
+      if (monitoredLiveStaffMatch) {
+        return {
+          kind: 'live_staff',
+          position: [Number(monitoredLiveStaffMatch.latitude), Number(monitoredLiveStaffMatch.longitude)],
+          accuracy: monitoredLiveStaffMatch.accuracy_m ?? null,
+          label: `${monitoredLiveStaffMatch.staff_name} (Live GPS)`,
+        }
+      }
+      const assigned = mappedTeams.find((t) => t.id === monitoredReport.assignedTeamId)
+      if (assigned) {
+        return {
+          kind: 'team',
+          position: [assigned.lastKnownLocation.latitude, assigned.lastKnownLocation.longitude],
+          accuracy: assigned.lastKnownLocation.accuracy ?? null,
+          label: `${assigned.name} (Team GPS)`,
+        }
+      }
+    }
+    return { kind: 'hq', position: VALENCIA_CENTER, accuracy: null, label: 'Operations HQ (Valencia City)' }
+  }, [adminGps, mappedTeams, monitoredLiveStaffMatch, monitoredReport, reportOriginMode])
+
+  const activeMonitoredRoute =
+    reportRouteState?.reportId === monitoredReportId ? reportRouteState.route : null
+  const activeMonitoredRouteError =
+    reportRouteState?.reportId === monitoredReportId ? reportRouteState.error : ''
+
+  const simulationRoute = trackedTeamId ? activeRoute : activeMonitoredRoute
+  const simState = useMemo(() => {
+    if (!simulationRoute?.geometry?.length || simProgress <= 0) return null
+    return pointAlongRoute(simulationRoute, simProgress)
+  }, [simProgress, simulationRoute])
+
+  useEffect(() => {
+    if (!simPlaying || !simulationRoute?.geometry?.length) return undefined
+    const timer = setInterval(() => {
+      setSimProgress((prev) => {
+        const next = prev + 0.012 * simSpeed
+        if (next >= 1) {
+          setSimPlaying(false)
+          return 1
+        }
+        return next
+      })
+    }, SIM_TICK_MS)
+    return () => clearInterval(timer)
+  }, [simPlaying, simSpeed, simulationRoute?.geometry?.length])
+
+  useEffect(() => {
+    return () => {
+      if (adminGpsWatchRef.current !== null && navigator.geolocation?.clearWatch) {
+        navigator.geolocation.clearWatch(adminGpsWatchRef.current)
+        adminGpsWatchRef.current = null
+      }
+    }
+  }, [])
+
+  const monitoredOriginLat = monitoredOrigin.position?.[0]
+  const monitoredOriginLng = monitoredOrigin.position?.[1]
+  const monitoredDestLat = monitoredTarget?.position?.[0]
+  const monitoredDestLng = monitoredTarget?.position?.[1]
+
+  useEffect(() => {
+    if (
+      !monitoredReportId ||
+      monitoredOriginLat == null ||
+      monitoredOriginLng == null ||
+      monitoredDestLat == null ||
+      monitoredDestLng == null
+    ) {
+      return undefined
+    }
+    const session = ++reportRouteSessionRef.current
+    const targetReportId = monitoredReportId
+    const from = [monitoredOriginLat, monitoredOriginLng]
+    const to = [monitoredDestLat, monitoredDestLng]
+
+    const timer = setTimeout(() => {
+      if (session !== reportRouteSessionRef.current) return
+      setIsFetchingReportRoute(true)
+      fetchDrivingRoute(from, to)
+        .then((nextRoute) => {
+          if (session !== reportRouteSessionRef.current) return
+          setReportRouteState({ reportId: targetReportId, route: nextRoute, error: '' })
+          setIsFetchingReportRoute(false)
+          setSimPlaying(false)
+          setSimProgress(0)
+          if (nextRoute?.geometry?.length) {
+            mapRef.current?.fitBounds(nextRoute.geometry, { padding: [56, 56], maxZoom: 15 })
+          }
+        })
+        .catch(() => {
+          if (session !== reportRouteSessionRef.current) return
+          setReportRouteState({ reportId: targetReportId, route: null, error: 'Could not load driving route.' })
+          setIsFetchingReportRoute(false)
+        })
+    }, 0)
+
+    return () => {
+      clearTimeout(timer)
+      reportRouteSessionRef.current += 1
+    }
+  }, [monitoredDestLat, monitoredDestLng, monitoredOriginLat, monitoredOriginLng, monitoredReportId, reportRouteRetryKey])
+
+  // Ensure the tracked or monitored incident destination marker stays visible while its blue route is shown.
   const mapReportPins = useMemo(() => {
     const basePins = showReports ? visibleReports : []
-    if (!trackedJob) return basePins
-    if (basePins.some((report) => report.id === trackedJob.id)) return basePins
-    const trackedPin = mappedReports.find((report) => report.id === trackedJob.id)
-    return trackedPin ? [...basePins, trackedPin] : basePins
-  }, [mappedReports, showReports, trackedJob, visibleReports])
+    const requiredIds = [trackedJob?.id, monitoredReportId].filter(Boolean)
+    const missing = requiredIds
+      .filter((id) => !basePins.some((report) => report.id === id))
+      .map((id) => mappedReports.find((report) => report.id === id))
+      .filter(Boolean)
+    return missing.length > 0 ? [...basePins, ...missing] : basePins
+  }, [mappedReports, monitoredReportId, showReports, trackedJob, visibleReports])
 
   const approximateCount = visibleReports.filter((report) => report.approximate).length
   const unmappedCount = reports.length - mappedReports.length
@@ -405,6 +568,10 @@ export default function AdminMap() {
   const handleTrackTeam = useCallback(
     (team) => {
       if (!team || !hasValidLocation(team)) return
+      setMonitoredReportId(null)
+      setReportRouteState(null)
+      setSimPlaying(false)
+      setSimProgress(0)
       setShowTeams(true)
       setTrackedTeamId(team.id)
 
@@ -448,7 +615,88 @@ export default function AdminMap() {
     setSelectedTrackedJobId(null)
     setRouteState(null)
     setIsFetchingRoute(false)
+    setSimPlaying(false)
+    setSimProgress(0)
   }, [])
+
+  const handleMonitorReport = useCallback((report) => {
+    if (!report) return
+    routeSessionRef.current += 1
+    setTrackedTeamId(null)
+    setSelectedTrackedJobId(null)
+    setRouteState(null)
+    setIsFetchingRoute(false)
+    setSimPlaying(false)
+    setSimProgress(0)
+    setShowReports(true)
+    if (monitoredReportId === report.id && activeMonitoredRoute?.geometry?.length) {
+      mapRef.current?.fitBounds(activeMonitoredRoute.geometry, { padding: [56, 56], maxZoom: 15 })
+      return
+    }
+    setMonitoredReportId(report.id)
+  }, [activeMonitoredRoute, monitoredReportId])
+
+  const handleStopMonitoringReport = useCallback(() => {
+    reportRouteSessionRef.current += 1
+    setMonitoredReportId(null)
+    setReportRouteState(null)
+    setIsFetchingReportRoute(false)
+    setSimPlaying(false)
+    setSimProgress(0)
+  }, [])
+
+  const handleToggleAdminGps = useCallback(() => {
+    if (!navigator.geolocation) {
+      setAdminGpsError('Device GPS is not available.')
+      return
+    }
+    if (reportOriginMode === 'my_gps' && adminGpsWatchRef.current !== null) {
+      navigator.geolocation.clearWatch(adminGpsWatchRef.current)
+      adminGpsWatchRef.current = null
+      setReportOriginMode('auto')
+      setAdminGpsError('')
+      return
+    }
+    setAdminGpsError('')
+    if (adminGpsWatchRef.current !== null && navigator.geolocation.clearWatch) {
+      navigator.geolocation.clearWatch(adminGpsWatchRef.current)
+    }
+    adminGpsWatchRef.current = navigator.geolocation.watchPosition(
+      ({ coords, timestamp }) => {
+        setAdminGps({
+          lat: coords.latitude,
+          lng: coords.longitude,
+          accuracy: coords.accuracy,
+          updatedAt: timestamp || Date.now(),
+        })
+        setReportOriginMode('my_gps')
+        setAdminGpsError('')
+      },
+      () => setAdminGpsError('Allow browser location access to use live GPS.'),
+      { enableHighAccuracy: true, maximumAge: 10000, timeout: 10000 },
+    )
+  }, [reportOriginMode])
+
+  const handleSelectReportOriginMode = useCallback((nextMode) => {
+    if (nextMode === 'my_gps') {
+      handleToggleAdminGps()
+      return
+    }
+    if (adminGpsWatchRef.current !== null && navigator.geolocation?.clearWatch) {
+      navigator.geolocation.clearWatch(adminGpsWatchRef.current)
+      adminGpsWatchRef.current = null
+    }
+    setAdminGpsError('')
+    setReportOriginMode(nextMode)
+  }, [handleToggleAdminGps])
+
+  const handleReframeMonitoredReport = useCallback(() => {
+    if (activeMonitoredRoute?.geometry?.length) {
+      mapRef.current?.fitBounds(activeMonitoredRoute.geometry, { padding: [56, 56], maxZoom: 15 })
+    } else if (monitoredOrigin.position && monitoredTarget?.position) {
+      mapRef.current?.fitBounds([monitoredOrigin.position, monitoredTarget.position], { padding: [56, 56], maxZoom: 15 })
+    }
+  }, [activeMonitoredRoute, monitoredOrigin.position, monitoredTarget])
 
   const handleSelectTrackedJob = useCallback(
     (jobId) => {
@@ -600,18 +848,57 @@ export default function AdminMap() {
                     )
                   })}
 
-                  {/* Tracked field team driving route (matching staff navigation blue style) */}
-                  {trackedPolylinePositions && (
-                    <>
-                      <Polyline
-                        positions={trackedPolylinePositions}
-                        pathOptions={{ color: '#ffffff', weight: 10, opacity: 0.9 }}
-                      />
-                      <Polyline
-                        positions={trackedPolylinePositions}
-                        pathOptions={{ color: '#24449a', weight: 5, opacity: 0.95 }}
-                      />
-                    </>
+                  {/* Tracked field team driving route with alternatives & inline ETA callouts */}
+                  {trackedTeamId && activeRoute && (
+                    <RouteGuidanceLayer
+                      route={activeRoute}
+                      activeGeometry={simState?.remainingGeometry || trackedPolylinePositions}
+                      remainingDistance={simState?.remainingDistanceMeters ?? trackedProgress?.remaining ?? null}
+                      remainingDuration={simState?.etaSeconds ?? trackedProgress?.etaSeconds ?? null}
+                      showOriginMarker={false}
+                      onSelectAlternative={(alt) => {
+                        setRouteState((prev) =>
+                          prev?.route ? { ...prev, route: selectAlternativeRoute(prev.route, alt) } : prev,
+                        )
+                        setSimProgress(0)
+                        setSimPlaying(false)
+                      }}
+                    />
+                  )}
+
+                  {/* Monitored submitted report route guidance (blue primary + gray alternatives + ETA callouts) */}
+                  {monitoredReportId && activeMonitoredRoute && (
+                    <RouteGuidanceLayer
+                      route={activeMonitoredRoute}
+                      activeGeometry={simState?.remainingGeometry || null}
+                      remainingDistance={simState?.remainingDistanceMeters ?? null}
+                      remainingDuration={simState?.etaSeconds ?? null}
+                      originPosition={monitoredOrigin.position}
+                      originLabel={monitoredOrigin.label}
+                      originAccuracy={monitoredOrigin.accuracy}
+                      showOriginMarker={monitoredOrigin.kind !== 'team'}
+                      pulseOrigin={monitoredOrigin.kind === 'gps' || monitoredOrigin.kind === 'live_staff'}
+                      onSelectAlternative={(alt) => {
+                        setReportRouteState((prev) =>
+                          prev?.route ? { ...prev, route: selectAlternativeRoute(prev.route, alt) } : prev,
+                        )
+                        setSimProgress(0)
+                        setSimPlaying(false)
+                      }}
+                    />
+                  )}
+
+                  {/* Animated simulation unit moving along the selected OSRM route */}
+                  {simState?.position && (
+                    <Marker position={simState.position} icon={simUnitIcon} zIndexOffset={650}>
+                      <Popup>
+                        <div className="space-y-0.5 text-xs text-brand-ink">
+                          <strong className="text-brand-navy">Simulated Crew Progress</strong>
+                          <p>Remaining: {formatDistance(simState.remainingDistanceMeters)}</p>
+                          <p>ETA: {simState.arrived ? 'Arrived on site' : formatDuration(simState.etaSeconds)}</p>
+                        </div>
+                      </Popup>
+                    </Marker>
                   )}
 
                   {/* Barangay Centers Layer */}
@@ -663,6 +950,8 @@ export default function AdminMap() {
                         <ReportPopup
                           report={report}
                           teamName={teamMap[report.assignedTeamId]}
+                          isMonitored={monitoredReportId === report.id}
+                          onMonitorReport={handleMonitorReport}
                         />
                       </Popup>
                     </Marker>
@@ -680,11 +969,57 @@ export default function AdminMap() {
                     isFetchingRoute={isFetchingRoute}
                     routeError={activeRouteError}
                     lastPingLabel={formatMapPingAge(trackedTeam.lastKnownLocation?.updated_at, nowMs)}
+                    simPlaying={simPlaying}
+                    simProgress={simProgress}
+                    simSpeed={simSpeed}
+                    simState={simState}
+                    onToggleSim={() => {
+                      if (simProgress >= 1) setSimProgress(0)
+                      setSimPlaying((p) => !p)
+                    }}
+                    onToggleSimSpeed={() => setSimSpeed((s) => (s === 1 ? 3 : 1))}
+                    onResetSim={() => {
+                      setSimPlaying(false)
+                      setSimProgress(0)
+                    }}
                     onSelectJob={handleSelectTrackedJob}
                     onReframe={handleReframeTracked}
                     onRetryRoute={handleRetryRoute}
                     onStop={handleStopTracking}
                     nowMs={nowMs}
+                  />
+                )}
+
+                {!trackedTeam && monitoredReport && (
+                  <ReportRouteMonitorCard
+                    report={monitoredReport}
+                    originLabel={monitoredOrigin.label}
+                    originMode={reportOriginMode}
+                    onSelectOriginMode={handleSelectReportOriginMode}
+                    onToggleAdminGps={handleToggleAdminGps}
+                    adminGpsActive={Boolean(adminGps)}
+                    adminGpsError={adminGpsError}
+                    liveStaffMatch={monitoredLiveStaffMatch}
+                    teamsWithGps={mappedTeams}
+                    route={activeMonitoredRoute}
+                    isFetchingRoute={isFetchingReportRoute}
+                    routeError={activeMonitoredRouteError}
+                    simPlaying={simPlaying}
+                    simProgress={simProgress}
+                    simSpeed={simSpeed}
+                    simState={simState}
+                    onToggleSim={() => {
+                      if (simProgress >= 1) setSimProgress(0)
+                      setSimPlaying((p) => !p)
+                    }}
+                    onToggleSimSpeed={() => setSimSpeed((s) => (s === 1 ? 3 : 1))}
+                    onResetSim={() => {
+                      setSimPlaying(false)
+                      setSimProgress(0)
+                    }}
+                    onReframe={handleReframeMonitoredReport}
+                    onRetryRoute={() => setReportRouteRetryKey((v) => v + 1)}
+                    onClose={handleStopMonitoringReport}
                   />
                 )}
 
@@ -702,10 +1037,10 @@ export default function AdminMap() {
                       <span className="size-2.5 rounded-full bg-blue-600 ring-2 ring-blue-300" />
                       Field Team (GPS Truck)
                     </span>
-                    {trackedPolylinePositions && (
-                      <span className="flex items-center gap-1.5 text-[10px] font-semibold text-[#24449a] col-span-2">
-                        <span className="h-1.5 w-3.5 rounded-full bg-[#24449a] ring-1 ring-[#24449a]/25" />
-                        Tracked Team Route
+                    {(activeRoute || activeMonitoredRoute) && (
+                      <span className="flex items-center gap-1.5 text-[10px] font-semibold text-[#1d4ed8] col-span-2">
+                        <span className="h-1.5 w-3.5 rounded-full bg-[#1d4ed8] ring-1 ring-[#1d4ed8]/25" />
+                        Active Route · Gray Alt
                       </span>
                     )}
                   </div>
@@ -803,9 +1138,11 @@ export default function AdminMap() {
                 teams={teams}
                 activeReportsByTeam={activeReportsByTeam}
                 trackedTeamId={trackedTeamId}
+                monitoredReportId={monitoredReportId}
                 nowMs={nowMs}
                 onTrackTeam={handleTrackTeam}
                 onStopTracking={handleStopTracking}
+                onMonitorReport={handleMonitorReport}
               />
             </div>
           </div>

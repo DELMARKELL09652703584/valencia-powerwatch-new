@@ -179,11 +179,22 @@ try {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.getByRole('columnheader', { name: 'Report ID' }).waitFor()
   await page.getByRole('row', { name: /PW-TEST-0001/ }).waitFor()
+  // Verify Admin ReportReviewDialog renders Google-style route guidance & live monitor on desktop
+  await page.getByRole('button', { name: 'Review', exact: true }).first().click({ timeout: 30000 })
+  await page.getByText('Route Guidance & Monitor', { exact: true }).waitFor({ timeout: 30000 })
+  await page.getByRole('button', { name: 'Simulate route', exact: true }).waitFor({ timeout: 30000 })
+  await page.getByRole('button', { name: 'Simulate route', exact: true }).click()
+  await page.getByRole('button', { name: 'Pause', exact: true }).waitFor({ timeout: 10000 })
+  await page.locator('[data-slot="dialog-close"]').click()
+
   await page.setViewportSize({ width: 390, height: 844 })
   sharedLocation = { p_reference: 'PW-TEST-0001' }
   await page.goto(`${base}/admin/map`)
   await page.getByText('Staff sharing live location: 1').waitFor({ timeout: 30000 })
   await page.getByRole('button', { name: /Test Staff · PW-TEST-0001/ }).click()
+  await page.getByRole('button', { name: 'Route to PW-TEST-0001' }).click()
+  await page.getByRole('region', { name: 'Route and monitor for PW-TEST-0001' }).waitFor({ timeout: 30000 })
+  await page.getByRole('button', { name: 'Simulate route', exact: true }).waitFor({ timeout: 30000 })
   assert.deepEqual(errors, [])
   console.log('Mobile navigation passed: details, evidence, GPS, route, automatic assignments and arrival in all three portals.')
 } finally {

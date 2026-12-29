@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Focus, MapPin, Navigation, RefreshCw, Truck, X } from 'lucide-react'
+import { Focus, MapPin, Navigation, Pause, Play, RefreshCw, RotateCcw, Truck, X } from 'lucide-react'
 import { evaluateGpsState, formatGpsTimestamp } from '../../lib/gpsStatus'
 import { formatDistance, formatDuration } from '../../lib/routing'
 
@@ -17,6 +17,13 @@ export default function TeamTrackingCard({
   routeError = '',
   lastPingLabel = 'Just now',
   nowMs = null,
+  simPlaying = false,
+  simProgress = 0,
+  simSpeed = 1,
+  simState = null,
+  onToggleSim,
+  onToggleSimSpeed,
+  onResetSim,
   onSelectJob,
   onReframe,
   onRetryRoute,
@@ -166,18 +173,23 @@ export default function TeamTrackingCard({
               </div>
 
               <div className="mt-2 flex items-center justify-between gap-2 border-t border-brand-line/70 pt-1.5 text-[11px]">
-                {progress?.arrived ? (
+                {simState?.arrived || progress?.arrived ? (
                   <span className="rounded-full bg-[#d9f9e8] px-2 py-0.5 text-[10px] font-bold text-[#137a48]">
-                    On site / Arrived
+                    {simState?.arrived ? 'Simulated arrival on site' : 'On site / Arrived'}
                   </span>
                 ) : route ? (
-                  <div className="flex items-center gap-2 font-bold text-[#24449a]">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-bold text-[#1d4ed8]">
                     <span className="inline-flex items-center gap-1">
-                      <span className="h-1 w-3 rounded-full bg-[#24449a]" />
-                      {formatDistance(remainingDistance)}
+                      <span className="h-1 w-3 rounded-full bg-[#1d4ed8]" />
+                      {formatDistance(simState?.remainingDistanceMeters ?? remainingDistance)}
                     </span>
                     <span className="text-brand-muted">·</span>
-                    <span>~{formatDuration(etaSeconds)}</span>
+                    <span>~{formatDuration(simState?.etaSeconds ?? etaSeconds)}</span>
+                    {route.alternatives?.length > 0 && (
+                      <span className="text-[10px] font-medium text-brand-muted">
+                        ({route.alternatives.length} alt)
+                      </span>
+                    )}
                   </div>
                 ) : isFetchingRoute ? (
                   <span className="font-semibold text-brand-blue">Calculating blue route…</span>
@@ -197,6 +209,44 @@ export default function TeamTrackingCard({
                   <span className="text-brand-muted">Preparing driving route…</span>
                 )}
               </div>
+
+              {route && onToggleSim && (
+                <div className="mt-2 flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={onToggleSim}
+                    className="inline-flex h-7 flex-1 items-center justify-center gap-1 rounded-lg bg-[#1d4ed8] px-2.5 text-[11px] font-bold text-white hover:bg-brand-navy cursor-pointer"
+                  >
+                    {simPlaying ? (
+                      <>
+                        <Pause className="size-3" aria-hidden="true" />
+                        <span>Pause</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="size-3 fill-current" aria-hidden="true" />
+                        <span>{simProgress > 0 && simProgress < 1 ? 'Resume' : 'Simulate route'}</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onToggleSimSpeed}
+                    className="h-7 rounded-lg border border-brand-line bg-white px-2 text-[10px] font-bold text-brand-navy hover:bg-brand-paper cursor-pointer"
+                  >
+                    {simSpeed}x
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onResetSim}
+                    disabled={simProgress === 0 && !simPlaying}
+                    aria-label="Reset route simulation"
+                    className="grid size-7 place-items-center rounded-lg border border-brand-line bg-white text-brand-muted hover:text-brand-navy disabled:opacity-45 cursor-pointer"
+                  >
+                    <RotateCcw className="size-3" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>

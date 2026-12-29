@@ -114,7 +114,7 @@ export function ReportReviewDialog({
         <div className="grid h-full min-h-0 w-full flex-1 grid-cols-1 grid-rows-[minmax(8rem,25dvh)_minmax(0,1fr)] md:grid-rows-1 md:grid-cols-[55%_45%] lg:grid-cols-[60%_40%] overflow-hidden">
           {/* Left Column: Interactive Map & Incident Geolocation */}
           <div className="relative z-0 h-full min-h-0 w-full overflow-hidden border-b border-brand-line bg-[#e5e9f6] md:border-b-0 md:border-r">
-            <ReportLocationMap report={selectedReport} fill />
+            <ReportLocationMap report={selectedReport} teams={teams} fill />
           </div>
 
           {/* Right Column: Incident Dossier, Operations & Dispatch Console */}

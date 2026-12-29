@@ -5,9 +5,10 @@ import {
   Plus,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Circle, MapContainer, Marker, Polyline, TileLayer, useMap } from 'react-leaflet'
+import { Circle, MapContainer, Marker, TileLayer, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { MapController } from '../../components/common/MapHelpers'
+import { RouteGuidanceLayer } from '../../components/common/RouteGuidanceLayer'
 import { PortalMobileNav } from '../../components/layout/PortalMobileNav'
 import {
   confirmArrivalOrQueue,
@@ -29,6 +30,7 @@ import {
   distanceMeters,
   nearestRouteIndex,
   routeProgress,
+  selectAlternativeRoute,
 } from '../../lib/routing'
 import { useLanguage } from '../../lib/i18n'
 import { icons, STAFF_DEFAULT_GPS } from '../../components/staff/mapData'
@@ -412,12 +414,7 @@ export default function StaffMap() {
   }
 
   const chooseAlternative = (alternative) => {
-    setNavRoute((current) => {
-      if (!current) return current
-      const { geometry, distance, duration, steps } = current
-      const others = [{ geometry, distance, duration, steps }, ...current.alternatives.filter((route) => route !== alternative)]
-      return { ...alternative, alternatives: others }
-    })
+    setNavRoute((current) => selectAlternativeRoute(current, alternative))
   }
 
   // Follow the crew while navigation is active and fetch/refresh the route.
@@ -603,21 +600,15 @@ export default function StaffMap() {
           <MapController targetCoord={targetCoord} zoom={targetZoom} />
           <FollowPosition position={navPosition} enabled={Boolean(navTarget) && followPosition} onDrag={stopFollowing} />
 
-          {/* In-app driving route */}
+          {/* In-app driving route with gray alternatives & inline ETA callout bubbles */}
           {navRoute && (
-            <>
-              {navRoute.alternatives?.map((route, index) => (
-                <Polyline key={`alternative-${index}`} positions={route.geometry} pathOptions={{ color: '#7c9cf1', weight: 5, opacity: 0.8 }} eventHandlers={{ click: () => chooseAlternative(route) }} />
-              ))}
-              <Polyline
-                positions={navRoute.geometry}
-                pathOptions={{ color: '#ffffff', weight: 10, opacity: 0.9 }}
-              />
-              <Polyline
-                positions={navRoute.geometry}
-                pathOptions={{ color: '#24449a', weight: 5, opacity: 0.95 }}
-              />
-            </>
+            <RouteGuidanceLayer
+              route={navRoute}
+              remainingDistance={navProgress?.remaining ?? null}
+              remainingDuration={navProgress?.etaSeconds ?? null}
+              showOriginMarker={false}
+              onSelectAlternative={chooseAlternative}
+            />
           )}
 
           {/* Staff GPS Position */}

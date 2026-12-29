@@ -1,12 +1,13 @@
 import L from 'leaflet'
 import { useEffect, useRef, useState } from 'react'
-import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from 'react-leaflet'
+import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { supabase } from '../../lib/supabase'
-import { fetchDrivingRoute, formatDistance, formatDuration } from '../../lib/routing'
+import { fetchDrivingRoute, formatDistance, formatDuration, selectAlternativeRoute } from '../../lib/routing'
 import { useLanguage } from '../../lib/i18n'
 import { evaluateGpsState } from '../../lib/gpsStatus'
 import { GpsStatusBanner } from '../common/GpsStatusBanner'
+import { RouteGuidanceLayer } from '../common/RouteGuidanceLayer'
 
 const icon = (color, label) => L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 15], html: `<span style="display:grid;place-items:center;width:30px;height:30px;border:3px solid white;border-radius:50%;background:${color};color:white;font-size:12px;font-weight:bold;box-shadow:0 2px 8px #0008">${label}</span>` })
 const staffIcon = icon('#16804c', 'S')
@@ -97,7 +98,13 @@ export default function StaffTrackingMap({ report }) {
             <FitRoute start={from} end={destination} />
             <Marker position={from} icon={staffIcon}><Popup>{t('Assigned staff')}</Popup></Marker>
             <Marker position={destination} icon={reportIcon}><Popup>{t('Reported location')}</Popup></Marker>
-            {route && <Polyline positions={route.geometry} pathOptions={{ color: '#24449a', weight: 6 }} />}
+            {route && (
+              <RouteGuidanceLayer
+                route={route}
+                showOriginMarker={false}
+                onSelectAlternative={(alt) => setRoute((current) => selectAlternativeRoute(current, alt))}
+              />
+            )}
           </MapContainer>
         </div>
         <p className="mt-2 text-[11px] text-brand-muted">S: {t('Staff')} · R: {t('Reported location')}</p>

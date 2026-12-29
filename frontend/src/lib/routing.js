@@ -139,3 +139,116 @@ export function formatDuration(seconds) {
   if (minutes < 60) return `${minutes} min`
   return `${Math.floor(minutes / 60)} h ${minutes % 60} min`
 }
+
+/** Promotes a clicked alternative route to active primary while keeping prior primary as an alternative. */
+export function selectAlternativeRoute(route, alternative) {
+  if (!route || !alternative) return route
+  const { geometry, distance, duration, steps } = route
+  const others = [
+    { geometry, distance, duration, steps },
+    ...(route.alternatives || []).filter((candidate) => candidate !== alternative),
+  ]
+  return { ...alternative, alternatives: others }
+}
+
+/** Computes cumulative `[lat, lng]` interpolation along a route at `fraction` (`0..1`). */
+export function pointAlongRoute(route, fraction = 0) {
+  const geometry = route?.geometry || []
+  if (geometry.length === 0) return null
+  if (geometry.length === 1) {
+    return {
+      position: geometry[0],
+      remainingGeometry: geometry,
+      remainingDistanceMeters: 0,
+      etaSeconds: 0,
+      arrived: true,
+      nextStep: null,
+      toNextMeters: null,
+    }
+  }
+
+  const clamped = Math.min(1, Math.max(0, Number(fraction) || 0))
+  const cumulative = [0]
+  let total = 0
+  for (let i = 0; i < geometry.length - 1; i += 1) {
+    total += distanceMeters(geometry[i], geometry[i + 1])
+    cumulative.push(total)
+  }
+
+  const targetDist = total * clamped
+  let segIndex = 0
+  while (segIndex < cumulative.length - 2 && cumulative[segIndex + 1] < targetDist) {
+    segIndex += 1
+  }
+
+  const segStart = cumulative[segIndex]
+  const segEnd = cumulative[segIndex + 1]
+  const segLen = segEnd - segStart
+  const localT = segLen > 0 ? Math.min(1, Math.max(0, (targetDist - segStart) / segLen)) : 0
+  const p1 = geometry[segIndex]
+  const p2 = geometry[segIndex + 1]
+  const position = [
+    p1[0] + (p2[0] - p1[0]) * localT,
+    p1[1] + (p2[1] - p1[1]) * localT,
+  ]
+
+  const remainingGeometry = clamped >= 1 ? [geometry[geometry.length - 1]] : [position, ...geometry.slice(segIndex + 1)]
+  const remainingDistanceMeters = Math.max(0, total - targetDist)
+  const routeDistance = Number(route.distance) > 0 ? Number(route.distance) : total
+  const routeDuration = Number(route.duration) > 0 ? Number(route.duration) : 0
+  const etaSeconds = routeDistance > 0 ? (routeDuration * remainingDistanceMeters) / routeDistance : 0
+
+  const steps = Array.isArray(route.steps) ? route.steps : []
+  const nextStep = steps.find((step) => step.routeIndex > segIndex + 1) ?? steps[steps.length - 1] ?? null
+  const toNextMeters =
+    nextStep && Number.isFinite(nextStep.routeIndex) && nextStep.routeIndex > segIndex + 1
+      ? Math.max(0, (cumulative[Math.min(nextStep.routeIndex, cumulative.length - 1)] ?? total) - targetDist)
+      : null
+
+  return {
+    position,
+    remainingGeometry,
+    totalDistanceMeters: total,
+    remainingDistanceMeters,
+    etaSeconds,
+    arrived: remainingDistanceMeters <= 25 || clamped >= 1,
+    nextStep,
+    toNextMeters,
+  }
+}
+
+/**
+ * Picks a mid-span coordinate along `geometry` that maximizes distance from `avoidPoints`
+ * so primary blue and gray alternative ETA/distance callouts sit cleanly on separate branches.
+ */
+export function pickRouteCalloutPoint(geometry = [], avoidPoints = []) {
+  if (!Array.isArray(geometry) || geometry.length === 0) return null
+  if (geometry.length <= 2) return geometry[Math.floor(geometry.length / 2)]
+
+  const startIdx = Math.max(1, Math.floor(geometry.length * 0.22))
+  const endIdx = Math.min(geometry.length - 2, Math.ceil(geometry.length * 0.78))
+  const cleanAvoid = (avoidPoints || []).filter(
+    (pt) => Array.isArray(pt) && Number.isFinite(Number(pt[0])) && Number.isFinite(Number(pt[1])),
+  )
+
+  if (cleanAvoid.length === 0) {
+    return geometry[Math.floor(geometry.length * 0.48)]
+  }
+
+  let bestPoint = geometry[Math.floor((startIdx + endIdx) / 2)]
+  let bestScore = -Infinity
+  const stride = Math.max(1, Math.floor((endIdx - startIdx + 1) / 24))
+  for (let i = startIdx; i <= endIdx; i += stride) {
+    const candidate = geometry[i]
+    let minAvoid = Infinity
+    for (const avoid of cleanAvoid) {
+      const dist = distanceMeters(candidate, avoid)
+      if (dist < minAvoid) minAvoid = dist
+    }
+    if (minAvoid > bestScore) {
+      bestScore = minAvoid
+      bestPoint = candidate
+    }
+  }
+  return bestPoint
+}
