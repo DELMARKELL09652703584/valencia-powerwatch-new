@@ -1,6 +1,15 @@
 import { registerSW } from 'virtual:pwa-register'
 
-let state = { available: false, checking: false, message: '' }
+const CURRENT_BUILD_INFO =
+  typeof __APP_BUILD_INFO__ !== 'undefined' && __APP_BUILD_INFO__ ? __APP_BUILD_INFO__ : null
+
+let state = {
+  available: false,
+  checking: false,
+  message: '',
+  messageValues: null,
+  version: CURRENT_BUILD_INFO,
+}
 let registration
 let activateUpdate
 let started = false
@@ -20,12 +29,51 @@ export function getAppUpdateState() {
   return state
 }
 
+export function formatBuildLabel(info = CURRENT_BUILD_INFO) {
+  if (!info) return ''
+  const shortCommit = info.commit ? String(info.commit).slice(0, 7) : ''
+  let builtText = ''
+  if (info.builtAt) {
+    const parsed = new Date(info.builtAt)
+    if (!Number.isNaN(parsed.getTime())) {
+      builtText = parsed.toLocaleString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      })
+    }
+  }
+  if (shortCommit && builtText) return `${shortCommit} (${builtText})`
+  return shortCommit || builtText
+}
+
 function showWaitingUpdate() {
   if (registration?.waiting && navigator.serviceWorker.controller) {
-    setState({ available: true, message: '' })
+    setState({ available: true, message: '', messageValues: null })
     return true
   }
   return false
+}
+
+async function fetchLiveServerVersion() {
+  if (!navigator.onLine || typeof fetch !== 'function') return null
+  try {
+    const res = await fetch(`/app-version.json?ts=${Date.now()}`, { cache: 'no-store' })
+    if (!res.ok) return null
+    const data = await res.json()
+    return data && typeof data === 'object' ? data : null
+  } catch {
+    return null
+  }
+}
+
+function hasDifferentServerBuild(remote) {
+  if (!remote || !CURRENT_BUILD_INFO) return false
+  if (remote.commit && CURRENT_BUILD_INFO.commit && remote.commit !== CURRENT_BUILD_INFO.commit) {
+    return true
+  }
+  return Boolean(remote.builtAt && CURRENT_BUILD_INFO.builtAt && remote.builtAt !== CURRENT_BUILD_INFO.builtAt)
 }
 
 export function startAppUpdates() {
@@ -34,17 +82,25 @@ export function startAppUpdates() {
   activateUpdate = registerSW({
     immediate: true,
     onNeedRefresh() {
-      setState({ available: true, message: '' })
+      setState({ available: true, message: '', messageValues: null })
     },
     onRegisteredSW(_url, workerRegistration) {
       registration = workerRegistration
-      showWaitingUpdate()
+      if (!showWaitingUpdate() && navigator.onLine) {
+        workerRegistration?.update().catch(() => {})
+      }
     },
   })
 
   // Check again after the app has been left open or regains connectivity.
   const checkInBackground = () => {
-    if (navigator.onLine && registration) registration.update().catch(() => {})
+    if (!navigator.onLine) return
+    if (registration) registration.update().catch(() => {})
+    fetchLiveServerVersion().then((remote) => {
+      if (hasDifferentServerBuild(remote)) {
+        setState({ available: true, message: '', messageValues: null })
+      }
+    })
   }
   window.addEventListener('online', checkInBackground)
   document.addEventListener('visibilitychange', () => {
@@ -56,22 +112,27 @@ export function startAppUpdates() {
 export async function checkForAppUpdates() {
   if (state.checking) return
   if (!('serviceWorker' in navigator)) {
-    setState({ message: 'App updates are not available in this browser.' })
+    setState({ message: 'App updates are not available in this browser.', messageValues: null })
     return
   }
   if (!navigator.onLine) {
-    setState({ message: 'Connect to the internet to check for updates.' })
+    setState({ message: 'Connect to the internet to check for updates.', messageValues: null })
     return
   }
-  setState({ checking: true, message: '' })
+  setState({ checking: true, message: '', messageValues: null })
   try {
     registration ||= await navigator.serviceWorker.getRegistration()
     if (!registration) {
-      setState({ message: 'App updates are not available in this browser.' })
+      setState({ message: 'App updates are not available in this browser.', messageValues: null })
       return
     }
     if (showWaitingUpdate()) return
-    await registration.update()
+
+    const [remoteVersion] = await Promise.all([
+      fetchLiveServerVersion(),
+      registration.update().catch(() => {}),
+    ])
+
     const worker = registration.installing
     if (worker && worker.state !== 'installed' && worker.state !== 'redundant') {
       await new Promise((resolve) => {
@@ -88,14 +149,53 @@ export async function checkForAppUpdates() {
         onStateChange()
       })
     }
-    if (!showWaitingUpdate() && !state.available) setState({ message: 'No update found yet.' })
+
+    if (showWaitingUpdate()) return
+
+    if (hasDifferentServerBuild(remoteVersion)) {
+      setState({ available: true, message: '', messageValues: null })
+      return
+    }
+
+    if (!state.available) {
+      const versionLabel = formatBuildLabel(remoteVersion || CURRENT_BUILD_INFO)
+      if (versionLabel) {
+        setState({
+          message: 'You are on the latest version ({version}).',
+          messageValues: { version: versionLabel },
+        })
+      } else {
+        setState({ message: 'No update found yet.', messageValues: null })
+      }
+    }
   } catch {
-    setState({ message: 'Could not check for updates. Try again.' })
+    setState({ message: 'Could not check for updates. Try again.', messageValues: null })
   } finally {
     setState({ checking: false })
   }
 }
 
-export function applyAppUpdate() {
-  if (state.available) activateUpdate?.(true)
+export async function applyAppUpdate() {
+  if (!state.available) return
+  if (registration?.waiting && navigator.serviceWorker?.controller && activateUpdate) {
+    activateUpdate(true)
+    return
+  }
+  if (registration) {
+    await registration.update().catch(() => {})
+    if (registration.waiting && activateUpdate) {
+      activateUpdate(true)
+      return
+    }
+    await registration.unregister().catch(() => {})
+  }
+  if ('caches' in window) {
+    const keys = await caches.keys().catch(() => [])
+    await Promise.all(
+      keys
+        .filter((key) => key.startsWith('workbox-'))
+        .map((key) => caches.delete(key).catch(() => {})),
+    )
+  }
+  window.location.reload()
 }

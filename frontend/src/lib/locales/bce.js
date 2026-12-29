@@ -924,4 +924,6 @@ export default {
   'Keep my GPS pin instead': 'Gamita na lang ang akong GPS pin',
   Satellite: 'Satellite',
   Street: 'Mapa sa dalan',
+  'You are on the latest version ({version}).': 'Anaa na ka sa pinakabag-ong bersyon ({version}).',
+  'App version: {version}': 'Bersyon sa app: {version}',
 }
